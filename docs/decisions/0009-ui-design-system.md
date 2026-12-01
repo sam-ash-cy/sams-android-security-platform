@@ -1,0 +1,28 @@
+# 0009. UI design system
+
+Status: Accepted · Date: 2026-12-01
+
+## Context
+The owner wants a simple UI: "no slop, no generic AI gradients or colours, just simple white or black and simple toggles."
+
+## Decision
+**Visual rules**
+- Monochrome: a black-on-white light theme and a white-on-black dark theme that follow the system setting, with no gradients, glows, shadows or illustrations.
+- State is shown with text and a glyph, never colour alone. Labels are `On`, `Off`, `Needs Settings`, `Unknown` and `Rejected`. A brand accent may tint these (ADR 0008).
+- Type: the system font, with three sizes (title, body, caption) and one weight change.
+- Spacing on an 8 dp grid, hairline dividers, and no cards inside cards.
+- Material 3 switches restyled to monochrome, with 48 dp touch targets and TalkBack labels.
+
+**Screens**
+1. **Overview:** a score ("34 of 52 hardened"), the current tier, a button to apply a bundle, and the list of categories.
+2. **Category:** one row per control, showing the title, a one-line summary and a switch. Tapping the row opens its detail.
+3. **Control detail:** what it does, what it breaks, the mechanism, tier, confidence, sources and an Undo button.
+4. **Setup:** step-by-step guidance for the ADB grant and for Shizuku, with copyable commands.
+5. **History:** the snapshot log with Undo all and export/import.
+6. **About:** brand text, licences and the no-telemetry statement.
+
+**Copy:** plain words with no jargon in titles. Technical details live only in the detail screen.
+
+## Consequences
+- The UI is small and fast, and every screen is accessible.
+- The design tokens live in one `Theme.kt` file, and on iOS later in one Swift file built from the same token JSON.

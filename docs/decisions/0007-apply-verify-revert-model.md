@@ -1,0 +1,23 @@
+# 0007. Apply, verify, revert model
+
+Status: Accepted · Date: 2026-12-01
+
+## Decision
+Every write goes through five steps:
+1. **Snapshot:** save the current value (or package or appop state) to the local store with the control id, a timestamp and the OS build fingerprint.
+2. **Write:** apply the change through the executor.
+3. **Read back:** check the result after a short delay.
+   - Mark the control `Verified` only if the value read back matches `hardened`.
+   - One UI silently rejects some keys. When that happens, show "Rejected by system" and flip the toggle back.
+4. **Revert:** restore the snapshot with `settings put`, `pm enable`, or `appops set` back to the old mode. "Undo all" replays the snapshots newest first.
+5. **Re-audit:** run on app start and whenever the build fingerprint changes. OTA updates can re-enable packages and reset keys.
+
+For Settings-only controls the app stores the user's confirmation with a timestamp. After an OS update the item shows as "Confirm again".
+
+The app must never run a mass reset, such as `appops reset` across all packages or bulk `pm` operations.
+
+The store can export and import its data as JSON, so a hardened profile can move between devices. The file contains control ids and values only, with no personal data.
+
+## Consequences
+- Every toggle can be undone, and the UI never claims a state it hasn't read back.
+- The snapshot store is the app's only persistent data.
