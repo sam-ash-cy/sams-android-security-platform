@@ -1,0 +1,47 @@
+# 0010. App self-security and deny list
+
+Status: Accepted · Date: 2026-12-01
+
+## Context
+An app that holds WRITE_SECURE_SETTINGS and shell-level access through Shizuku is a high-value target. One bad catalogue entry could brick the phone, lock out the owner or break OTA updates.
+
+## Decision
+**The app's own attack surface**
+- No INTERNET permission. Updates come from GitHub Releases, which the user installs manually (ADR 0013).
+- No exported components except the launcher activity.
+- Shell commands are built only from a fixed allowlist of verb templates compiled into the app:
+  - `settings get|put|delete`
+  - `pm disable-user --user 0` / `pm enable` / `pm revoke` / `pm grant` / `pm set-permission-flags`
+  - `cmd appops get|set`
+  - `cmd netpolicy`
+  - `cmd wifi|nfc|bluetooth_manager|location|sensor_privacy` (listed sub-verbs only)
+  - `dumpsys` (read only)
+
+  Arguments are checked against strict regexes for package names, keys and values. Catalogue data can never supply a raw command.
+- The catalogue ships inside the APK and is signature-protected along with it. No catalogue is loaded at runtime from external storage.
+- `android:allowBackup="false"`. The snapshot store is internal-only.
+- Release builds run R8, keep no debug logging and do not log setting values.
+
+**Hard deny list (enforced in code, overriding both catalogue and brand)**
+- **Packages that must never be disabled:**
+  - Lock and Knox: `com.samsung.android.kgclient`, Knox core and keychain, `com.samsung.android.ucs.agent.boot`, `rampart` (Auto Blocker).
+  - Security and recovery: `sm.devicesecurity`, `fmm` (Find My Mobile).
+  - Updates: OTA (`wssyncmldm`, `soagent`), `configupdater`.
+  - System and setup: setup wizards, SystemUI, Settings.
+  - Google and accounts: Play Store, Play Services and GSF, Samsung Account.
+  - Telephony and IMS.
+  - Connectivity and input: `softap.resources`, `nsflp2`, the Samsung keyboard (`honeyboard`).
+  - Packages that crash-loop when disabled: `diagmonagent` (use the Settings toggle instead), `scpm`.
+- **Settings keys that must never be written:** `device_provisioned`, `user_setup_complete`, `secure_frp_mode`, `hidden_api_policy*`, package-verifier keys, any `device_config` flags, and raw radio state keys (`wifi_on`, `bluetooth_on`, `airplane_mode_on`).
+- **Actions:**
+  - Never run `pm uninstall` without `--user 0`. Debloating uses `disable-user` only.
+  - Never mass-reset appops.
+  - Never disable ADB from within the app.
+  - Never grant accessibility or notification-listener access to any app. A shell write would bypass Android's restricted-settings protection, which is a known malware technique.
+
+A unit test asserts that no catalogue entry or bundle in any brand touches an item on the deny list.
+
+## Consequences
+- The app is safe by construction, and a malicious or broken catalogue PR fails CI.
+- Some aggressive debloating is deliberately impossible.
+- Every PR runs `/security-review`.
