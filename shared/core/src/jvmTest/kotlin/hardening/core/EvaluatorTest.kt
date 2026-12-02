@@ -25,6 +25,12 @@ class EvaluatorTest {
     @Test fun failWhenValueDiffers() =
         assertEquals(Status.FAIL, Evaluator.evaluate(control(adbWifi), Fake(mapOf("global:adb_wifi_enabled" to "1"))).status)
 
+    @Test fun domainListSaysToExportNotToPickAnApp() {
+        val f = Evaluator.evaluate(control(Mechanism.DomainList("l"), hardened = null), Fake())
+        assertEquals(Status.MANUAL, f.status)
+        assertFalse("package name" in f.reason)
+    }
+
     @Test fun unsetWithoutDefaultIsNotUnknown() {
         assertEquals(Status.FAIL, Evaluator.evaluate(control(adbWifi), Fake()).status)
         assertEquals(Status.PASS, Evaluator.evaluate(control(adbWifi, hardened = ""), Fake()).status)

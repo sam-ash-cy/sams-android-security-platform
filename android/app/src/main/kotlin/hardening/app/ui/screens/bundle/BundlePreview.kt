@@ -52,6 +52,7 @@ import hardening.store.BundlePlanner
 import hardening.store.BundleRunner
 import hardening.store.BundleStep
 import hardening.store.ChangeResult
+import hardening.store.LogLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -97,6 +98,8 @@ class BundlePreviewViewModel(
     private val controls: List<Control>,
     private val runner: BundleRunner,
     private val canWriteSettings: () -> Boolean = { false },
+    /** Writes an unexpected stop to the app log; each control's own failure is logged by the change manager. */
+    private val onError: (String) -> Unit = {},
 ) : ViewModel() {
     private val activity = MutableStateFlow(Activity())
 
@@ -124,7 +127,13 @@ class BundlePreviewViewModel(
         activity.value = activity.value.copy(busy = true, message = null)
         viewModelScope.launch {
             val message = withContext(Dispatchers.IO) {
-                try { action(snapshot) } catch (e: Exception) { "Stopped: ${e.message ?: e::class.simpleName}" }
+                try {
+                    action(snapshot)
+                } catch (e: Exception) {
+                    val why = e.message ?: e::class.simpleName.orEmpty()
+                    onError(why)
+                    "Stopped: $why"
+                }
             }
             activity.value = Activity(busy = false, message = message, version = activity.value.version + 1)
             audit.refresh()
@@ -139,6 +148,7 @@ class BundlePreviewViewModel(
             available = s.findings.filter { it.reason != Evaluator.NO_HARDWARE }.map { it.control.id }.toSet(),
             passing = s.findings.filter { it.status == Status.PASS }.map { it.control.id }.toSet(),
             canWriteSettings = canWriteSettings,
+            unset = s.findings.filter { it.value == null && it.status != Status.UNKNOWN }.map { it.control.id }.toSet(),
         )
 
         fun toUi(load: AuditLoad, bundle: Bundle?, controls: List<Control>, undoable: Int, canWriteSettings: Boolean): BundlePreviewUiState = when {
@@ -186,7 +196,10 @@ class BundlePreviewViewModel(
         fun describeUndo(results: Map<String, ChangeResult>): String {
             if (results.isEmpty()) return "Nothing to undo."
             val ok = results.values.count { it is ChangeResult.Verified }
-            return if (ok == results.size) "Undid $ok changes." else "Undid $ok of ${results.size} changes. See the Audit log for the rest."
+            return when {
+                ok == results.size -> if (ok == 1) "Undid 1 change." else "Undid $ok changes."
+                else -> "Undid $ok of ${results.size} changes. See the App log for the rest."
+            }
         }
     }
 }
@@ -196,7 +209,9 @@ fun BundlePreviewRoute(bundleId: String, nav: Navigator) {
     val container = appContainer()
     val vm = viewModel(key = "bundle-$bundleId") {
         val bundle = container.brandBundles.find { it.id == bundleId }
-        BundlePreviewViewModel(container.audit, bundle, bundle?.let(container.catalogue::controlsOf).orEmpty(), container.bundles, container::canWriteSettings)
+        BundlePreviewViewModel(container.audit, bundle, bundle?.let(container.catalogue::controlsOf).orEmpty(), container.bundles, container::canWriteSettings) { why ->
+            container.report(LogLevel.ERROR, "Bundle stopped", "${bundle?.title.orEmpty()}: $why")
+        }
     }
     val state by vm.uiState.collectAsStateWithLifecycle()
     AppScaffold(title = (state as? BundlePreviewUiState.Content)?.bundle?.title ?: "Bundle", nav = nav) { padding ->
@@ -244,7 +259,7 @@ fun BundlePreviewScreen(
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(spacing.s), modifier = Modifier.padding(top = spacing.m)) {
                             PrimaryButton(
-                                if (b.toApply.isEmpty()) "Nothing to change" else "Apply ${b.toApply.size} changes",
+                                if (b.toApply.isEmpty()) "Nothing to change" else if (b.toApply.size == 1) "Apply 1 change" else "Apply ${b.toApply.size} changes",
                                 onApply,
                                 enabled = b.toApply.isNotEmpty() && !b.busy,
                             )

@@ -19,6 +19,14 @@ class ValueTextTest {
         tier = Tier.WRITE_SECURE_SETTINGS, risk = Risk.LOW, confidence = Confidence.VERIFIED,
     )
 
+    @Test fun appOpModesReadAsWords() {
+        val c = control("ignore").copy(mechanism = Mechanism.AppOp("SYSTEM_ALERT_WINDOW"))
+        assertEquals("Denied", ValueText.label(c, "ignore"))
+        assertEquals("Should be Denied, currently Allowed", ValueText.comparison(c, "allow"))
+        // A settings value that happens to read "allow" is left as it is.
+        assertEquals("allow", ValueText.label(control("x"), "allow"))
+    }
+
     @Test fun booleanReadsAsOnOff() =
         assertEquals("Should be Off, currently On", ValueText.comparison(control("0"), "1"))
 

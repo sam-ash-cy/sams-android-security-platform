@@ -70,6 +70,20 @@ class BundlesTest {
         assertEquals(BundlePlanner.NEEDS_ACCESS, (plan.single() as BundleStep.Skip).reason)
     }
 
+    @Test fun unsetSystemKeyWithoutDefaultIsSkippedNotOffered() {
+        val sys = other("s.sys", Mechanism.Setting(Namespace.SYSTEM, "bt_disc"), Tier.WRITE_SECURE_SETTINGS).copy(hardened = "0")
+        val withDefault = sys.copy(id = "s.sys2", default = "1")
+        val ids = setOf(sys.id, withDefault.id, a.id)
+        val plan = BundlePlanner.plan(listOf(sys, withDefault, a), Tier.WRITE_SECURE_SETTINGS, ids, emptySet(), unset = ids)
+            .associateBy { it.control.id }
+        assertEquals(BundlePlanner.NO_UNDO, (plan.getValue(sys.id) as BundleStep.Skip).reason)
+        // A known default can be put back, and an unset Global or Secure key is simply deleted again.
+        assertIs<BundleStep.Apply>(plan.getValue(withDefault.id))
+        assertIs<BundleStep.Apply>(plan.getValue(a.id))
+        // The same System key with a value now is offered as usual.
+        assertIs<BundleStep.Apply>(BundlePlanner.plan(listOf(sys), Tier.WRITE_SECURE_SETTINGS, ids, emptySet()).single())
+    }
+
     @Test fun applyThenUndoRestoresEveryValue() {
         val dev = FakeDevice(mutableMapOf("global:key_a" to "1", "global:other" to "1"))
         var now = 0L

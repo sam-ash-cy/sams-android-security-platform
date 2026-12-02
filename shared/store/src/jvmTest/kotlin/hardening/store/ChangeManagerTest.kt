@@ -194,7 +194,7 @@ class ChangeManagerTest {
         val point = m.createRestorePoint("Before bundle")
         m.apply(control("b"))
         m.revert("t.a") // a goes back to 1 after the point, so restoring sets it to 0 again
-        val results = m.restoreTo(point)
+        val results = m.restoreTo(point!!)
         assertEquals(setOf("t.b", "t.a"), results.keys)
         assertTrue(results.values.all { it is ChangeResult.Verified })
         assertEquals("0", dev.values["global:a"])
@@ -235,5 +235,50 @@ class ChangeManagerTest {
         val log = FileEventLog(f, cap = 3)
         repeat(5) { log.add(LogEntry(it.toLong(), LogLevel.INFO, "e$it")) }
         assertEquals(listOf("e2", "e3", "e4"), FileEventLog(f, cap = 3).entries().map { it.title })
+    }
+
+    /** A store that accepts [okWrites] records, then fails like a full disk. */
+    private class FailingStore(private var okWrites: Int) : SnapshotStore {
+        private val inner = InMemorySnapshotStore()
+        override fun record(snapshot: Snapshot) {
+            if (okWrites-- <= 0) throw java.io.IOException("disk full")
+            inner.record(snapshot)
+        }
+        override fun history() = inner.history()
+    }
+
+    @Test fun restorePointThatCantBeSavedIsLoggedNotThrown() {
+        val log = InMemoryEventLog()
+        val m = ChangeManager(FailingStore(0), FakeDevice(), "fp", log = log, clock = { now++ })
+        assertNull(m.createRestorePoint("Before x"))
+        assertEquals(LogLevel.ERROR, log.entries().single().level)
+    }
+
+    @Test fun undoThatCantBeRecordedIsAFailureInTheAppLog() {
+        val dev = FakeDevice(mutableMapOf("global:adb_wifi_enabled" to "1"))
+        val log = InMemoryEventLog()
+        val m = ChangeManager(FailingStore(1), dev, "fp", log = log, clock = { now++ })
+        assertIs<ChangeResult.Verified>(m.apply(control("adb_wifi_enabled"), null))
+        val r = m.revert("t.adb_wifi_enabled")
+        assertEquals(ChangeResult.Failed(ChangeManager.NOT_RECORDED), r)
+        assertEquals("Undo failed", log.entries().single().title)
+    }
+
+    @Test fun bundleStillRunsWhenItsRestorePointCantBeSaved() {
+        val dev = FakeDevice(mutableMapOf("global:adb_wifi_enabled" to "1"))
+        val log = InMemoryEventLog()
+        // Restore point fails (first record), the APPLY snapshot then succeeds.
+        val store = object : SnapshotStore {
+            val inner = InMemorySnapshotStore()
+            override fun record(snapshot: Snapshot) {
+                if (snapshot.kind == SnapshotKind.CHECKPOINT) throw java.io.IOException("disk full")
+                inner.record(snapshot)
+            }
+            override fun history() = inner.history()
+        }
+        val m = ChangeManager(store, dev, "fp", log = log, clock = { now++ })
+        val results = BundleRunner(m).apply(listOf(BundleStep.Apply(control("adb_wifi_enabled"))), "Recommended")
+        assertIs<ChangeResult.Verified>(results.single().second)
+        assertEquals("Couldn't save the restore point", log.entries().single().title)
     }
 }

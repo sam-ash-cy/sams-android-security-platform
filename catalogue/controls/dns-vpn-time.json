@@ -237,7 +237,7 @@
     {
       "id": "dns.blocklist-export",
       "title": "Blocklists for RethinkDNS",
-      "summary": "Hagezi Pro, TIF and Samsung native, keeping OTA domains reachable.",
+      "summary": "HaGeZi Pro, TIF and Samsung native, keeping OTA domains reachable.",
       "category": "dns-vpn-time",
       "mechanism": {
         "type": "domain-list",
@@ -245,7 +245,7 @@
       },
       "tier": "none",
       "risk": "low",
-      "details": "Exports domain blocklists (Hagezi Pro, threat feeds, Samsung tracking) for RethinkDNS, keeping update servers reachable.",
+      "details": "Exports domain blocklists (HaGeZi Pro, threat feeds, Samsung tracking) for RethinkDNS, keeping update servers reachable.",
       "pros": [
         "Blocks trackers and known-bad domains for every app."
       ],
