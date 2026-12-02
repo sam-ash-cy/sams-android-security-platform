@@ -1,0 +1,79 @@
+package hardening.store
+
+import hardening.core.Control
+import hardening.core.Mechanism
+import hardening.core.DenyList
+import hardening.core.SettingCommands
+import hardening.core.ShellCommands
+import hardening.core.Tier
+
+/** What a bundle will do with one of its controls, shown in the preview before anything changes. */
+sealed interface BundleStep {
+    val control: Control
+
+    /** Will be written through [ChangeManager] (snapshot, write, read back). */
+    data class Apply(override val control: Control) : BundleStep
+    /** Already at its hardened value; nothing to do. */
+    data class Done(override val control: Control) : BundleStep
+    /** Left alone, with the reason shown to the user. */
+    data class Skip(override val control: Control, val reason: String) : BundleStep
+}
+
+object BundlePlanner {
+    const val NOT_HERE = "Not on this device"
+    const val NEEDS_ACCESS = "Grant secure settings access in Setup first"
+    const val NEEDS_SHIZUKU = "Needs Shizuku"
+    const val IN_SETTINGS = "Change it in Settings"
+    const val AUDIT_ONLY = "Audit only"
+    const val EXPORT = "Export the list from its page"
+    const val PICK_APP = "Applies per app; choose the app on its page"
+
+    /**
+     * [controls] in bundle order. [available] holds the ids shown on this device, [passing] those
+     * already hardened, and [tier] the access the app has now. Nothing here touches the device.
+     */
+    fun plan(
+        controls: List<Control>,
+        tier: Tier,
+        available: Set<String>,
+        passing: Set<String>,
+        // Settings writes need the app's own grant even at tier `shizuku` (ADR 0006).
+        canWriteSettings: Boolean = tier == Tier.WRITE_SECURE_SETTINGS,
+    ): List<BundleStep> = controls.map { c ->
+        skipReason(c, tier, canWriteSettings, available, passing)?.let { BundleStep.Skip(c, it) }
+            ?: if (c.id in passing) BundleStep.Done(c) else BundleStep.Apply(c)
+    }
+
+    private fun skipReason(c: Control, tier: Tier, canWriteSettings: Boolean, available: Set<String>, passing: Set<String>): String? = when {
+        c.id !in available -> NOT_HERE
+        c.id in passing -> null
+        c.mechanism is Mechanism.DomainList -> EXPORT
+        c.mechanism is Mechanism.Info -> AUDIT_ONLY
+        c.tier == Tier.SETTINGS_UI || c.mechanism is Mechanism.Intent -> IN_SETTINGS
+        c.mechanism is Mechanism.Setting -> when {
+            c.tier == Tier.NONE -> AUDIT_ONLY
+            c.tier == Tier.SHIZUKU -> NEEDS_SHIZUKU // a Shizuku-only settings key has no executor yet
+            else -> SettingCommands.unwritableReason(c) ?: NEEDS_ACCESS.takeIf { !canWriteSettings }
+        }
+        // M3 executors: packages, app-ops, permissions, sensors, network policy.
+        !ShellCommands.handles(c) -> NEEDS_SHIZUKU
+        ShellCommands.needsApp(c) -> PICK_APP
+        else -> DenyList.violation(c) ?: NEEDS_SHIZUKU.takeIf { tier != Tier.SHIZUKU }
+    }
+}
+
+/** Applies a plan and undoes a bundle, one control at a time through [ChangeManager]. */
+class BundleRunner(private val changes: ChangeManager) {
+    /** Writes each [BundleStep.Apply] in order. One failure never stops the rest. */
+    fun apply(steps: List<BundleStep>): List<Pair<Control, ChangeResult>> =
+        steps.filterIsInstance<BundleStep.Apply>().map { it.control to changes.apply(it.control, null) }
+
+    /** Restores every pending change to [controlIds], newest first, like "Undo all" limited to one bundle. */
+    fun undo(controlIds: Collection<String>): Map<String, ChangeResult> {
+        val ids = controlIds.toSet()
+        return changes.pending().values.filter { it.controlId in ids }.sortedByDescending { it.atEpochMs }
+            .associate { it.controlId to changes.revert(it.controlId) }
+    }
+
+    fun undoable(controlIds: Collection<String>): Int = changes.pending().keys.count { it in controlIds }
+}

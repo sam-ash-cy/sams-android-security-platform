@@ -1,0 +1,73 @@
+{
+  "id": "samsung-native-pro-tif",
+  "title": "Samsung telemetry, HaGeZi Pro and TIF",
+  "summary": "Samsung and Android telemetry hosts to block, plus the subscription lists to turn on in your DNS app. Samsung update servers stay reachable.",
+  "block": [
+    "dc.dqa.samsung.com",
+    "dls-ddc.dqa.samsung.com",
+    "dls-udc.dqa.samsung.com",
+    "dc.di.atlas.samsung.com",
+    "ddf.di.atlas.samsung.com",
+    "dls.di.atlas.samsung.com",
+    "dls-account.di.atlas.samsung.com",
+    "dqa-auth.di.atlas.samsung.com",
+    "regi.di.atlas.samsung.com",
+    "dc.di.runestone.samsung.com",
+    "dls.di.runestone.samsung.com",
+    "orsdls.di.runestone.samsung.com",
+    "orsfs.di.runestone.samsung.com",
+    "api.runestone.samsung.com",
+    "analytics.bigdata.samsung.com",
+    "bigdata.ssp.samsung.com",
+    "sia.internet.apps.samsung.com",
+    "event-tracking.samsung.com",
+    "smetrics.samsung.com",
+    "nmetrics.samsung.com",
+    "nmetrics.samsungmobile.com",
+    "metric.account-samsung.com",
+    "analytics.mpay.samsung.com",
+    "ureca.samsungapps.com",
+    "acr0.samsungcloudsolution.com",
+    "devicelog.samsungcloudsolution.net",
+    "prderrordumphsm.samsungcloudsolution.com",
+    "prderrordumpssm.samsungcloudsolution.net",
+    "report.gras.samsungdm.com",
+    "us-report.gras.samsungdm.com",
+    "diagmon-policy.samsungdm.com",
+    "diagmon-serviceapi.samsungdm.com",
+    "stats.samsungpass.com",
+    "gld.samsungosp.com",
+    "shealth-analytics-api.samsunghealth.com",
+    "analytics.samsungknox.com",
+    "b2banalytics.samsungknox.com",
+    "samsungads.adsmeasurement.com",
+    "samsung.demdex.net",
+    "samsungus.tt.omtrdc.net",
+    "samsung.telemetry.eyeo.com",
+    "api-samsung.swypeconnect.com",
+    "samsung.appnext.com",
+    "clientapi-samsung.dtignite.com",
+    "download-samsung.dtignite.com",
+    "app-measurement.com",
+    "e.crashlytics.com",
+    "reports.crashlytics.com"
+  ],
+  "allow": [
+    "*.ospserver.net",
+    "fota-apis.samsungdm.com",
+    "samsungotn.net"
+  ],
+  "providerLists": [
+    "HaGeZi Pro",
+    "HaGeZi Threat Intelligence Feeds (TIF)",
+    "HaGeZi Native Tracker: Samsung"
+  ],
+  "privateDns": [
+    { "name": "AdGuard DNS", "hostname": "dns.adguard-dns.com", "note": "Blocks ads and trackers. Use only without a DNS-filtering VPN such as RethinkDNS." },
+    { "name": "Quad9", "hostname": "dns.quad9.net", "note": "Blocks known malware domains only." }
+  ],
+  "sources": [
+    "research_notes/Android security toggle catalogue/network_radios.md (HaGeZi native.samsung, Perflyst android-tracking)",
+    "Samsung Developer Forum: list of update URLs and protocols"
+  ]
+}

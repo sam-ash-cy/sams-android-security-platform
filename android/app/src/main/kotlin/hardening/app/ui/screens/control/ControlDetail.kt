@@ -54,6 +54,7 @@ import hardening.app.ui.components.SectionHeader
 import hardening.app.ui.components.StatusLabel
 import hardening.app.ui.navigation.AppScaffold
 import hardening.app.ui.navigation.Navigator
+import hardening.app.ui.navigation.Route
 import hardening.app.ui.theme.AppTheme
 import hardening.app.ui.theme.LocalSpacing
 import hardening.core.Finding
@@ -80,6 +81,8 @@ data class ControlDetailUi(
     val sources: List<String>,
     /** Settings screen action, when the catalogue names one. */
     val settingsAction: String?,
+    /** Domain list to export, for a `domain-list` control. */
+    val listId: String? = null,
 )
 
 sealed interface ControlDetailUiState {
@@ -127,6 +130,7 @@ class ControlDetailViewModel(private val audit: AuditRepository, private val con
                 confidence = c.confidence.name.lowercase().replaceFirstChar { it.uppercase() },
                 sources = c.sources,
                 settingsAction = intent?.action ?: if (intent != null) Settings.ACTION_SETTINGS else null,
+                listId = (c.mechanism as? Mechanism.DomainList)?.list,
             )
         }
     }
@@ -182,6 +186,7 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
             onUndo = { change { container.changes.revert(undoId) } },
             app = app,
             onAppChange = { app = it; message = null },
+            onOpenList = { nav.open(Route.DomainList(it)) },
         )
     }
 }
@@ -216,6 +221,7 @@ fun ControlDetailScreen(
     onUndo: () -> Unit = {},
     app: String = "",
     onAppChange: (String) -> Unit = {},
+    onOpenList: (String) -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
     when (state) {
@@ -236,6 +242,9 @@ fun ControlDetailScreen(
                         Button(onClick = { onOpenSettings(c.settingsAction) }, modifier = Modifier.padding(top = spacing.m)) {
                             Text("Open in Settings")
                         }
+                    }
+                    if (c.listId != null) {
+                        Button(onClick = { onOpenList(c.listId) }, modifier = Modifier.padding(top = spacing.m)) { Text("Open the list") }
                     }
                     if (write != null) {
                         if (write.needsApp && write.unwritable == null) {

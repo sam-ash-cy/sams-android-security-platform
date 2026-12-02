@@ -12,6 +12,8 @@ sealed interface Route : NavKey {
     @Serializable data object Overview : Route
     @Serializable data class CategoryList(val categoryId: String) : Route
     @Serializable data class ControlDetail(val controlId: String) : Route
+    @Serializable data class BundlePreview(val bundleId: String) : Route
+    @Serializable data class DomainList(val listId: String) : Route
     @Serializable data object Setup : Route
     @Serializable data object History : Route
     @Serializable data object About : Route

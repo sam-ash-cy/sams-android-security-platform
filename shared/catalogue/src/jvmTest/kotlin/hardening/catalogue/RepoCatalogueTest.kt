@@ -11,7 +11,7 @@ class RepoCatalogueTest {
     private val dir = File(System.getProperty("catalogueDir") ?: "../../catalogue")
     private fun texts(sub: String) = File(dir, sub).listFiles { f -> f.extension == "json" }.orEmpty().sortedBy { it.name }.map { it.readText() }
 
-    private val catalogue = Catalogue.parse(texts("controls"), texts("bundles"))
+    private val catalogue = Catalogue.parse(texts("controls"), texts("bundles"), texts("lists"))
 
     @Test fun catalogueIsValid() = assertEquals(emptyList(), catalogue.validate())
 
@@ -51,4 +51,23 @@ class RepoCatalogueTest {
         val safe = catalogue.visible("android", 36, "samsung")
         assertTrue(safe.size <= all.size)
     }
-}
+
+    /** M5: the ADR 0015 bundles exist, and every list a control names ships with the APK. */
+    @Test fun bundlesAndListsShip() {
+        assertEquals(setOf("recommended", "maximum", "privacy", "debloat-safe", "radios-off"), catalogue.bundles.map { it.id }.toSet())
+        assertTrue(catalogue.lists.isNotEmpty())
+        // Recommended is meant to be safe for anyone: nothing it changes is high-risk (audit-only checks may be).
+        val rec = catalogue.controlsOf(catalogue.bundle("recommended")!!)
+        assertEquals(emptyList(), rec.filter { it.risk == hardening.core.Risk.HIGH && it.mechanism !is hardening.core.Mechanism.Info }.map { it.id })
+        // Maximum is a superset of Recommended.
+        assertTrue(catalogue.bundle("maximum")!!.controls.containsAll(catalogue.bundle("recommended")!!.controls))
+    }
+
+    @Test fun badBundlesAndListsAreRejected() {
+        val bundle = hardening.core.Bundle("x", "X", "S", listOf("adb.wireless.off", "adb.wireless.off", "radio.null-cipher-off", "nope"))
+        val list = hardening.core.DomainListFile("l", "L", "S", block = listOf("*.samsungdm.com", "bad domain"), allow = listOf("fota-apis.samsungdm.com"))
+        val errors = Catalogue(catalogue.files, listOf(bundle), listOf(list)).validate()
+        listOf("lists adb.wireless.off twice", "includes unverified radio.null-cipher-off", "references unknown nope",
+            "*.samsungdm.com blocks allowed fota-apis.samsungdm.com", "bad domain 'bad domain'", "unknown list samsung-native-pro-tif",
+        ).forEach { want -> assertTrue(errors.any { want in it }, "missing '$want' in $errors") }
+    }}

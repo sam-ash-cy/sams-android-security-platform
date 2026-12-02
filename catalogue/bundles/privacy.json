@@ -1,0 +1,25 @@
+{
+  "id": "privacy",
+  "title": "Privacy",
+  "summary": "Cuts telemetry, diagnostics and screen-content sharing with assistants and keyboards.",
+  "controls": [
+    "lock.notif.private-hidden",
+    "dev.crash-reports-off",
+    "sensor.assist-structure-off",
+    "sensor.assist-screenshot-off",
+    "sensor.content-capture-off",
+    "sensor.clipboard-alerts",
+    "sensor.spell-checker-off",
+    "sensor.diagnostics-off",
+    "sensor.customization-off",
+    "sensor.google-diagnostics-off",
+    "sensor.ads-id-deleted",
+    "samsung.process-on-device",
+    "dns.blocklist-export",
+    "pkg.rubin",
+    "pkg.dbsc",
+    "pkg.intelligenceservice2",
+    "pkg.locationhistory",
+    "pkg.adservices"
+  ]
+}

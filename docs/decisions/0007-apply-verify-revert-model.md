@@ -31,3 +31,9 @@ The store can export and import its data as JSON, so a hardened profile can move
 - Value to write: the single exact `hardened` value, or the bound of a range (`<=60000` writes `60000`). Controls that list several exact values (`dns.private-dns-mode`, `dev.http-proxy-off`) are not written by the app, because it can't know which value the user wants; they fall back to Settings.
 - History shows apply, undo and rejected events. "Undo" restores the original value from the first pending snapshot, even after repeated applies.
 - A key the app is not allowed to read (a hidden key, `SecurityException`) is never written, because it can't be verified or undone. On the emulator this affects `data_roaming` and `lockscreen_show_controls`; they need Shizuku-tier reads (M3).
+
+## Update (M5)
+- A bundle preview plans each control before anything changes (`BundlePlanner`): apply, already hardened, or skipped with a reason (not on this device, needs access, needs Shizuku, change in Settings, audit only, export the list). Apply writes each control through `ChangeManager`, so every write keeps its own snapshot and read-back. A bundle's Undo restores pending changes to its controls, newest first; changes to other controls are left alone. "Undo all" is unchanged.
+- Bundles apply Shizuku-tier controls with a fixed target (packages, sensors, app-ops with a package) through M3's `ShellChangeManager` when Shizuku is ready. Per-app controls are skipped with "choose the app on its page". Settings keys still need the app's own secure settings grant, even at tier `shizuku`.
+- Blocklists are exported as text (copy or the share sheet); the app keeps no INTERNET permission. Private DNS hostnames are shown for the user to type, never written, and a hostname set in Private DNS is flagged as overriding a DNS-filtering VPN.
+- Deferred from the M5 roadmap row: profile export and import (moved to M6 or later).

@@ -1,0 +1,98 @@
+package hardening.store
+
+import hardening.core.Confidence
+import hardening.core.Control
+import hardening.core.Mechanism
+import hardening.core.Namespace
+import hardening.core.Risk
+import hardening.core.SettingCommands
+import hardening.core.SettingsAccess
+import hardening.core.Tier
+import hardening.core.wire
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+
+class BundlesTest {
+    private class FakeDevice(val values: MutableMap<String, String>) : SettingsAccess {
+        override fun read(namespace: Namespace, key: String) = values["${namespace.wire}:$key"]
+        override fun run(argv: List<String>) {
+            val p = SettingCommands.parse(argv)
+            val k = "${p.namespace.wire}:${p.key}"
+            if (p.delete) values.remove(k) else values[k] = p.value!!
+        }
+    }
+
+    private fun setting(key: String, hardened: String = "0") = Control(
+        id = "s.$key", title = "T", summary = "S", category = "x", mechanism = Mechanism.Setting(Namespace.GLOBAL, key),
+        hardened = hardened, tier = Tier.WRITE_SECURE_SETTINGS, risk = Risk.LOW, confidence = Confidence.VERIFIED,
+    )
+
+    private fun other(id: String, m: Mechanism, tier: Tier) =
+        Control(id = id, title = "T", summary = "S", category = "x", mechanism = m, tier = tier, risk = Risk.LOW, confidence = Confidence.VERIFIED)
+
+    private val pkg = other("p.pkg", Mechanism.Package("com.example.telemetry"), Tier.SHIZUKU)
+    private val ui = other("u.ui", Mechanism.Intent("android.settings.SETTINGS"), Tier.SETTINGS_UI)
+    private val list = other("d.list", Mechanism.DomainList("l"), Tier.NONE)
+    private val info = other("i.info", Mechanism.Info(), Tier.NONE)
+    private val a = setting("key_a")
+    private val b = setting("key_b")
+    private val ambiguous = setting("key_c", hardened = "off|opportunistic")
+    private val all = listOf(a, b, ambiguous, pkg, ui, list, info)
+    private val ids = all.map { it.id }.toSet()
+
+    @Test fun planSkipsWhatCantBeWrittenWithAReason() {
+        val plan = BundlePlanner.plan(all, Tier.WRITE_SECURE_SETTINGS, available = ids - b.id, passing = setOf(ui.id))
+        val byId = plan.associateBy { it.control.id }
+        assertIs<BundleStep.Apply>(byId.getValue(a.id))
+        assertEquals(BundlePlanner.NOT_HERE, (byId.getValue(b.id) as BundleStep.Skip).reason)
+        assertEquals(SettingCommands.AMBIGUOUS, (byId.getValue(ambiguous.id) as BundleStep.Skip).reason)
+        assertEquals(BundlePlanner.NEEDS_SHIZUKU, (byId.getValue(pkg.id) as BundleStep.Skip).reason)
+        assertIs<BundleStep.Done>(byId.getValue(ui.id))
+        assertEquals(BundlePlanner.EXPORT, (byId.getValue(list.id) as BundleStep.Skip).reason)
+        assertEquals(BundlePlanner.AUDIT_ONLY, (byId.getValue(info.id) as BundleStep.Skip).reason)
+        assertEquals(all.map { it.id }, plan.map { it.control.id }, "plan keeps bundle order")
+    }
+
+    @Test fun shizukuTierAppliesFixedPackagesButNotPerAppControls() {
+        val perApp = other("p.perm", Mechanism.Permission("android.permission.CAMERA"), Tier.SHIZUKU)
+        val ids = setOf(pkg.id, perApp.id, a.id)
+        val plan = BundlePlanner.plan(listOf(pkg, perApp, a), Tier.SHIZUKU, ids, emptySet(), canWriteSettings = false).associateBy { it.control.id }
+        assertIs<BundleStep.Apply>(plan.getValue(pkg.id))
+        assertEquals(BundlePlanner.PICK_APP, (plan.getValue(perApp.id) as BundleStep.Skip).reason)
+        // Shizuku alone doesn't give the settings grant.
+        assertEquals(BundlePlanner.NEEDS_ACCESS, (plan.getValue(a.id) as BundleStep.Skip).reason)
+    }
+
+    @Test fun nothingIsWrittenWithoutAccess() {
+        val plan = BundlePlanner.plan(listOf(a), Tier.NONE, setOf(a.id), emptySet())
+        assertEquals(BundlePlanner.NEEDS_ACCESS, (plan.single() as BundleStep.Skip).reason)
+    }
+
+    @Test fun applyThenUndoRestoresEveryValue() {
+        val dev = FakeDevice(mutableMapOf("global:key_a" to "1", "global:other" to "1"))
+        var now = 0L
+        val changes = ChangeManager(InMemorySnapshotStore(), dev, "fp", clock = { now++ })
+        val runner = BundleRunner(changes)
+        val before = dev.values.toMap()
+        val plan = BundlePlanner.plan(listOf(a, b, pkg), Tier.WRITE_SECURE_SETTINGS, setOf(a.id, b.id, pkg.id), emptySet())
+
+        val results = runner.apply(plan)
+        assertEquals(listOf(a.id, b.id), results.map { it.first.id })
+        assertTrue(results.all { it.second is ChangeResult.Verified })
+        assertEquals("0", dev.values["global:key_a"])
+        assertEquals("0", dev.values["global:key_b"])
+        assertEquals(2, runner.undoable(listOf(a.id, b.id, pkg.id)))
+
+        // A change outside the bundle is left alone by the bundle's undo.
+        val outside = setting("other")
+        changes.apply(outside)
+        val undone = runner.undo(listOf(a.id, b.id, pkg.id))
+        assertEquals(setOf(a.id, b.id), undone.keys)
+        assertTrue(undone.values.all { it is ChangeResult.Verified })
+        assertEquals(before["global:key_a"], dev.values["global:key_a"])
+        assertEquals(null, dev.values["global:key_b"], "an unset key is deleted again")
+        assertEquals(setOf(outside.id), changes.pending().keys)
+    }
+}

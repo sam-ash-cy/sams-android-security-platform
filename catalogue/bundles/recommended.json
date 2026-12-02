@@ -1,1 +1,31 @@
-{ "id": "recommended", "title": "Recommended", "summary": "Low-risk changes for most people.", "controls": ["adb.wireless.off"] }
+{
+  "id": "recommended",
+  "title": "Recommended",
+  "summary": "Low-risk changes for most people. Nothing here should break everyday use.",
+  "controls": [
+    "android.device-secure",
+    "android.play-protect",
+    "android.find-hub",
+    "android.updates-auto",
+    "samsung.theft.detection-lock",
+    "adb.wireless.off",
+    "adb.auth-timeout",
+    "dev.wait-debugger-off",
+    "dev.gpu-debug-off",
+    "lock.notif.private-hidden",
+    "lock.notif.remote-input-off",
+    "lock.power-menu-content-off",
+    "lock.controls-off",
+    "lock.pin-exit-locked",
+    "lock.bugreport-menu-off",
+    "lock.show-password-off",
+    "lock.after-timeout",
+    "lock.screen-timeout",
+    "sensor.clipboard-alerts",
+    "net.auto-time",
+    "net.auto-time-zone",
+    "net.captive-portal-https",
+    "radio.open-wifi-autoconnect-off",
+    "radio.bt-discoverable-off"
+  ]
+}

@@ -1,0 +1,69 @@
+package hardening.app.ui.screens
+
+import hardening.app.data.AuditLoad
+import hardening.app.data.AuditSnapshot
+import hardening.app.ui.screens.blocklist.toUi
+import hardening.app.ui.screens.bundle.BundlePreviewUiState
+import hardening.app.ui.screens.bundle.BundlePreviewViewModel
+import hardening.core.Bundle
+import hardening.core.Confidence
+import hardening.core.Control
+import hardening.core.DomainListFile
+import hardening.core.Finding
+import hardening.core.Mechanism
+import hardening.core.Namespace
+import hardening.core.Risk
+import hardening.core.Status
+import hardening.core.Tier
+import hardening.store.BundlePlanner
+import hardening.store.ChangeResult
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BundleStateTest {
+    private fun c(id: String, m: Mechanism, tier: Tier, hardened: String? = "0") =
+        Control(id = id, title = id, summary = "S", category = "x", mechanism = m, hardened = hardened, tier = tier, risk = Risk.LOW, confidence = Confidence.VERIFIED)
+
+    private val w = c("w.key", Mechanism.Setting(Namespace.GLOBAL, "k"), Tier.WRITE_SECURE_SETTINGS)
+    private val done = c("w.done", Mechanism.Setting(Namespace.GLOBAL, "d"), Tier.WRITE_SECURE_SETTINGS)
+    private val list = c("d.list", Mechanism.DomainList("l"), Tier.NONE, hardened = null)
+    private val controls = listOf(w, done, list)
+    private val bundle = Bundle("b", "B", "Summary", controls.map { it.id })
+
+    private fun snapshot(tier: Tier) = AuditLoad.Ready(
+        AuditSnapshot(tier, emptyList(), listOf(Finding(w, Status.FAIL, "1", "r"), Finding(done, Status.PASS, "0", "r"), Finding(list, Status.INFO, null, "r"))),
+    )
+
+    @Test fun previewGroupsStepsAndLinksLists() {
+        val s = BundlePreviewViewModel.toUi(snapshot(Tier.WRITE_SECURE_SETTINGS), bundle, controls, undoable = 0, canWriteSettings = true) as BundlePreviewUiState.Content
+        assertEquals(listOf("w.key"), s.bundle.toApply.map { it.id })
+        assertEquals(listOf("w.done"), s.bundle.done.map { it.id })
+        assertEquals("l", s.bundle.skipped.single().listId)
+        assertFalse(s.bundle.needsAccess)
+    }
+
+    @Test fun readOnlyAccessAsksForSetup() {
+        val s = BundlePreviewViewModel.toUi(snapshot(Tier.NONE), bundle, controls, undoable = 0, canWriteSettings = false) as BundlePreviewUiState.Content
+        assertTrue(s.bundle.toApply.isEmpty())
+        assertTrue(s.bundle.needsAccess)
+        assertEquals(BundlePlanner.NEEDS_ACCESS, s.bundle.skipped.first().note)
+    }
+
+    @Test fun missingBundleAndSummaries() {
+        assertEquals(BundlePreviewUiState.Missing, BundlePreviewViewModel.toUi(AuditLoad.Loading, null, emptyList(), 0, false))
+        assertEquals(
+            "1 of 2 applied and verified · 1 rejected by the system · 3 skipped.",
+            BundlePreviewViewModel.describeApply(listOf(w to ChangeResult.Verified("0"), done to ChangeResult.Rejected("1")), skipped = 3),
+        )
+        assertEquals("Nothing to undo.", BundlePreviewViewModel.describeUndo(emptyMap()))
+    }
+
+    @Test fun privateDnsHostnameIsFlagged() {
+        val l = DomainListFile("l", "L", "S", block = listOf("a.com"))
+        assertTrue(l.toUi(Status.FAIL).privateDnsConflict)
+        assertFalse(l.toUi(Status.PASS).privateDnsConflict)
+        assertEquals(null, l.toUi(null).allowText)
+    }
+}

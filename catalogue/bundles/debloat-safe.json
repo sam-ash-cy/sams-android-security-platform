@@ -1,0 +1,28 @@
+{
+  "id": "debloat-safe",
+  "title": "Debloat (safe)",
+  "summary": "Disables telemetry, ad and preinstalled packages rated safe in the research. Each one can be re-enabled.",
+  "controls": [
+    "pkg.rubin",
+    "pkg.dbsc",
+    "pkg.svcagent",
+    "pkg.intelligenceservice2",
+    "pkg.dsms",
+    "pkg.locationhistory",
+    "pkg.ipsgeofence",
+    "pkg.smartsuggestions",
+    "pkg.omcagent",
+    "pkg.mapsagent",
+    "pkg.updatecenter",
+    "pkg.fb-appmanager",
+    "pkg.fb-services",
+    "pkg.fb-system",
+    "pkg.smart-tutor",
+    "pkg.bixby-agent",
+    "pkg.bixby-wakeup",
+    "pkg.okgoogle-enroll",
+    "pkg.hiya",
+    "pkg.adservices",
+    "pkg.google-feedback"
+  ]
+}
