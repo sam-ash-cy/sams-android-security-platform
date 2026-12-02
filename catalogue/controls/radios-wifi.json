@@ -1,0 +1,392 @@
+{
+  "category": "radios-wifi",
+  "title": "Radios and Wi-Fi",
+  "controls": [
+    {
+      "id": "radio.2g-off",
+      "title": "2G off",
+      "summary": "Blocks downgrade attacks over 2G.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.NETWORK_OPERATOR_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "medium",
+      "breaks": "No service in 2G-only areas.",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.null-cipher-off",
+      "title": "Require encrypted cellular",
+      "summary": "Blocks unencrypted cellular connections, if offered.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.NETWORK_OPERATOR_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "unverified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.uwb-off",
+      "title": "UWB off",
+      "summary": "Turns off Ultra-Wideband.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "uwb_enabled"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "Digital keys and tag precision.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIRELESS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.airplane-radios",
+      "title": "Airplane mode switches off all radios",
+      "summary": "Lists radios airplane mode turns off.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "airplane_mode_radios"
+      },
+      "tier": "none",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIRELESS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.bt-discoverable-off",
+      "title": "Bluetooth discoverability off",
+      "summary": "Phone isn't visible to other Bluetooth devices.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "system",
+        "key": "bluetooth_discoverability"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.BLUETOOTH_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.open-wifi-notify-off",
+      "title": "Open network notifications off",
+      "summary": "Stops prompts to join open Wi-Fi.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "wifi_networks_available_notification_on"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIFI_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.wifi-wakeup-off",
+      "title": "Turn on Wi-Fi automatically off",
+      "summary": "Stops Wi-Fi turning itself on near saved networks.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "wifi_wakeup_enabled"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIFI_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.open-wifi-autoconnect-off",
+      "title": "Auto-connect to open Wi-Fi off",
+      "summary": "Stops joining open networks a scorer recommends.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "network_recommendations_enabled"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIFI_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.mobile-data-always-on-off",
+      "title": "Mobile data always active off",
+      "summary": "Keeps mobile data off while on Wi-Fi.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "mobile_data_always_on"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "Slower Wi-Fi to cell handover.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.data-roaming-off",
+      "title": "Data roaming off",
+      "summary": "Stops data use on other networks abroad.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "data_roaming"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.DATA_ROAMING_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.device-name",
+      "title": "Device name",
+      "summary": "Shows the name other devices see; use a generic one.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "device_name"
+      },
+      "tier": "none",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.DEVICE_INFO_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.nearby-share",
+      "title": "Nearby share component",
+      "summary": "Shows which app handles nearby sharing.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "nearby_sharing_component"
+      },
+      "tier": "none",
+      "risk": "low",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.passpoint-off",
+      "title": "Hotspot 2.0 off",
+      "summary": "Stops automatic carrier Wi-Fi logins.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.WIFI_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "breaks": "Carrier Wi-Fi offload.",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.mac-random",
+      "title": "Randomised MAC per network",
+      "summary": "Use a randomised, non-persistent MAC address.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.WIFI_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "breaks": "Captive portal re-login.",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.nfc-off",
+      "title": "NFC off when not paying",
+      "summary": "Turns NFC off.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.NFC_SETTINGS"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Tap to pay.",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.quick-share",
+      "title": "Quick Share contacts only or off",
+      "summary": "Limits who can send you files.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.WIRELESS_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.nearby-scanning-off",
+      "title": "Nearby device scanning off",
+      "summary": "Stops proximity pairing pop-ups.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.WIRELESS_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.hotspot-off",
+      "title": "Mobile hotspot off",
+      "summary": "Keep the hotspot off, WPA3 if you use it.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.TETHER_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.wifi-calling-rcs",
+      "title": "Wi-Fi calling and RCS",
+      "summary": "Turn off if unused.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.WIRELESS_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "unverified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.preferred-network-mode",
+      "title": "Preferred network mode",
+      "summary": "Audit only; the app never writes this.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "preferred_network_mode"
+      },
+      "tier": "none",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,631 @@
+{
+  "category": "app-permissions",
+  "title": "App permissions",
+  "controls": [
+    {
+      "id": "perm.accessibility",
+      "title": "Accessibility services",
+      "summary": "Shows which accessibility services are on. Remove only, never add.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "info",
+        "source": "setting:secure:enabled_accessibility_services"
+      },
+      "tier": "settings_ui",
+      "risk": "high",
+      "breaks": "Removing a needed accessibility tool.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.ACCESSIBILITY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.notification-listeners",
+      "title": "Notification listeners",
+      "summary": "Shows which apps read all your notifications. Remove only, never add.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "info",
+        "source": "setting:secure:enabled_notification_listeners"
+      },
+      "tier": "settings_ui",
+      "risk": "high",
+      "breaks": "Wear and automation apps break.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.notification-assistant",
+      "title": "Notification assistant",
+      "summary": "Shows which app ranks and replies to notifications.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "enabled_notification_assistant"
+      },
+      "tier": "none",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.NOTIFICATION_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.overlay",
+      "title": "Draw over other apps",
+      "summary": "Audits apps that can draw over others.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "appop",
+        "op": "SYSTEM_ALERT_WINDOW"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Chat heads and screen filters break.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.action.MANAGE_OVERLAY_PERMISSION"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.usage-access",
+      "title": "Usage access",
+      "summary": "Audits apps that can see what you use.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "appop",
+        "op": "GET_USAGE_STATS"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Wellbeing and launcher stats.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.USAGE_ACCESS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.all-files",
+      "title": "All files access",
+      "summary": "Audits apps that can read all storage.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "appop",
+        "op": "MANAGE_EXTERNAL_STORAGE"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "File managers break.",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.write-settings",
+      "title": "Modify system settings",
+      "summary": "Audits apps that can change system settings.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "appop",
+        "op": "WRITE_SETTINGS"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "None expected.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.action.MANAGE_WRITE_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.manage-media",
+      "title": "Manage media",
+      "summary": "Audits apps that can edit or delete media without asking.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "appop",
+        "op": "MANAGE_MEDIA"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "More delete prompts.",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.full-screen-intent",
+      "title": "Full-screen notifications",
+      "summary": "Audits apps allowed to take over the screen.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "appop",
+        "op": "USE_FULL_SCREEN_INTENT"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Missed calls or alarms if misapplied.",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.exact-alarms",
+      "title": "Exact alarms",
+      "summary": "Audits apps that can wake the phone at exact times.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "appop",
+        "op": "SCHEDULE_EXACT_ALARM"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Late reminders.",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.clipboard-read",
+      "title": "Clipboard read",
+      "summary": "Audits apps that can read the clipboard in the background.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "appop",
+        "op": "READ_CLIPBOARD"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Paste silently fails.",
+      "confidence": "unverified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.vpn-consent",
+      "title": "VPN consent",
+      "summary": "Audits apps allowed to start a VPN.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "appop",
+        "op": "ACTIVATE_VPN"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "VPN app needs re-consent.",
+      "confidence": "unverified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.pip",
+      "title": "Picture in picture",
+      "summary": "Audits apps that can float a window.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "appop",
+        "op": "PICTURE_IN_PICTURE"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "None for non-video apps.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.run-background",
+      "title": "Background running",
+      "summary": "Block background running for apps that don't need it.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "appop",
+        "op": "RUN_ANY_IN_BACKGROUND"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Sync and pushes stop.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.hibernation",
+      "title": "Pause app activity if unused",
+      "summary": "Revokes permissions of apps you haven't used.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "appop",
+        "op": "AUTO_REVOKE_PERMISSIONS_IF_UNUSED"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Rarely used apps lose permissions.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.MANAGE_ALL_APPLICATIONS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.camera",
+      "title": "Camera",
+      "summary": "Audits apps holding the camera permission.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.CAMERA"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Scanners and video calls.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.microphone",
+      "title": "Microphone",
+      "summary": "Audits apps holding the microphone permission.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.RECORD_AUDIO"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Voice notes and calls.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.location-fine",
+      "title": "Precise location",
+      "summary": "Audits apps holding precise location.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.ACCESS_FINE_LOCATION"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Maps and fitness.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.location-background",
+      "title": "Background location",
+      "summary": "Audits apps that track location in the background.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.ACCESS_BACKGROUND_LOCATION"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Geofencing.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.contacts",
+      "title": "Contacts",
+      "summary": "Audits apps holding contacts.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.READ_CONTACTS"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Some apps crash.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.sms",
+      "title": "SMS",
+      "summary": "Audits apps that can read SMS.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.READ_SMS"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Only the default SMS app needs it.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.call-log",
+      "title": "Call log",
+      "summary": "Audits apps that can read the call log.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.READ_CALL_LOG"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Only the dialer needs it.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.phone-state",
+      "title": "Phone state",
+      "summary": "Audits apps reading phone state and identifiers.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.READ_PHONE_STATE"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Some apps crash.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.calendar",
+      "title": "Calendar",
+      "summary": "Audits apps holding the calendar.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.READ_CALENDAR"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Calendar sync.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.body-sensors",
+      "title": "Body sensors",
+      "summary": "Audits apps reading heart rate and similar sensors.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.BODY_SENSORS"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Health apps.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.activity-recognition",
+      "title": "Physical activity",
+      "summary": "Audits apps that detect walking and driving.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.ACTIVITY_RECOGNITION"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Fitness apps.",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.nearby-devices",
+      "title": "Nearby devices",
+      "summary": "Audits apps that can scan for Bluetooth devices.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.BLUETOOTH_SCAN"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Wearable apps break.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.media-location",
+      "title": "Location in photos",
+      "summary": "Audits apps that read location from photos.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.ACCESS_MEDIA_LOCATION"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Galleries.",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.notifications",
+      "title": "Notifications",
+      "summary": "Audits apps allowed to post notifications.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "permission",
+        "permission": "android.permission.POST_NOTIFICATIONS"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Missed alerts.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "perm.background-data",
+      "title": "Background data",
+      "summary": "Block background data for apps that don't need it.",
+      "category": "app-permissions",
+      "mechanism": {
+        "type": "netpolicy"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Sync stops on mobile data.",
+      "confidence": "unverified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    }
+  ]
+}

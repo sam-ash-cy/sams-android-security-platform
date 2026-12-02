@@ -1,0 +1,336 @@
+{
+  "category": "samsung-protections",
+  "title": "Samsung protections",
+  "controls": [
+    {
+      "id": "samsung.autoblocker.on",
+      "title": "Auto Blocker on",
+      "summary": "Blocks unofficial app sources, USB commands and malicious images in messages.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "medium",
+      "breaks": "Sideloading and USB ADB need it turned off temporarily.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.autoblocker.maximum",
+      "title": "Auto Blocker maximum restrictions",
+      "summary": "Adds app protection, blocks 2G, message links and previews, shared albums and device-admin enrolment.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "high",
+      "breaks": "No message links or previews, no shared albums, 2G lost, MDM enrolment blocked.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.theft.detection-lock",
+      "title": "Theft detection lock",
+      "summary": "Locks the phone when it detects a snatch-and-run.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "breaks": "Rare false locks.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.theft.offline-lock",
+      "title": "Offline device lock",
+      "summary": "Locks the phone when it goes offline for a while.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.theft.identity-check",
+      "title": "Identity check",
+      "summary": "Requires biometrics for sensitive changes away from trusted places.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "medium",
+      "breaks": "Delays your own sensitive changes away from trusted places.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.theft.remote-lock",
+      "title": "Remote lock",
+      "summary": "Lets you lock the phone from another device with your phone number.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.securelock.network",
+      "title": "Lock network and security",
+      "summary": "Stops network and security changes from the quick panel while locked.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "breaks": "Quick panel limited when locked.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.securelock.auto-reset",
+      "title": "Auto factory reset",
+      "summary": "Wipes the phone after 15 failed unlock attempts.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "high",
+      "breaks": "Data is wiped after 15 failed attempts; keep a backup.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.securelock.lockdown",
+      "title": "Show Lockdown option",
+      "summary": "Adds Lockdown to the power menu to disable biometrics on demand.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.securelock.pattern-hidden",
+      "title": "Make pattern visible off",
+      "summary": "Hides the pattern trail while you draw it.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.find.allow",
+      "title": "Allow this phone to be found",
+      "summary": "Links the phone to Samsung Find so it can be located and locked.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "breaks": "Links the device to the Samsung account.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.find.offline-encrypt",
+      "title": "Offline finding with encrypted location",
+      "summary": "Encrypts the location shared through offline finding.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "medium",
+      "breaks": "Takes part in a Bluetooth mesh.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.find.remote-unlock",
+      "title": "Samsung remote unlock off",
+      "summary": "Stops an account compromise from unlocking the phone remotely.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "unverified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.maintenance-mode",
+      "title": "Maintenance mode before repairs",
+      "summary": "Use Maintenance mode before handing the phone in for repair.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "info"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.message-guard",
+      "title": "Message Guard",
+      "summary": "Scans images in messaging apps for zero-click exploits (part of Auto Blocker).",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.secure-folder",
+      "title": "Secure Folder present",
+      "summary": "Shows whether Secure Folder is set up.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "info"
+      },
+      "tier": "none",
+      "risk": "low",
+      "confidence": "partial",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "samsung.process-on-device",
+      "title": "Process data only on device",
+      "summary": "Keeps Galaxy AI processing on the phone.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "medium",
+      "breaks": "Cloud AI features stop working.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    }
+  ]
+}

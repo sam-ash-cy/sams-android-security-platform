@@ -1,0 +1,412 @@
+{
+  "category": "sensors-telemetry",
+  "title": "Sensors and telemetry",
+  "controls": [
+    {
+      "id": "sensor.camera-kill",
+      "title": "Camera kill switch",
+      "summary": "Blanks every camera feed until you turn it off.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "shell",
+        "verb": "sensor_privacy.camera",
+        "args": []
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "All camera apps show black.",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.mic-kill",
+      "title": "Microphone kill switch",
+      "summary": "Silences every microphone except during calls.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "shell",
+        "verb": "sensor_privacy.microphone",
+        "args": []
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Voice notes and video calls silent.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.location",
+      "title": "Location",
+      "summary": "Shows whether location is on.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "location_mode"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Maps, Find My and trusted places.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.LOCATION_SOURCE_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.wifi-scanning-off",
+      "title": "Wi-Fi scanning off",
+      "summary": "Stops Wi-Fi scanning for location while Wi-Fi is off.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "wifi_scan_always_enabled"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "Lower location accuracy.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.LOCATION_SOURCE_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.ble-scanning-off",
+      "title": "Bluetooth scanning off",
+      "summary": "Stops Bluetooth scanning for location while Bluetooth is off.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "ble_scan_always_enabled"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "Weaker offline finding.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.LOCATION_SOURCE_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.assist-structure-off",
+      "title": "Assistant reads screen off",
+      "summary": "Stops the assistant reading screen text.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "assist_structure_enabled"
+      },
+      "hardened": "0",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "Circle to Search screen context lost.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.VOICE_INPUT_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.assist-screenshot-off",
+      "title": "Assistant screenshots off",
+      "summary": "Stops the assistant taking screenshots.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "assist_screenshot_enabled"
+      },
+      "hardened": "0",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.VOICE_INPUT_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.default-assistant",
+      "title": "Default assistant",
+      "summary": "Shows which app is the default assistant.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "assistant"
+      },
+      "tier": "none",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.MANAGE_DEFAULT_APPS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.content-capture-off",
+      "title": "Content capture off",
+      "summary": "Stops the system intelligence service capturing app content.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "content_capture_enabled"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "System suggestions.",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.clipboard-alerts",
+      "title": "Clipboard access notifications",
+      "summary": "Shows a message when an app reads the clipboard.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "clipboard_show_access_notifications"
+      },
+      "hardened": "1",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "More toasts.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.spell-checker-off",
+      "title": "Spell checker off",
+      "summary": "Stops sending typed text to a spell-check service.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "spell_checker_enabled"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "No spell check.",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.default-keyboard",
+      "title": "Default keyboard",
+      "summary": "Shows which keyboard is in use; it should be one you trust.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "default_input_method"
+      },
+      "tier": "none",
+      "risk": "high",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.INPUT_METHOD_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.autofill",
+      "title": "Autofill service",
+      "summary": "Shows which app fills passwords; it should be one you trust.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "autofill_service"
+      },
+      "tier": "none",
+      "risk": "high",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.REQUEST_SET_AUTOFILL_SERVICE"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.diagnostics-off",
+      "title": "Send diagnostic data off",
+      "summary": "Stops sending Samsung diagnostic data.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.customization-off",
+      "title": "Customization Service off",
+      "summary": "Stops Samsung personalisation and deletes its data.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "breaks": "Personalised suggestions lost.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.google-diagnostics-off",
+      "title": "Google usage and diagnostics off",
+      "summary": "Stops sending usage data to Google.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.ads-id-deleted",
+      "title": "Advertising ID deleted",
+      "summary": "Deletes the advertising ID used for ad tracking.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.google-location-accuracy",
+      "title": "Google Location Accuracy",
+      "summary": "Off unless you need faster location fixes.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.LOCATION_SOURCE_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.emergency-location",
+      "title": "Emergency Location Service on",
+      "summary": "Keep this on so emergency services can find you.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.LOCATION_SOURCE_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "sensor.marketing-off",
+      "title": "Samsung marketing information off",
+      "summary": "Stops Samsung marketing messages.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "unverified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    }
+  ]
+}

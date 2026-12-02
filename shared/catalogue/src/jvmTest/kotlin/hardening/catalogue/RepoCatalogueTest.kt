@@ -24,6 +24,18 @@ class RepoCatalogueTest {
         }
     }
 
+    @Test fun catalogueCoversV1Categories() {
+        assertTrue(catalogue.controls.size >= 110, "expected the ADR 0015 v1 catalogue, got ${catalogue.controls.size}")
+        assertEquals(10, catalogue.files.size)
+    }
+
+    @Test fun badInfoSourceIsRejected() {
+        val bad = """{"category":"x","title":"X","controls":[{"id":"x.y","title":"T","summary":"S","category":"x",
+            "mechanism":{"type":"info","source":"shell:rm"},"tier":"none","risk":"low","confidence":"verified"}]}"""
+        assertTrue(Catalogue(listOf(Catalogue.json.decodeFromString(hardening.core.ControlFile.serializer(), bad)), emptyList())
+            .validate().any { "unknown info source" in it })
+    }
+
     @Test fun filteringRespectsExperimentalFlag() {
         val all = catalogue.visible("android", 36, "samsung", showExperimental = true)
         val safe = catalogue.visible("android", 36, "samsung")

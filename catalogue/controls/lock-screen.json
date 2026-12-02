@@ -1,0 +1,400 @@
+{
+  "category": "lock-screen",
+  "title": "Lock screen",
+  "controls": [
+    {
+      "id": "lock.notif.private-hidden",
+      "title": "Hide sensitive notification content",
+      "summary": "Hides message content on the lock screen.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "lock_screen_allow_private_notifications"
+      },
+      "hardened": "0",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "Less glanceable notifications.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.NOTIFICATION_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.notif.shown",
+      "title": "Lock screen notifications",
+      "summary": "Shows whether notifications appear on the lock screen at all.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "lock_screen_show_notifications"
+      },
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.NOTIFICATION_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.notif.remote-input-off",
+      "title": "Inline reply from lock screen off",
+      "summary": "Requires unlocking before replying to messages.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "lock_screen_allow_remote_input"
+      },
+      "hardened": "0",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "Must unlock to reply.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.NOTIFICATION_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.notif.silent-off",
+      "title": "Silent notifications hidden",
+      "summary": "Hides silent notifications on the lock screen.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "lock_screen_show_silent_notifications"
+      },
+      "hardened": "0",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.NOTIFICATION_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.power-menu-content-off",
+      "title": "Wallet and controls in locked power menu off",
+      "summary": "Requires unlocking to reach wallet and device controls.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "power_menu_locked_show_content"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "Must unlock to use.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.DISPLAY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.controls-off",
+      "title": "Device controls on lock screen off",
+      "summary": "Hides smart-home controls on the lock screen.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "lockscreen_show_controls"
+      },
+      "hardened": "0",
+      "default": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "Smart-home shortcuts need unlock.",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.trivial-controls-off",
+      "title": "Trivial controls without unlock off",
+      "summary": "Stops device controls working without unlocking.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "lockscreen_allow_trivial_controls"
+      },
+      "hardened": "0",
+      "default": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.after-timeout",
+      "title": "Lock within 5 seconds of screen off",
+      "summary": "Locks soon after the screen turns off.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "lock_screen_lock_after_timeout"
+      },
+      "hardened": "<=5000",
+      "default": "5000",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.screen-timeout",
+      "title": "Screen timeout at most 60 seconds",
+      "summary": "Turns the screen off quickly when idle.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "system",
+        "key": "screen_off_timeout"
+      },
+      "hardened": "<=60000",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.DISPLAY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.stay-awake-off",
+      "title": "Stay awake while charging off",
+      "summary": "Lets the screen turn off while charging.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "stay_on_while_plugged_in"
+      },
+      "hardened": "0",
+      "default": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.pin-exit-locked",
+      "title": "Pinning asks for credential to exit",
+      "summary": "Locks the phone when leaving a pinned app.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "lock_to_app_exit_locked"
+      },
+      "hardened": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.bugreport-menu-off",
+      "title": "Bug report in power menu off",
+      "summary": "Removes the bug report shortcut.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "bugreport_in_power_menu"
+      },
+      "hardened": "0",
+      "default": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.a11y-shortcut-off",
+      "title": "Accessibility shortcut on lock screen off",
+      "summary": "Stops the accessibility shortcut working while locked.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "accessibility_shortcut_on_lock_screen"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "People who rely on it lose it.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.ACCESSIBILITY_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.show-password-off",
+      "title": "Show password characters off",
+      "summary": "Stops showing the last typed password character.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "system",
+        "key": "show_password"
+      },
+      "hardened": "0",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.strength",
+      "title": "Strong screen lock",
+      "summary": "Use a 6+ digit PIN or a password.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.app.action.SET_NEW_PASSWORD"
+      },
+      "tier": "settings_ui",
+      "risk": "medium",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.face-unlock-off",
+      "title": "Face unlock off",
+      "summary": "Face unlock is weaker than fingerprint on most phones.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.BIOMETRIC_ENROLL"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.trust-agents-off",
+      "title": "Trust agents and Extend Unlock off",
+      "summary": "Stops the phone staying unlocked near trusted places or devices.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.side-key-instant",
+      "title": "Lock instantly with side key",
+      "summary": "Locks immediately when you press the side key.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "lock.sim-lock",
+      "title": "SIM card lock",
+      "summary": "Asks for the SIM PIN at every boot.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "medium",
+      "breaks": "Three wrong PINs need the PUK.",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    }
+  ]
+}

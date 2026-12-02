@@ -1,4 +1,4 @@
-{
+﻿{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "control-file.schema.json",
   "type": "object",
@@ -30,6 +30,7 @@
         "maxOs": { "type": "integer" },
         "mechanism": { "$ref": "#/$defs/mechanism" },
         "hardened": { "type": "string" },
+        "default": { "type": "string" },
         "tier": { "enum": ["none", "write_secure_settings", "shizuku", "settings_ui"] },
         "risk": { "enum": ["low", "medium", "high"] },
         "breaks": { "type": "string" },

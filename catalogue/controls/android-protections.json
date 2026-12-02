@@ -1,0 +1,147 @@
+{
+  "category": "android-protections",
+  "title": "Android protections",
+  "controls": [
+    {
+      "id": "android.advanced-protection",
+      "title": "Advanced Protection",
+      "summary": "Turns on Google's strongest device protections and locks them.",
+      "category": "android-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "high",
+      "breaks": "Locks sub-settings, blocks sideloads and USB data while locked.",
+      "confidence": "partial",
+      "minOs": 36,
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "android.play-protect",
+      "title": "Google Play Protect scanning",
+      "summary": "Scans installed apps for harmful behaviour.",
+      "category": "android-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "android.find-hub",
+      "title": "Find Hub set up",
+      "summary": "Lets you locate, lock or erase the phone through Google.",
+      "category": "android-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "android.google-theft-protection",
+      "title": "Google theft protection",
+      "summary": "Google's theft detection and offline locks.",
+      "category": "android-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "android.cell-security-alerts",
+      "title": "Mobile network security alerts",
+      "summary": "Warns about unencrypted or suspicious cellular connections.",
+      "category": "android-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SAFETY_CENTER"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "minOs": 36,
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "android.patch-age",
+      "title": "Security patch under 90 days old",
+      "summary": "Checks how old the installed security patch is.",
+      "category": "android-protections",
+      "mechanism": {
+        "type": "info",
+        "source": "build:security_patch_age_days"
+      },
+      "hardened": "<=90",
+      "tier": "none",
+      "risk": "low",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SYSTEM_UPDATE_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "android.device-secure",
+      "title": "Screen lock set",
+      "summary": "Checks that a PIN, pattern or password protects the phone.",
+      "category": "android-protections",
+      "mechanism": {
+        "type": "info",
+        "source": "keyguard:secure"
+      },
+      "hardened": "true",
+      "tier": "none",
+      "risk": "high",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.app.action.SET_NEW_PASSWORD"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "android.updates-auto",
+      "title": "Automatic software updates",
+      "summary": "Downloads system and Play system updates automatically.",
+      "category": "android-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SYSTEM_UPDATE_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    }
+  ]
+}
