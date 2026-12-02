@@ -1,0 +1,4 @@
+-keepattributes *Annotation*, InnerClasses
+-keep,includedescriptorclasses class hardening.**$$serializer { *; }
+-keepclassmembers class hardening.** { *** Companion; kotlinx.serialization.KSerializer serializer(...); }
+-assumenosideeffects class android.util.Log { public static *** d(...); public static *** v(...); public static *** i(...); }

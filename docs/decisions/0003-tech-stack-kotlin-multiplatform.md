@@ -28,3 +28,8 @@ Options considered:
 - The catalogue and engine are written once and unit-tested on the JVM.
 - Platform code stays thin: executors plus UI.
 - Building for iOS needs macOS and Xcode, but that isn't required until ADR 0012 starts.
+
+## Update (M0)
+- The shared modules (`shared/core`, `shared/catalogue`, `shared/store`) declare only a `jvm()` target for now, and the Android modules consume it. Add `androidTarget` or iOS targets when a module needs platform APIs (ADR 0012).
+- Packages are generic (`hardening.*`), and the application id is `org.hardening.app`. Personal or brand names go only in brand files (ADR 0013).
+- Build, test and emulator commands: `tools/manage-android-app.ps1 help`.

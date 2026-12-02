@@ -1,0 +1,33 @@
+{
+  "category": "debug-install",
+  "title": "Debugging and installs",
+  "controls": [
+    {
+      "id": "adb.wireless.off",
+      "title": "Wireless debugging off",
+      "summary": "Closes the network ADB port.",
+      "category": "debug-install",
+      "mechanism": { "type": "setting", "namespace": "global", "key": "adb_wifi_enabled" },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "Wireless ADB and Shizuku over wireless until re-enabled.",
+      "confidence": "verified",
+      "fallback": { "type": "intent", "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS" },
+      "sources": ["AOSP Settings.java android16-release"]
+    },
+    {
+      "id": "dev.options.audit",
+      "title": "Developer options",
+      "summary": "Shows whether developer options are switched on.",
+      "category": "debug-install",
+      "mechanism": { "type": "setting", "namespace": "global", "key": "development_settings_enabled" },
+      "hardened": "0",
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": { "type": "intent", "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS" },
+      "sources": ["AOSP Settings.Global.DEVELOPMENT_SETTINGS_ENABLED"]
+    }
+  ]
+}

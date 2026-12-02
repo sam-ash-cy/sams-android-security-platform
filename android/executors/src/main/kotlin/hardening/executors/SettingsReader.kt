@@ -1,0 +1,15 @@
+package hardening.executors
+
+import android.content.ContentResolver
+import android.provider.Settings
+import hardening.core.Mechanism
+import hardening.core.Namespace
+
+/** Reads a `setting` mechanism at tier none (ADR 0005). Writes arrive in M2. */
+class SettingsReader(private val resolver: ContentResolver) {
+    fun read(m: Mechanism.Setting): String? = when (m.namespace) {
+        Namespace.GLOBAL -> Settings.Global.getString(resolver, m.key)
+        Namespace.SECURE -> Settings.Secure.getString(resolver, m.key)
+        Namespace.SYSTEM -> Settings.System.getString(resolver, m.key)
+    }
+}
