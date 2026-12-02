@@ -15,6 +15,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import hardening.core.SettingCommands
+import hardening.core.DenyList
+import hardening.core.ShellCommands
+import hardening.privilege.ShizukuState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.KeyboardType
 import hardening.store.ChangeResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -137,13 +143,28 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
     var version by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val write = remember(control, version) {
+    var app by remember { mutableStateOf("") }
+    val undoId = control?.let { if (ShellCommands.needsApp(it)) "${it.id}@${app.trim()}" else it.id } ?: controlId
+    // Collected, not queried: asking Shizuku here would be binder IPC on the main thread per keystroke.
+    val shizukuReady = container.shizuku.state.collectAsStateWithLifecycle().value == ShizukuState.READY
+    val write = remember(control, version, undoId, shizukuReady) {
         control?.let {
-            ControlWriteUi(
-                unwritable = SettingCommands.unwritableReason(it).takeIf { _ -> it.mechanism is Mechanism.Setting },
-                granted = container.tier() != Tier.NONE,
-                undoable = it.id in container.changes.pending(),
-            )
+            when {
+                it.mechanism is Mechanism.Setting -> ControlWriteUi(
+                    unwritable = SettingCommands.unwritableReason(it),
+                    granted = container.canWriteSettings(),
+                    undoable = it.id in container.changes.pending(),
+                    grantHint = "Grant secure settings access in Setup first.",
+                )
+                ShellCommands.handles(it) -> ControlWriteUi(
+                    unwritable = DenyList.violation(it),
+                    granted = shizukuReady,
+                    undoable = undoId in container.changes.pending(),
+                    grantHint = "Start Shizuku and allow this app in Setup first.",
+                    needsApp = ShellCommands.needsApp(it),
+                )
+                else -> null
+            }
         }
     }
     fun change(action: () -> ChangeResult) {
@@ -157,15 +178,25 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
         ControlDetailScreen(
             state, padding, onOpenSettings = { openSystemSettings(context, it) }, onRetry = vm::retry,
             write = write?.copy(message = message),
-            onApply = { control?.let { c -> change { container.changes.apply(c) } } },
-            onUndo = { change { container.changes.revert(controlId) } },
+            onApply = { control?.let { c -> change { container.changes.apply(c, app) } } },
+            onUndo = { change { container.changes.revert(undoId) } },
+            app = app,
+            onAppChange = { app = it; message = null },
         )
     }
 }
 
 /** What the detail screen may offer. [unwritable] is null when the app can write this control itself. */
 @Immutable
-data class ControlWriteUi(val unwritable: String?, val granted: Boolean, val undoable: Boolean, val message: String? = null)
+data class ControlWriteUi(
+    val unwritable: String?,
+    val granted: Boolean,
+    val undoable: Boolean,
+    val message: String? = null,
+    val grantHint: String = "",
+    /** The control applies to any app, so the user names one (Shizuku tier). */
+    val needsApp: Boolean = false,
+)
 
 fun ChangeResult.describe(): String = when (this) {
     is ChangeResult.Verified -> "Verified: read back ${value ?: "unset"}"
@@ -183,6 +214,8 @@ fun ControlDetailScreen(
     write: ControlWriteUi? = null,
     onApply: () -> Unit = {},
     onUndo: () -> Unit = {},
+    app: String = "",
+    onAppChange: (String) -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
     when (state) {
@@ -205,14 +238,25 @@ fun ControlDetailScreen(
                         }
                     }
                     if (write != null) {
+                        if (write.needsApp && write.unwritable == null) {
+                            OutlinedTextField(
+                                value = app,
+                                onValueChange = onAppChange,
+                                label = { Text("App package name") },
+                                placeholder = { Text("com.example.app") },
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
+                                modifier = Modifier.fillMaxWidth().padding(top = spacing.m),
+                            )
+                        }
                         Row(horizontalArrangement = Arrangement.spacedBy(spacing.s), modifier = Modifier.padding(top = spacing.m)) {
                             if (write.unwritable == null) {
-                                Button(onClick = onApply, enabled = write.granted) { Text("Apply hardened value") }
+                                Button(onClick = onApply, enabled = write.granted && (!write.needsApp || app.isNotBlank())) { Text("Apply hardened value") }
                             }
                             if (write.undoable) OutlinedButton(onClick = onUndo) { Text("Undo") }
                         }
                         if (write.unwritable == null && !write.granted) {
-                            Text("Grant secure settings access in Setup first.", style = MaterialTheme.typography.bodyMedium)
+                            Text(write.grantHint, style = MaterialTheme.typography.bodyMedium)
                         }
                         write.unwritable?.let { Text("The app can't apply this: $it", style = MaterialTheme.typography.bodyMedium) }
                         write.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.s)) }

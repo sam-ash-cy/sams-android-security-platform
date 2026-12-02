@@ -17,4 +17,5 @@ kotlin { jvmToolchain(17) }
 
 dependencies {
     implementation(project(":shared:core"))
+    testImplementation(libs.junit)
 }
