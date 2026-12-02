@@ -20,5 +20,6 @@ Each ADR records one decision as Context, Decision and Consequences. Status is `
 | [0014](0014-testing-and-ci.md) | Testing and CI | Delivery |
 | [0015](0015-feature-catalogue-v1.md) | Feature catalogue for v1 | Features |
 | [0016](0016-roadmap-and-milestones.md) | Roadmap and milestones | Delivery |
+| [0017](0017-ui-architecture-and-navigation.md) | UI architecture and navigation | Platform |
 
 Source research: [Android security toggle catalogue](../../reports/Android%20security%20toggle%20catalogue.md) and the notes in `research_notes/`.
