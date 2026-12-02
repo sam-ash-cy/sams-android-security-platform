@@ -1,0 +1,2 @@
+# Snapshots can hold device identifiers; never commit them.
+out/

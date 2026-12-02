@@ -9,17 +9,23 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.autoblocker.AutoBlockerActivity"
       },
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "Sideloading and USB ADB need it turned off temporarily.",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     },
     {
@@ -29,17 +35,23 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.autoblocker.AutoBlockerActivity"
       },
       "tier": "settings_ui",
       "risk": "high",
       "breaks": "No message links or previews, no shared albums, 2G lost, MDM enrolment blocked.",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     },
     {
@@ -49,17 +61,23 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.theftprotection.TheftProtectionSettingsActivity"
       },
       "tier": "settings_ui",
       "risk": "low",
       "breaks": "Rare false locks.",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     },
     {
@@ -69,16 +87,22 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.theftprotection.TheftProtectionSettingsActivity"
       },
       "tier": "settings_ui",
       "risk": "low",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     },
     {
@@ -88,17 +112,23 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.theftprotection.TheftProtectionSettingsActivity"
       },
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "Delays your own sensitive changes away from trusted places.",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     },
     {
@@ -108,16 +138,22 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.theftprotection.TheftProtectionSettingsActivity"
       },
       "tier": "settings_ui",
       "risk": "low",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     },
     {
@@ -127,17 +163,23 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.lockscreen.SecuredLockSettingsActivity"
       },
       "tier": "settings_ui",
       "risk": "low",
       "breaks": "Quick panel limited when locked.",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     },
     {
@@ -147,17 +189,23 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.lockscreen.SecuredLockSettingsActivity"
       },
       "tier": "settings_ui",
       "risk": "high",
       "breaks": "Data is wiped after 15 failed attempts; keep a backup.",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     },
     {
@@ -167,16 +215,23 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.lockscreen.SecuredLockSettingsActivity"
       },
       "tier": "settings_ui",
       "risk": "low",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)",
+        "candidate key secure/lockdown_in_power_menu=1 (AOSP key; not yet confirmed by flipping the UI toggle on One UI)"
       ]
     },
     {
@@ -186,16 +241,23 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.lockscreen.SecuredLockSettingsActivity"
       },
       "tier": "settings_ui",
       "risk": "low",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)",
+        "candidate: stored by LockSettings (lock_pattern_visible_pattern), not a Settings key; confirm with settings-diff"
       ]
     },
     {
@@ -205,17 +267,23 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.fmm.FindMyMobileSettingsActivity"
       },
       "tier": "settings_ui",
       "risk": "low",
       "breaks": "Links the device to the Samsung account.",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     },
     {
@@ -225,17 +293,23 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.fmm.FindMyMobileSettingsActivity"
       },
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "Takes part in a Bluetooth mesh.",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     },
     {
@@ -245,16 +319,22 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.fmm.FindMyMobileSettingsActivity"
       },
       "tier": "settings_ui",
       "risk": "low",
       "confidence": "unverified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     },
     {
@@ -282,16 +362,22 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.autoblocker.AutoBlockerActivity"
       },
       "tier": "settings_ui",
       "risk": "low",
       "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     },
     {
@@ -319,17 +405,23 @@
       "category": "samsung-protections",
       "mechanism": {
         "type": "intent",
-        "action": "android.settings.SETTINGS"
+        "action": "android.settings.SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.intelligence.AdvancedIntelligenceSettingsActivity"
       },
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "Cloud AI features stop working.",
-      "confidence": "verified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SETTINGS"
+      },
       "oem": [
         "samsung"
       ],
       "sources": [
-        "reports/Android security toggle catalogue.md"
+        "reports/Android security toggle catalogue.md",
+        "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
     }
   ]
