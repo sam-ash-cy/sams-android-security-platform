@@ -61,6 +61,8 @@ import hardening.core.Finding
 import hardening.core.Mechanism
 import hardening.core.Status
 import hardening.core.Tier
+import hardening.core.ValueText
+import hardening.app.ui.components.ToggleRow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
@@ -107,8 +109,6 @@ class ControlDetailViewModel(private val audit: AuditRepository, private val con
                 ?: ControlDetailUiState.Missing
         }
 
-        private fun shown(v: String) = v.ifEmpty { "(empty)" }
-
         private fun detail(f: Finding): ControlDetailUi {
             val c = f.control
             val intent = (c.mechanism as? Mechanism.Intent) ?: (c.fallback as? Mechanism.Intent)
@@ -116,9 +116,9 @@ class ControlDetailViewModel(private val audit: AuditRepository, private val con
                 title = c.title,
                 summary = c.summary,
                 status = f.status,
-                reason = f.reason,
-                currentValue = f.value?.let(::shown),
-                hardenedValue = c.hardened?.let(::shown),
+                reason = ValueText.comparison(c, f.value) ?: f.reason,
+                currentValue = f.value?.let { ValueText.label(c, it) },
+                hardenedValue = ValueText.target(c),
                 risk = c.risk.name.lowercase().replaceFirstChar { it.uppercase() },
                 breaks = c.breaks,
                 access = when (c.tier) {
@@ -238,15 +238,39 @@ fun ControlDetailScreen(
                 Column(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.s)) {
                     StatusLabel(c.status)
                     Text(c.summary, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.m))
-                    if (c.settingsAction != null) {
-                        Button(onClick = { onOpenSettings(c.settingsAction) }, modifier = Modifier.padding(top = spacing.m)) {
-                            Text("Open in Settings")
+                    // The app can change it: a switch is the main action. Otherwise the user changes it in Settings.
+                    val appWritable = write != null && write.unwritable == null && !write.needsApp
+                    if (!appWritable && c.settingsAction != null) {
+                        Text(
+                            "The app can't change this. Change it yourself in system Settings.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(top = spacing.m),
+                        )
+                        Button(onClick = { onOpenSettings(c.settingsAction) }, modifier = Modifier.padding(top = spacing.s)) {
+                            Text("Change in Settings")
                         }
                     }
                     if (c.listId != null) {
                         Button(onClick = { onOpenList(c.listId) }, modifier = Modifier.padding(top = spacing.m)) { Text("Open the list") }
                     }
-                    if (write != null) {
+                    if (write != null && appWritable) {
+                        val hardened = c.status == Status.PASS
+                        val reason = when {
+                            !write.granted -> write.grantHint
+                            hardened && !write.undoable -> "Already hardened on this device; there's no earlier value to go back to."
+                            else -> null
+                        }
+                        ToggleRow(
+                            headline = if (hardened) "Hardened" else "Not hardened",
+                            supporting = reason ?: c.reason,
+                            checked = hardened,
+                            enabled = reason == null,
+                            stateLabel = if (hardened) "Hardened" else "Not hardened",
+                            onCheckedChange = { on -> if (on) onApply() else onUndo() },
+                            modifier = Modifier.padding(top = spacing.m),
+                        )
+                        write.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.s)) }
+                    } else if (write != null) {
                         if (write.needsApp && write.unwritable == null) {
                             OutlinedTextField(
                                 value = app,
@@ -272,9 +296,8 @@ fun ControlDetailScreen(
                     }
                 }
                 SectionHeader("Current state")
-                DetailRow("Result", c.reason)
-                c.currentValue?.let { DetailRow("Value on this device", it) }
-                c.hardenedValue?.let { DetailRow("Hardened value", it) }
+                c.currentValue?.let { DetailRow("Now on this device", it) } ?: DetailRow("Now on this device", c.reason)
+                c.hardenedValue?.let { DetailRow("Hardened setting", it) }
                 SectionHeader("Before you change it")
                 DetailRow("Risk", c.risk)
                 DetailRow("May break", c.breaks ?: "Nothing known")
@@ -307,7 +330,7 @@ private fun ControlPreview() = AppTheme {
         state = ControlDetailUiState.Content(
             ControlDetailUi(
                 title = "USB debugging", summary = "USB debugging is on. Anyone with physical access can install apps.",
-                status = Status.FAIL, reason = "Expected 0", currentValue = "1", hardenedValue = "0", risk = "Low",
+                status = Status.FAIL, reason = "Should be Off · Currently On", currentValue = "On", hardenedValue = "Off", risk = "Low",
                 breaks = "Android Studio and adb stop working until you turn it back on.", access = "Secure settings access (one-time computer setup)",
                 confidence = "Verified", sources = listOf("developer.android.com"), settingsAction = "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
             ),

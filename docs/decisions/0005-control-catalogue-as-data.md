@@ -60,6 +60,7 @@ Controls marked `unverified` are hidden unless the user turns on "Show experimen
 ## Amendment (M1)
 - Controls may carry `default`: the value the platform uses when the key is unset, so an unset key can still be scored.
 - `info.source` is restricted to `setting:<global|secure|system>:<key>` (read-only, used for keys on the deny list such as `adb_enabled`) or a fact named in `Evaluator.knownFacts` (`keyguard:secure`, `build:security_patch_age_days`). `Catalogue.validate()` rejects anything else.
+- Controls may carry `labels`: readable names for raw values (`{"0": "Off", "2": "Strict"}`), shown instead of the raw value. Without it, a control whose `hardened` is `0` or `1` shows On/Off.
 - `hardened` grammar: alternatives split by `|`, each `<=N`, `>=N` or an exact string (empty allowed).
 - Read-only audit statuses: PASS, FAIL, UNKNOWN (unset or needs more privilege), MANUAL (Settings-only, user checks), INFO (audit only, no hardened value). The score is pass / (pass + fail).
 - M1 ships the full v1 catalogue (169 entries, ten category files) rather than the 30 the roadmap named; entries needing Shizuku show UNKNOWN until M3.
