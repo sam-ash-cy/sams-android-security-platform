@@ -16,6 +16,10 @@ sealed interface Route : NavKey {
     @Serializable data class DomainList(val listId: String) : Route
     @Serializable data object Setup : Route
     @Serializable data object History : Route
+    /** What the app did and what went wrong, with warnings and errors. */
+    @Serializable data object Log : Route
+    /** Everything that needs fixing or checking, from every category, on one page. */
+    @Serializable data object Review : Route
     @Serializable data object About : Route
 }
 

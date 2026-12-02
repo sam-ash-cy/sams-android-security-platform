@@ -17,6 +17,13 @@
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "Less glanceable notifications.",
+      "details": "Hides message content in notifications on the lock screen. Hardening turns it on.",
+      "pros": [
+        "People nearby can't read messages or codes on a locked phone."
+      ],
+      "cons": [
+        "You unlock to read notification content."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -39,6 +46,13 @@
       "default": "1",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Shows whether notifications appear on the lock screen at all. Nothing to change here.",
+      "pros": [
+        "Lets you see what a locked phone shows."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -63,6 +77,13 @@
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "Must unlock to reply.",
+      "details": "Stops replying to messages from the lock screen. Hardening turns inline reply off while locked.",
+      "pros": [
+        "Someone holding your locked phone can't send messages."
+      ],
+      "cons": [
+        "You must unlock to reply."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -86,6 +107,13 @@
       "default": "1",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Hides silent notifications on the lock screen. Hardening turns it on.",
+      "pros": [
+        "Less information visible on a locked phone."
+      ],
+      "cons": [
+        "You unlock to see silent notifications."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -109,50 +137,18 @@
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "Must unlock to use.",
+      "details": "Stops the power menu showing wallet cards and device controls while locked. Hardening turns it off.",
+      "pros": [
+        "No payments or smart-home actions without unlocking."
+      ],
+      "cons": [
+        "You must unlock to use them."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
         "action": "android.settings.DISPLAY_SETTINGS"
       },
-      "sources": [
-        "reports/Android security toggle catalogue.md"
-      ]
-    },
-    {
-      "id": "lock.controls-off",
-      "title": "Device controls on lock screen off",
-      "summary": "Hides smart-home controls on the lock screen.",
-      "category": "lock-screen",
-      "mechanism": {
-        "type": "setting",
-        "namespace": "secure",
-        "key": "lockscreen_show_controls"
-      },
-      "hardened": "0",
-      "default": "0",
-      "tier": "write_secure_settings",
-      "risk": "low",
-      "breaks": "Smart-home shortcuts need unlock.",
-      "confidence": "verified",
-      "sources": [
-        "reports/Android security toggle catalogue.md"
-      ]
-    },
-    {
-      "id": "lock.trivial-controls-off",
-      "title": "Trivial controls without unlock off",
-      "summary": "Stops device controls working without unlocking.",
-      "category": "lock-screen",
-      "mechanism": {
-        "type": "setting",
-        "namespace": "secure",
-        "key": "lockscreen_allow_trivial_controls"
-      },
-      "hardened": "0",
-      "default": "0",
-      "tier": "write_secure_settings",
-      "risk": "low",
-      "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
       ]
@@ -169,8 +165,20 @@
       },
       "hardened": "<=5000",
       "default": "5000",
+      "unit": "ms",
+      "options": [
+        "0",
+        "5000"
+      ],
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "How long after the screen turns off before the phone locks. Hardening sets 5 seconds or less.",
+      "pros": [
+        "A phone grabbed just after use is already locked."
+      ],
+      "cons": [
+        "You unlock more often."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -191,8 +199,21 @@
         "key": "screen_off_timeout"
       },
       "hardened": "<=60000",
+      "unit": "ms",
+      "options": [
+        "15000",
+        "30000",
+        "60000"
+      ],
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "How long before an idle screen turns off. Hardening sets 60 seconds or less.",
+      "pros": [
+        "An unattended phone locks sooner."
+      ],
+      "cons": [
+        "The screen turns off sooner while reading."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -216,6 +237,13 @@
       "default": "0",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Keeps the screen on while charging. Hardening turns it off.",
+      "pros": [
+        "A charging phone still locks."
+      ],
+      "cons": [
+        "None expected."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -238,6 +266,13 @@
       "hardened": "1",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "When you pin an app, this asks for your PIN to unpin it. Hardening turns it on.",
+      "pros": [
+        "Someone you hand the phone to can't leave the pinned app."
+      ],
+      "cons": [
+        "You enter your PIN to unpin."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -261,6 +296,13 @@
       "default": "0",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Removes the bug report shortcut from the power menu. Hardening turns it off.",
+      "pros": [
+        "Prevents creating bug reports, which can hold personal data, from a shortcut."
+      ],
+      "cons": [
+        "You start bug reports from Developer options instead."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -284,6 +326,13 @@
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "People who rely on it lose it.",
+      "details": "Stops the accessibility shortcut working on the lock screen. Hardening turns it off.",
+      "pros": [
+        "An accessibility tool can't be started on a locked phone."
+      ],
+      "cons": [
+        "People who rely on the shortcut must unlock first."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -307,6 +356,13 @@
       "default": "1",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Briefly shows each character as you type a password. Hardening turns it off.",
+      "pros": [
+        "Passwords can't be read over your shoulder."
+      ],
+      "cons": [
+        "Typos are harder to spot."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -323,6 +379,13 @@
       },
       "tier": "settings_ui",
       "risk": "medium",
+      "details": "A longer PIN or a password is much harder to guess than a short PIN or pattern. Hardening means using a 6+ digit PIN or a password. Change it in Settings.",
+      "pros": [
+        "Much harder to guess or shoulder-surf."
+      ],
+      "cons": [
+        "Slower to type."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -339,6 +402,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "On most phones face unlock uses the camera only and can be fooled more easily than a fingerprint. Hardening means removing it in Settings. Strength varies by phone.",
+      "pros": [
+        "Removes a weaker unlock method."
+      ],
+      "cons": [
+        "You use fingerprint or PIN instead."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -355,6 +425,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Extend Unlock keeps the phone unlocked at trusted places, near trusted devices or while carried. Hardening means turning it off in Settings.",
+      "pros": [
+        "The phone always locks when it should."
+      ],
+      "cons": [
+        "You unlock more often at home or in the car."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -371,6 +448,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Makes the side key lock the phone immediately, ignoring the lock delay. Hardening turns it on in Settings.",
+      "pros": [
+        "Pressing the side key always locks at once."
+      ],
+      "cons": [
+        "None expected."
+      ],
       "confidence": "partial",
       "oem": [
         "samsung"
@@ -391,6 +475,13 @@
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "Three wrong PINs need the PUK.",
+      "details": "A SIM PIN stops someone using your SIM in another phone to receive your calls and codes. Hardening means turning it on in Settings.",
+      "pros": [
+        "A stolen SIM can't receive your SMS codes."
+      ],
+      "cons": [
+        "You enter the SIM PIN at every restart. Three wrong tries need the PUK from your carrier."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"

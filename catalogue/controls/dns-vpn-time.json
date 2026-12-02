@@ -17,6 +17,13 @@
       "tier": "write_secure_settings",
       "risk": "high",
       "breaks": "A typo in the host kills all DNS.",
+      "details": "Private DNS encrypts domain lookups. With a VPN or DNS app like RethinkDNS, Off or Automatic is right so the app handles DNS. The app won't pick between them. Change it in Settings.",
+      "pros": [
+        "Encrypted lookups stop your network seeing every site name."
+      ],
+      "cons": [
+        "A typo in a custom host stops all browsing until fixed."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -38,6 +45,13 @@
       },
       "tier": "none",
       "risk": "low",
+      "details": "Shows which Private DNS provider is set, if any. Nothing to change here.",
+      "pros": [
+        "Lets you spot a provider you didn't choose."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -62,6 +76,13 @@
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "No connectivity when the VPN is down.",
+      "details": "Blocks all internet traffic when your VPN is disconnected. Turn it on in Settings, for your VPN.",
+      "pros": [
+        "No traffic leaks outside the VPN."
+      ],
+      "cons": [
+        "No internet at all while the VPN is down."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -86,6 +107,13 @@
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "Mode 0 breaks hotel logins.",
+      "details": "Captive portal detection notices hotel and airport Wi-Fi login pages. Hardening keeps it on.",
+      "pros": [
+        "Login pages still open on public Wi-Fi."
+      ],
+      "cons": [
+        "Android contacts a check server when joining Wi-Fi."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -105,6 +133,13 @@
       "default": "1",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Makes the captive portal check use HTTPS. Hardening keeps it on.",
+      "pros": [
+        "The network check can't be easily spoofed."
+      ],
+      "cons": [
+        "None expected."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -113,7 +148,7 @@
     {
       "id": "net.ntp-server",
       "title": "NTP server",
-      "summary": "Shows the time server; unset means the default.",
+      "summary": "Shows the time server. Unset means the default.",
       "category": "dns-vpn-time",
       "mechanism": {
         "type": "setting",
@@ -121,8 +156,15 @@
         "key": "ntp_server"
       },
       "tier": "none",
-      "risk": "medium",
+      "risk": "low",
       "breaks": "A bad host means clock drift and TLS errors.",
+      "details": "Shows which time server the phone uses. Unset means Android's default. Nothing to change here.",
+      "pros": [
+        "Lets you spot a changed time server, which could break security checks."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -146,6 +188,13 @@
       "default": "1",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Sets the clock from the network. Hardening keeps it on.",
+      "pros": [
+        "A correct clock keeps certificate checks and 2FA codes working."
+      ],
+      "cons": [
+        "None expected."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -169,6 +218,13 @@
       "default": "1",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Sets the time zone from the network. Hardening keeps it on.",
+      "pros": [
+        "Correct local time for logs and reminders."
+      ],
+      "cons": [
+        "None expected."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -189,6 +245,13 @@
       },
       "tier": "none",
       "risk": "low",
+      "details": "Exports domain blocklists (Hagezi Pro, threat feeds, Samsung tracking) for RethinkDNS, keeping update servers reachable.",
+      "pros": [
+        "Blocks trackers and known-bad domains for every app."
+      ],
+      "cons": [
+        "Some apps or links may break if a needed domain is blocked."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"

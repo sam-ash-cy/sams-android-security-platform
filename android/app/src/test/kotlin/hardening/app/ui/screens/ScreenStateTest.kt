@@ -43,7 +43,7 @@ class ScreenStateTest {
         assertEquals(1, ui.hardened)
         assertEquals(2, ui.scored)
         assertEquals(2, ui.attention)
-        assertEquals("cat", ui.attentionCategory)
+        assertTrue(ui.accessNote != null)
         assertEquals(listOf("cat"), ui.categories.map { it.id })
         assertEquals("1/2", ui.categories.single().count)
         assertTrue(!ui.canChangeSettings)
@@ -60,7 +60,7 @@ class ScreenStateTest {
     @Test fun controlDetail() {
         val b = (ControlDetailViewModel.toUi(ready, "b") as ControlDetailUiState.Content).control
         assertEquals("On", b.currentValue)
-        assertEquals("Should be Off · Currently On", b.reason)
+        assertEquals("Should be Off, currently On", b.reason)
         assertNull(b.settingsAction)
         val c = (ControlDetailViewModel.toUi(ready, "c") as ControlDetailUiState.Content).control
         assertEquals("android.settings.SETTINGS", c.settingsAction)

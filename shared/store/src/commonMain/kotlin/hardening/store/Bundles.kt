@@ -24,9 +24,9 @@ object BundlePlanner {
     const val NEEDS_ACCESS = "Grant secure settings access in Setup first"
     const val NEEDS_SHIZUKU = "Needs Shizuku"
     const val IN_SETTINGS = "Change it in Settings"
-    const val AUDIT_ONLY = "Audit only"
+    const val AUDIT_ONLY = "Report only"
     const val EXPORT = "Export the list from its page"
-    const val PICK_APP = "Applies per app; choose the app on its page"
+    const val PICK_APP = "Applies per app. Choose the app on its page"
 
     /**
      * [controls] in bundle order. [available] holds the ids shown on this device, [passing] those
@@ -64,9 +64,15 @@ object BundlePlanner {
 
 /** Applies a plan and undoes a bundle, one control at a time through [ChangeManager]. */
 class BundleRunner(private val changes: ChangeManager) {
-    /** Writes each [BundleStep.Apply] in order. One failure never stops the rest. */
-    fun apply(steps: List<BundleStep>): List<Pair<Control, ChangeResult>> =
-        steps.filterIsInstance<BundleStep.Apply>().map { it.control to changes.apply(it.control, null) }
+    /**
+     * Writes each [BundleStep.Apply] in order. One failure never stops the rest. When [title] is given and
+     * there is something to write, a restore point named after the bundle is made first.
+     */
+    fun apply(steps: List<BundleStep>, title: String? = null): List<Pair<Control, ChangeResult>> {
+        val writes = steps.filterIsInstance<BundleStep.Apply>()
+        if (title != null && writes.isNotEmpty()) changes.createRestorePoint("Before $title")
+        return writes.map { it.control to changes.apply(it.control, null) }
+    }
 
     /** Restores every pending change to [controlIds], newest first, like "Undo all" limited to one bundle. */
     fun undo(controlIds: Collection<String>): Map<String, ChangeResult> {

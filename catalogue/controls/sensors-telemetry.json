@@ -15,6 +15,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "All camera apps show black.",
+      "details": "The camera access toggle blanks every camera feed until you turn it off again. Turn it on with Shizuku when you need it.",
+      "pros": [
+        "No app can record video or photos."
+      ],
+      "cons": [
+        "All camera apps show a black screen."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -37,6 +44,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Voice notes and video calls silent.",
+      "details": "The microphone access toggle silences every microphone except during calls. Turn it on with Shizuku when you need it.",
+      "pros": [
+        "No app can record audio."
+      ],
+      "cons": [
+        "Voice notes and video calls are silent."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -59,6 +73,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Maps, Find My and trusted places.",
+      "details": "Shows whether location services are on. Hardening means turning location off when you don't need it.",
+      "pros": [
+        "Apps can't get your location."
+      ],
+      "cons": [
+        "Maps, Find My and trusted places stop working."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -73,6 +94,7 @@
       "title": "Wi-Fi scanning off",
       "summary": "Stops Wi-Fi scanning for location while Wi-Fi is off.",
       "category": "sensors-telemetry",
+      "requires": "android.hardware.wifi",
       "mechanism": {
         "type": "setting",
         "namespace": "global",
@@ -82,6 +104,13 @@
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "Lower location accuracy.",
+      "details": "Lets apps scan Wi-Fi for location even when Wi-Fi is off. Hardening turns it off.",
+      "pros": [
+        "No hidden Wi-Fi scanning."
+      ],
+      "cons": [
+        "Location is a little less accurate."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -96,6 +125,7 @@
       "title": "Bluetooth scanning off",
       "summary": "Stops Bluetooth scanning for location while Bluetooth is off.",
       "category": "sensors-telemetry",
+      "requires": "android.hardware.bluetooth_le",
       "mechanism": {
         "type": "setting",
         "namespace": "global",
@@ -105,6 +135,13 @@
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "Weaker offline finding.",
+      "details": "Lets apps scan Bluetooth for location even when Bluetooth is off. Hardening turns it off.",
+      "pros": [
+        "No hidden Bluetooth scanning."
+      ],
+      "cons": [
+        "Offline finding and accuracy are weaker."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -129,6 +166,13 @@
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "Circle to Search screen context lost.",
+      "details": "Lets the assistant read text on your screen. Hardening turns it off.",
+      "pros": [
+        "Your screen contents aren't sent to the assistant."
+      ],
+      "cons": [
+        "Circle to Search and screen context stop."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -152,6 +196,13 @@
       "default": "1",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Lets the assistant take screenshots. Hardening turns it off.",
+      "pros": [
+        "The assistant can't capture your screen."
+      ],
+      "cons": [
+        "Screen-aware assistant features stop."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -173,6 +224,13 @@
       },
       "tier": "none",
       "risk": "low",
+      "details": "Shows which app is the default assistant. Nothing to change here.",
+      "pros": [
+        "Lets you spot an unexpected assistant app."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -196,31 +254,14 @@
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "System suggestions.",
+      "details": "Lets the system intelligence service capture app content for suggestions. Hardening turns it off.",
+      "pros": [
+        "Less of your app content is captured."
+      ],
+      "cons": [
+        "Some system suggestions stop."
+      ],
       "confidence": "verified",
-      "sources": [
-        "reports/Android security toggle catalogue.md"
-      ]
-    },
-    {
-      "id": "sensor.clipboard-alerts",
-      "title": "Clipboard access notifications",
-      "summary": "Shows a message when an app reads the clipboard.",
-      "category": "sensors-telemetry",
-      "mechanism": {
-        "type": "setting",
-        "namespace": "secure",
-        "key": "clipboard_show_access_notifications"
-      },
-      "hardened": "1",
-      "default": "1",
-      "tier": "write_secure_settings",
-      "risk": "low",
-      "breaks": "More toasts.",
-      "confidence": "verified",
-      "fallback": {
-        "type": "intent",
-        "action": "android.settings.PRIVACY_SETTINGS"
-      },
       "sources": [
         "reports/Android security toggle catalogue.md"
       ]
@@ -239,6 +280,13 @@
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "No spell check.",
+      "details": "Sends typed text to a spell-check service. Hardening turns it off.",
+      "pros": [
+        "Typed text isn't checked by another service."
+      ],
+      "cons": [
+        "No spell check suggestions."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -247,7 +295,7 @@
     {
       "id": "sensor.default-keyboard",
       "title": "Default keyboard",
-      "summary": "Shows which keyboard is in use; it should be one you trust.",
+      "summary": "Shows which keyboard is in use. It should be one you trust.",
       "category": "sensors-telemetry",
       "mechanism": {
         "type": "setting",
@@ -255,7 +303,14 @@
         "key": "default_input_method"
       },
       "tier": "none",
-      "risk": "high",
+      "risk": "low",
+      "details": "Shows which keyboard is in use. A keyboard sees everything you type, so it should be one you trust. Nothing to change here.",
+      "pros": [
+        "Lets you spot an untrusted keyboard."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -268,7 +323,7 @@
     {
       "id": "sensor.autofill",
       "title": "Autofill service",
-      "summary": "Shows which app fills passwords; it should be one you trust.",
+      "summary": "Shows which app fills passwords. It should be one you trust.",
       "category": "sensors-telemetry",
       "mechanism": {
         "type": "setting",
@@ -276,7 +331,14 @@
         "key": "autofill_service"
       },
       "tier": "none",
-      "risk": "high",
+      "risk": "low",
+      "details": "Shows which app fills passwords. It sees your passwords, so it should be one you trust. Nothing to change here.",
+      "pros": [
+        "Lets you spot an untrusted autofill app."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -297,6 +359,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Sends Samsung diagnostic data. Hardening turns it off in Settings.",
+      "pros": [
+        "Less data sent to Samsung."
+      ],
+      "cons": [
+        "None expected."
+      ],
       "confidence": "partial",
       "oem": [
         "samsung"
@@ -317,6 +386,13 @@
       "tier": "settings_ui",
       "risk": "low",
       "breaks": "Personalised suggestions lost.",
+      "details": "Samsung Customization Service personalises content and stores data about you. Hardening turns it off and deletes its data, in Settings.",
+      "pros": [
+        "Less profiling by Samsung."
+      ],
+      "cons": [
+        "Personalised suggestions are lost."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -336,6 +412,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Sends usage and diagnostic data to Google. Hardening turns it off in Settings.",
+      "pros": [
+        "Less data sent to Google."
+      ],
+      "cons": [
+        "None expected."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -352,6 +435,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "The advertising ID links your activity across apps for ads. Hardening deletes it, in Settings.",
+      "pros": [
+        "Apps can't use it to track you across apps."
+      ],
+      "cons": [
+        "Ads are less personalised."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -368,6 +458,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Uses Wi-Fi and mobile networks to improve location, sending data to Google. Turn it off unless you need faster fixes, in Settings.",
+      "pros": [
+        "Less location data sent to Google."
+      ],
+      "cons": [
+        "Location fixes are slower indoors."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -384,6 +481,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Sends your location to emergency services when you call them. Keep it on, in Settings.",
+      "pros": [
+        "Emergency services can find you."
+      ],
+      "cons": [
+        "None. It's only used during emergency calls."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -400,6 +504,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Samsung marketing messages and offers. Hardening turns them off in Settings. Not confirmed on every model.",
+      "pros": [
+        "Fewer promotional messages."
+      ],
+      "cons": [
+        "You miss Samsung offers."
+      ],
       "confidence": "unverified",
       "oem": [
         "samsung"

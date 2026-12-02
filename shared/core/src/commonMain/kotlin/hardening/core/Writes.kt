@@ -23,7 +23,8 @@ object SettingCommands {
     fun restore(namespace: Namespace, key: String, before: String?): List<String> =
         if (before == null) delete(namespace, key) else put(namespace, key, before)
 
-    const val AMBIGUOUS = "Several values are acceptable; pick one in Settings"
+    const val REPORT_ONLY = "Report only, nothing to change"
+    const val AMBIGUOUS = "Several values are acceptable. Pick one in Settings"
 
     /**
      * The value to write for [c]: its single exact `hardened` value, else the bound of a range
@@ -39,10 +40,15 @@ object SettingCommands {
 
     /** Null when [c] can be written by M2's settings executor, otherwise the reason it can't. */
     fun unwritableReason(c: Control): String? {
-        if (c.mechanism !is Mechanism.Setting) return "Not a settings key"
-        if (c.tier != Tier.WRITE_SECURE_SETTINGS) return "Needs ${c.tier.name.lowercase().replace('_', ' ')}"
+        if (c.hardened == null) return REPORT_ONLY
+        if (c.mechanism !is Mechanism.Setting) return "This isn't a setting the app can write"
+        when (c.tier) {
+            Tier.WRITE_SECURE_SETTINGS -> Unit
+            Tier.SHIZUKU -> return "Changing this needs Shizuku"
+            Tier.SETTINGS_UI, Tier.NONE -> return "Android only lets you change this in system Settings"
+        }
         DenyList.violation(c)?.let { return it }
-        val value = hardenedValue(c) ?: return if (c.hardened == null) "Audit only" else AMBIGUOUS
+        val value = hardenedValue(c) ?: return AMBIGUOUS
         return try { put(c.mechanism.namespace, c.mechanism.key, value); null } catch (e: DeniedException) { e.message }
     }
 

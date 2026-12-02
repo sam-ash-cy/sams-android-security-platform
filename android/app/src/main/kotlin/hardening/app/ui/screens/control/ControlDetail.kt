@@ -1,5 +1,7 @@
 package hardening.app.ui.screens.control
 
+import hardening.app.ui.components.PrimaryButton
+import hardening.app.ui.components.SecondaryButton
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -46,7 +48,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import hardening.app.data.AuditLoad
 import hardening.app.data.AuditRepository
 import hardening.app.di.appContainer
-import hardening.app.ui.components.DetailRow
+import hardening.app.ui.components.BulletList
+import hardening.app.ui.components.DetailCard
+import hardening.app.ui.components.LabeledValue
+import hardening.app.ui.components.ValuePicker
 import hardening.app.ui.components.EmptyState
 import hardening.app.ui.components.ErrorState
 import hardening.app.ui.components.LoadingState
@@ -57,6 +62,8 @@ import hardening.app.ui.navigation.Navigator
 import hardening.app.ui.navigation.Route
 import hardening.app.ui.theme.AppTheme
 import hardening.app.ui.theme.LocalSpacing
+import hardening.core.Confidence
+import hardening.core.Evaluator
 import hardening.core.Finding
 import hardening.core.Mechanism
 import hardening.core.Status
@@ -85,6 +92,17 @@ data class ControlDetailUi(
     val settingsAction: String?,
     /** Domain list to export, for a `domain-list` control. */
     val listId: String? = null,
+    val details: String? = null,
+    val pros: List<String> = emptyList(),
+    val cons: List<String> = emptyList(),
+    /** Pickable hardened values as (raw, readable) pairs, e.g. ("30000", "30 seconds"). */
+    val options: List<Pair<String, String>> = emptyList(),
+    /** The raw value on the device, to preselect a matching option. */
+    val currentRaw: String? = null,
+    /** Shows state only: no switch and no Settings button. */
+    val reportOnly: Boolean = false,
+    /** The phone lacks the hardware this needs: nothing to change, so no switch and no Settings button. */
+    val unavailable: Boolean = false,
 )
 
 sealed interface ControlDetailUiState {
@@ -122,15 +140,22 @@ class ControlDetailViewModel(private val audit: AuditRepository, private val con
                 risk = c.risk.name.lowercase().replaceFirstChar { it.uppercase() },
                 breaks = c.breaks,
                 access = when (c.tier) {
-                    Tier.NONE -> "None"
-                    Tier.WRITE_SECURE_SETTINGS -> "Secure settings access (one-time computer setup)"
-                    Tier.SHIZUKU -> "Shizuku"
-                    Tier.SETTINGS_UI -> "You, in system Settings"
+                    Tier.NONE -> "No special access needed"
+                    Tier.WRITE_SECURE_SETTINGS -> "This app, after a one-time setup from a computer"
+                    Tier.SHIZUKU -> "This app, while the Shizuku helper app is running"
+                    Tier.SETTINGS_UI -> "Only you, in your phone's Settings app"
                 },
-                confidence = c.confidence.name.lowercase().replaceFirstChar { it.uppercase() },
+                confidence = when (c.confidence) { Confidence.VERIFIED -> "Confirmed on real phones"; Confidence.PARTIAL -> "Partly confirmed"; Confidence.UNVERIFIED -> "Not confirmed yet" },
                 sources = c.sources,
                 settingsAction = intent?.action ?: if (intent != null) Settings.ACTION_SETTINGS else null,
                 listId = (c.mechanism as? Mechanism.DomainList)?.list,
+                details = c.details,
+                pros = c.pros,
+                cons = c.cons,
+                options = c.options.map { it to ValueText.label(c, it) },
+                currentRaw = f.value,
+                reportOnly = c.tier == Tier.NONE && c.hardened == null && c.mechanism !is Mechanism.DomainList,
+                unavailable = f.reason == Evaluator.NO_HARDWARE,
             )
         }
     }
@@ -148,6 +173,7 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
     var message by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     var app by remember { mutableStateOf("") }
+    var choice by remember { mutableStateOf<String?>(null) }
     val undoId = control?.let { if (ShellCommands.needsApp(it)) "${it.id}@${app.trim()}" else it.id } ?: controlId
     // Collected, not queried: asking Shizuku here would be binder IPC on the main thread per keystroke.
     val shizukuReady = container.shizuku.state.collectAsStateWithLifecycle().value == ShizukuState.READY
@@ -173,7 +199,7 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
     }
     fun change(action: () -> ChangeResult) {
         scope.launch {
-            message = withContext(Dispatchers.IO) { action() }.describe()
+            message = withContext(Dispatchers.IO) { action() }.describe { v -> control?.let { ValueText.label(it, v) } ?: v }
             version++
             vm.retry()
         }
@@ -182,10 +208,12 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
         ControlDetailScreen(
             state, padding, onOpenSettings = { openSystemSettings(context, it) }, onRetry = vm::retry,
             write = write?.copy(message = message),
-            onApply = { control?.let { c -> change { container.changes.apply(c, app) } } },
+            onApply = { control?.let { c -> change { container.changes.apply(c, app, choice) } } },
             onUndo = { change { container.changes.revert(undoId) } },
             app = app,
             onAppChange = { app = it; message = null },
+            choice = choice,
+            onChoice = { choice = it; message = null },
             onOpenList = { nav.open(Route.DomainList(it)) },
         )
     }
@@ -203,9 +231,9 @@ data class ControlWriteUi(
     val needsApp: Boolean = false,
 )
 
-fun ChangeResult.describe(): String = when (this) {
-    is ChangeResult.Verified -> "Verified: read back ${value ?: "unset"}"
-    is ChangeResult.Rejected -> "Rejected by the system (read back ${readBack ?: "unset"}); the old value was put back"
+fun ChangeResult.describe(shown: (String) -> String = { it }): String = when (this) {
+    is ChangeResult.Verified -> "Done. It's now ${value?.let(shown) ?: "not set"}"
+    is ChangeResult.Rejected -> "Android itself reset this to ${readBack?.let(shown) ?: "not set"}, so nothing changed. This isn't a permission the app can ask for. Try changing it in Settings"
     is ChangeResult.Failed -> "Not changed: $reason"
 }
 
@@ -222,6 +250,8 @@ fun ControlDetailScreen(
     app: String = "",
     onAppChange: (String) -> Unit = {},
     onOpenList: (String) -> Unit = {},
+    choice: String? = null,
+    onChoice: (String) -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
     when (state) {
@@ -239,38 +269,47 @@ fun ControlDetailScreen(
                     StatusLabel(c.status)
                     Text(c.summary, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.m))
                     // The app can change it: a switch is the main action. Otherwise the user changes it in Settings.
-                    val appWritable = write != null && write.unwritable == null && !write.needsApp
-                    if (!appWritable && c.settingsAction != null) {
+                    val noActions = c.reportOnly || c.unavailable
+                    val appWritable = !noActions && write != null && write.unwritable == null && !write.needsApp
+                    val inSettings = !noActions && !appWritable && c.settingsAction != null
+                    // Missing hardware is already said in "Current state", so only report-only needs a line here.
+                    if (c.reportOnly) {
+                        Text(SettingCommands.REPORT_ONLY, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = spacing.m))
+                    }
+                    if (inSettings) {
                         Text(
-                            "The app can't change this. Change it yourself in system Settings.",
+                            "This app can't change this one. Tap below to open the right page in your phone's Settings.",
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(top = spacing.m),
                         )
-                        Button(onClick = { onOpenSettings(c.settingsAction) }, modifier = Modifier.padding(top = spacing.s)) {
-                            Text("Change in Settings")
-                        }
+                        PrimaryButton("Change in Settings", { onOpenSettings(c.settingsAction) }, Modifier.padding(top = spacing.s))
                     }
                     if (c.listId != null) {
-                        Button(onClick = { onOpenList(c.listId) }, modifier = Modifier.padding(top = spacing.m)) { Text("Open the list") }
+                        PrimaryButton("Open the list", { onOpenList(c.listId) }, Modifier.padding(top = spacing.m))
                     }
                     if (write != null && appWritable) {
                         val hardened = c.status == Status.PASS
                         val reason = when {
                             !write.granted -> write.grantHint
-                            hardened && !write.undoable -> "Already hardened on this device; there's no earlier value to go back to."
+                            hardened && !write.undoable -> "Already hardened on this device. There's no earlier value to go back to."
                             else -> null
                         }
                         ToggleRow(
                             headline = if (hardened) "Hardened" else "Not hardened",
-                            supporting = reason ?: c.reason,
+                            // Current and recommended values are in "Current state" below, so no "Should be X" here.
+                            supporting = reason,
                             checked = hardened,
                             enabled = reason == null,
                             stateLabel = if (hardened) "Hardened" else "Not hardened",
                             onCheckedChange = { on -> if (on) onApply() else onUndo() },
                             modifier = Modifier.padding(top = spacing.m),
                         )
+                        if (c.options.isNotEmpty()) {
+                            val picked = choice ?: c.currentRaw?.takeIf { it in c.options.map { n -> n.first } } ?: c.options.last().first
+                            ValuePicker(c.options, picked, enabled = write.granted, onPick = onChoice, onSet = { onApply() })
+                        }
                         write.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.s)) }
-                    } else if (write != null) {
+                    } else if (write != null && !noActions && !(inSettings && write.unwritable != null && !write.undoable)) {
                         if (write.needsApp && write.unwritable == null) {
                             OutlinedTextField(
                                 value = app,
@@ -284,27 +323,37 @@ fun ControlDetailScreen(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(spacing.s), modifier = Modifier.padding(top = spacing.m)) {
                             if (write.unwritable == null) {
-                                Button(onClick = onApply, enabled = write.granted && (!write.needsApp || app.isNotBlank())) { Text("Apply hardened value") }
+                                PrimaryButton("Apply hardened value", onApply, enabled = write.granted && (!write.needsApp || app.isNotBlank()))
                             }
-                            if (write.undoable) OutlinedButton(onClick = onUndo) { Text("Undo") }
+                            if (write.undoable) SecondaryButton("Undo", onUndo)
                         }
                         if (write.unwritable == null && !write.granted) {
                             Text(write.grantHint, style = MaterialTheme.typography.bodyMedium)
                         }
-                        write.unwritable?.let { Text("The app can't apply this: $it", style = MaterialTheme.typography.bodyMedium) }
+                        if (!inSettings) write.unwritable?.let { Text("The app can't apply this: $it", style = MaterialTheme.typography.bodyMedium) }
                         write.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.s)) }
                     }
                 }
-                SectionHeader("Current state")
-                c.currentValue?.let { DetailRow("Now on this device", it) } ?: DetailRow("Now on this device", c.reason)
-                c.hardenedValue?.let { DetailRow("Hardened setting", it) }
-                SectionHeader("Before you change it")
-                DetailRow("Risk", c.risk)
-                DetailRow("May break", c.breaks ?: "Nothing known")
-                SectionHeader("Details")
-                DetailRow("Access needed", c.access)
-                DetailRow("Confidence", c.confidence)
-                if (c.sources.isNotEmpty()) DetailRow("Sources", c.sources.joinToString("\n"))
+                DetailCard("Current state", Modifier.padding(top = spacing.s)) {
+                    if (c.unavailable) LabeledValue("On this phone now", "Not available: this phone doesn't have the hardware")
+                    else if (c.currentValue != null) LabeledValue("On this phone now", c.currentValue)
+                    else LabeledValue("What to do", c.reason)
+                    c.hardenedValue?.let { LabeledValue("Recommended for security", it) }
+                }
+                c.details?.let { DetailCard("What it does") { Text(it, style = MaterialTheme.typography.bodyMedium) } }
+                if (c.pros.isNotEmpty()) DetailCard(if (c.reportOnly) "Why it matters" else "Advantages") { BulletList(c.pros) }
+                if (c.cons.isNotEmpty() && !c.reportOnly) DetailCard("Disadvantages") { BulletList(c.cons) }
+                if (!c.reportOnly) {
+                    DetailCard("Risks") {
+                        LabeledValue("Risk of something breaking", c.risk)
+                        LabeledValue("May break", c.breaks ?: "Nothing known")
+                    }
+                }
+                DetailCard("About this check", Modifier.padding(bottom = spacing.m)) {
+                    LabeledValue("Who can change it", c.access)
+                    LabeledValue("How sure we are", c.confidence)
+                    if (c.sources.isNotEmpty()) LabeledValue("Sources", c.sources.joinToString("\n"))
+                }
             }
         }
     }
@@ -330,7 +379,7 @@ private fun ControlPreview() = AppTheme {
         state = ControlDetailUiState.Content(
             ControlDetailUi(
                 title = "USB debugging", summary = "USB debugging is on. Anyone with physical access can install apps.",
-                status = Status.FAIL, reason = "Should be Off · Currently On", currentValue = "On", hardenedValue = "Off", risk = "Low",
+                status = Status.FAIL, reason = "Should be Off, currently On", currentValue = "On", hardenedValue = "Off", risk = "Low",
                 breaks = "Android Studio and adb stop working until you turn it back on.", access = "Secure settings access (one-time computer setup)",
                 confidence = "Verified", sources = listOf("developer.android.com"), settingsAction = "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
             ),

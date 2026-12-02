@@ -13,6 +13,15 @@
       },
       "tier": "settings_ui",
       "risk": "high",
+      "details": "2-Step Verification asks for a second proof (a prompt on your phone, a security key or a code) after your Google password. Hardening means turning it on in your Google account.",
+      "pros": [
+        "A stolen or phished password alone no longer opens your account.",
+        "Protects Gmail, Drive, Photos and Find Hub, which reach everything else."
+      ],
+      "cons": [
+        "Signing in on a new device takes an extra step.",
+        "Lose every second factor and backup code and recovery is slow."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -29,6 +38,15 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "A passkey lets you sign in to Google with your screen lock instead of a password. Hardening means creating one and using it.",
+      "pros": [
+        "Passkeys can't be phished or reused on fake sites.",
+        "Nothing to remember or type."
+      ],
+      "cons": [
+        "Devices without passkey support still need your password.",
+        "Your screen lock becomes even more important."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -44,6 +62,14 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Gemini Apps Activity stores your Gemini chats in your Google account. Hardening means turning it off or setting auto-delete to the shortest period. The app can't read this. Check it in your Google account.",
+      "pros": [
+        "Less of what you ask Gemini is kept or reviewed.",
+        "Old chats are deleted automatically."
+      ],
+      "cons": [
+        "You lose chat history and some personalisation."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -59,6 +85,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Web & App Activity saves your searches and app use to your Google account. Hardening means turning on auto-delete (3 months is the shortest). The app can't read this. Check it in your Google account.",
+      "pros": [
+        "Limits how much history Google keeps about you."
+      ],
+      "cons": [
+        "Search and Assistant suggestions become less personal."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -74,6 +107,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Timeline (formerly Location History) records where you go. Hardening means turning it off, or deleting it regularly. The app can't read this. Check it in Google Maps or your account.",
+      "pros": [
+        "No long-term record of your movements."
+      ],
+      "cons": [
+        "No Timeline of past trips or places in Maps."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -89,6 +129,14 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Find Hub can use your phone to help locate other people's lost devices nearby. You choose Off, only in busy places, or everywhere. The app can't read this. Check it in Settings.",
+      "pros": [
+        "Off: your phone doesn't take part in the crowd network.",
+        "Busy places only: helps others with less exposure."
+      ],
+      "cons": [
+        "Off can make your own lost devices harder to find through the network."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -104,6 +152,13 @@
       },
       "tier": "settings_ui",
       "risk": "high",
+      "details": "Two-step verification for your Samsung account asks for a code or approval after your password. Hardening means turning it on. The app can't read this. Check it in Samsung account settings.",
+      "pros": [
+        "Protects Samsung Find, Samsung Cloud and Samsung Pass from a stolen password."
+      ],
+      "cons": [
+        "An extra step when signing in on a new device."
+      ],
       "confidence": "partial",
       "oem": [
         "samsung"
@@ -115,7 +170,7 @@
     {
       "id": "acct.samsung-edp",
       "title": "Samsung Enhanced Data Protection",
-      "summary": "End-to-end encrypts Samsung Cloud; keep the recovery code safe.",
+      "summary": "End-to-end encrypts Samsung Cloud. Keep the recovery code safe.",
       "category": "accounts",
       "mechanism": {
         "type": "info"
@@ -123,6 +178,14 @@
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "Losing the recovery code loses the data.",
+      "details": "Enhanced Data Protection end-to-end encrypts what you store in Samsung Cloud, so Samsung can't read it. Hardening means turning it on and keeping the recovery code safe. The app can't read this. Check it in Samsung Cloud settings.",
+      "pros": [
+        "Cloud data stays private even if Samsung's servers are breached."
+      ],
+      "cons": [
+        "If you lose the recovery code and your devices, Samsung can't recover the data.",
+        "Some web access to the data stops working (exact list not confirmed)."
+      ],
       "confidence": "partial",
       "oem": [
         "samsung"

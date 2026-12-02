@@ -26,10 +26,20 @@ import kotlinx.coroutines.flow.onEach
 import hardening.store.BundleRunner
 import hardening.store.ChangeManager
 import hardening.store.FileSnapshotStore
+import hardening.store.EventLog
+import hardening.store.FileEventLog
+import hardening.store.LogEntry
+import hardening.store.LogLevel
+import hardening.app.data.AuditLoad
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The container, for Route composables. Stateless Screens never call this. */
 @Composable
@@ -89,9 +99,36 @@ class AppContainer(context: Context) {
             store,
             SettingsWriter(appContext.contentResolver),
             Build.FINGERPRINT,
-            ShellChangeManager(store, shell, Build.FINGERPRINT, System::currentTimeMillis),
-            System::currentTimeMillis,
+            shell = ShellChangeManager(store, shell, Build.FINGERPRINT, System::currentTimeMillis),
+            log = events,
+            clock = System::currentTimeMillis,
         )
+    }
+
+    /** What the app did and what went wrong, newest last. App-internal storage only (ADR 0010). */
+    val events: EventLog by lazy { FileEventLog(File(appContext.filesDir, "events.json")) }
+
+    private val prefs by lazy { appContext.getSharedPreferences("app", Context.MODE_PRIVATE) }
+    private val problemsFlow = MutableStateFlow(0)
+
+    /** Warnings and errors logged since the user last opened the log; drives the banner. */
+    val unseenProblems: StateFlow<Int> = problemsFlow.asStateFlow()
+
+    private fun countUnseen() {
+        val seen = prefs.getLong(LOG_SEEN_AT, 0L)
+        problemsFlow.value = events.entries().count { it.level != LogLevel.INFO && it.atEpochMs > seen }
+    }
+
+    /** Call after anything that may have logged, e.g. a change or undo. */
+    fun refreshProblems() = appScope.launch(Dispatchers.IO) { countUnseen() }
+
+    fun markLogSeen() {
+        prefs.edit().putLong(LOG_SEEN_AT, System.currentTimeMillis()).apply()
+        problemsFlow.value = 0
+    }
+
+    private companion object {
+        const val LOG_SEEN_AT = "log_seen_at"
     }
 
     /** Bundle apply and undo, one control at a time through [changes]. */
@@ -101,6 +138,18 @@ class AppContainer(context: Context) {
         shizuku.start()
         // Re-run the audit when Shizuku starts, stops or is allowed, so the tier shown stays true.
         shizuku.state.drop(1).onEach { audit.refresh() }.launchIn(appScope)
+        // Screens re-run the audit after every change and on resume, so this is where the log is checked:
+        // settings Android or the user changed back since, a failed audit, and the banner count.
+        audit.state.onEach { load ->
+            withContext(Dispatchers.IO) {
+                when (load) {
+                    is AuditLoad.Ready -> runCatching { changes.checkDrift() }
+                    is AuditLoad.Failed -> events.add(LogEntry(System.currentTimeMillis(), LogLevel.ERROR, "Couldn't check settings", load.message))
+                    AuditLoad.Loading -> Unit
+                }
+                countUnseen()
+            }
+        }.launchIn(appScope)
     }
 
     fun tier(): Tier = tiers.current()

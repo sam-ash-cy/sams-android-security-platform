@@ -1,6 +1,13 @@
 package hardening.app.ui.navigation
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavBackStack
@@ -15,7 +22,9 @@ import hardening.app.ui.screens.bundle.BundlePreviewRoute
 import hardening.app.ui.screens.category.CategoryListRoute
 import hardening.app.ui.screens.control.ControlDetailRoute
 import hardening.app.ui.screens.history.HistoryScreen
+import hardening.app.ui.screens.log.LogRoute
 import hardening.app.ui.screens.overview.OverviewRoute
+import hardening.app.ui.screens.review.ReviewRoute
 import hardening.app.ui.screens.setup.SetupRoute
 
 /**
@@ -33,6 +42,10 @@ fun AppNavDisplay(initialStack: List<Route>) {
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
+        // A plain side-to-side push: the default long cross-fade showed both pages at once.
+        transitionSpec = { push(forward = true) },
+        popTransitionSpec = { push(forward = false) },
+        predictivePopTransitionSpec = { push(forward = false) },
         entryProvider = entryProvider {
             entry<Route.Overview> { OverviewRoute(nav) }
             entry<Route.CategoryList> { CategoryListRoute(it.categoryId, nav) }
@@ -41,9 +54,20 @@ fun AppNavDisplay(initialStack: List<Route>) {
             entry<Route.DomainList> { DomainListRoute(it.listId, nav) }
             entry<Route.Setup> { SetupRoute(nav) }
             entry<Route.History> { HistoryScreen(nav) }
+            entry<Route.Log> { LogRoute(nav) }
             entry<Route.About> { AboutScreen(nav) }
+            entry<Route.Review> { ReviewRoute(nav) }
         },
     )
+}
+
+private const val PUSH_MS = 280
+
+/** The new page slides in whole while the old one slides out whole, so the two never overlap. */
+private fun push(forward: Boolean): ContentTransform {
+    val spec = tween<IntOffset>(PUSH_MS, easing = FastOutSlowInEasing)
+    val sign = if (forward) 1 else -1
+    return slideInHorizontally(spec) { sign * it } togetherWith slideOutHorizontally(spec) { -sign * it }
 }
 
 internal class BackStackNavigator(private val stack: NavBackStack<NavKey>) : Navigator {

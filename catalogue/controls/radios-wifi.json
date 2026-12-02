@@ -7,6 +7,7 @@
       "title": "2G off",
       "summary": "Blocks downgrade attacks over 2G.",
       "category": "radios-wifi",
+      "requires": "android.hardware.telephony",
       "mechanism": {
         "type": "intent",
         "action": "android.settings.NETWORK_OPERATOR_SETTINGS"
@@ -14,6 +15,13 @@
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "No service in 2G-only areas.",
+      "details": "2G has weak encryption and is used in downgrade attacks by fake base stations. Hardening means turning 2G off in Settings.",
+      "pros": [
+        "Blocks the easiest way to intercept calls and texts."
+      ],
+      "cons": [
+        "No service in areas that only have 2G."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -30,30 +38,14 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Requires the cellular connection to be encrypted, where the phone offers this option. Change it in Settings. Not confirmed on most phones.",
+      "pros": [
+        "Calls and texts can't be sent unencrypted."
+      ],
+      "cons": [
+        "Rare networks without encryption won't connect."
+      ],
       "confidence": "unverified",
-      "sources": [
-        "reports/Android security toggle catalogue.md"
-      ]
-    },
-    {
-      "id": "radio.uwb-off",
-      "title": "UWB off",
-      "summary": "Turns off Ultra-Wideband.",
-      "category": "radios-wifi",
-      "mechanism": {
-        "type": "setting",
-        "namespace": "global",
-        "key": "uwb_enabled"
-      },
-      "hardened": "0",
-      "tier": "write_secure_settings",
-      "risk": "low",
-      "breaks": "Digital keys and tag precision.",
-      "confidence": "verified",
-      "fallback": {
-        "type": "intent",
-        "action": "android.settings.WIRELESS_SETTINGS"
-      },
       "sources": [
         "reports/Android security toggle catalogue.md"
       ]
@@ -70,6 +62,13 @@
       },
       "tier": "none",
       "risk": "low",
+      "details": "Lists which radios airplane mode turns off. Nothing to change here.",
+      "pros": [
+        "Shows whether airplane mode really silences every radio."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -84,6 +83,7 @@
       "title": "Bluetooth discoverability off",
       "summary": "Phone isn't visible to other Bluetooth devices.",
       "category": "radios-wifi",
+      "requires": "android.hardware.bluetooth",
       "mechanism": {
         "type": "setting",
         "namespace": "system",
@@ -92,6 +92,13 @@
       "hardened": "0",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "An older setting for whether other Bluetooth devices can find the phone. Recent Android versions only make the phone visible while the Bluetooth pairing screen is open, whatever this says. Hardening sets it to off in case an older or modified system still uses it.",
+      "pros": [
+        "Strangers can't see or target your phone over Bluetooth on systems that still use this setting."
+      ],
+      "cons": [
+        "Use the pairing screen when you pair a new device."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -106,6 +113,7 @@
       "title": "Open network notifications off",
       "summary": "Stops prompts to join open Wi-Fi.",
       "category": "radios-wifi",
+      "requires": "android.hardware.wifi",
       "mechanism": {
         "type": "setting",
         "namespace": "global",
@@ -114,6 +122,13 @@
       "hardened": "0",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Notifies you when an open Wi-Fi network is nearby. Hardening turns it off.",
+      "pros": [
+        "Fewer prompts to join untrusted networks."
+      ],
+      "cons": [
+        "You won't be told about open Wi-Fi."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -128,6 +143,7 @@
       "title": "Turn on Wi-Fi automatically off",
       "summary": "Stops Wi-Fi turning itself on near saved networks.",
       "category": "radios-wifi",
+      "requires": "android.hardware.wifi",
       "mechanism": {
         "type": "setting",
         "namespace": "global",
@@ -136,6 +152,13 @@
       "hardened": "0",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Turns Wi-Fi back on near saved networks. Hardening turns this off.",
+      "pros": [
+        "Wi-Fi stays off when you turn it off."
+      ],
+      "cons": [
+        "Wi-Fi doesn't come back by itself at home."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -150,14 +173,23 @@
       "title": "Auto-connect to open Wi-Fi off",
       "summary": "Stops joining open networks a scorer recommends.",
       "category": "radios-wifi",
+      "requires": "android.hardware.wifi",
       "mechanism": {
         "type": "setting",
         "namespace": "global",
-        "key": "network_recommendations_enabled"
+        "key": "use_open_wifi_package"
       },
-      "hardened": "0",
+      "hardened": "",
+      "labels": { "": "Off", "com.google.android.gms": "On (Google Play services)" },
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "This is \"Connect to public networks\" in Wi-Fi preferences. When it's on, a network rating app (usually Google Play services) joins open networks it rates as good. Hardening turns it off. The older network_recommendations_enabled key isn't used because Android resets it straight away.",
+      "pros": [
+        "No automatic joins to untrusted Wi-Fi."
+      ],
+      "cons": [
+        "You join public Wi-Fi yourself."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -172,6 +204,7 @@
       "title": "Mobile data always active off",
       "summary": "Keeps mobile data off while on Wi-Fi.",
       "category": "radios-wifi",
+      "requires": "android.hardware.telephony",
       "mechanism": {
         "type": "setting",
         "namespace": "global",
@@ -181,6 +214,13 @@
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "Slower Wi-Fi to cell handover.",
+      "details": "Keeps mobile data active even on Wi-Fi, for faster switching. Hardening turns it off.",
+      "pros": [
+        "One less active radio. Saves battery."
+      ],
+      "cons": [
+        "Slightly slower handover from Wi-Fi to mobile."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -191,31 +231,9 @@
       ]
     },
     {
-      "id": "radio.data-roaming-off",
-      "title": "Data roaming off",
-      "summary": "Stops data use on other networks abroad.",
-      "category": "radios-wifi",
-      "mechanism": {
-        "type": "setting",
-        "namespace": "global",
-        "key": "data_roaming"
-      },
-      "hardened": "0",
-      "tier": "write_secure_settings",
-      "risk": "low",
-      "confidence": "verified",
-      "fallback": {
-        "type": "intent",
-        "action": "android.settings.DATA_ROAMING_SETTINGS"
-      },
-      "sources": [
-        "reports/Android security toggle catalogue.md"
-      ]
-    },
-    {
       "id": "radio.device-name",
       "title": "Device name",
-      "summary": "Shows the name other devices see; use a generic one.",
+      "summary": "Shows the name other devices see. Use a generic one.",
       "category": "radios-wifi",
       "mechanism": {
         "type": "setting",
@@ -224,6 +242,13 @@
       },
       "tier": "none",
       "risk": "low",
+      "details": "Shows the name other devices see over Bluetooth and Wi-Fi. A generic name reveals less. Change it in Settings.",
+      "pros": [
+        "A generic name doesn't reveal your name or phone model."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -245,6 +270,13 @@
       },
       "tier": "none",
       "risk": "low",
+      "details": "Shows which app handles nearby sharing. Nothing to change here.",
+      "pros": [
+        "Lets you spot an unexpected share handler."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -255,6 +287,7 @@
       "title": "Hotspot 2.0 off",
       "summary": "Stops automatic carrier Wi-Fi logins.",
       "category": "radios-wifi",
+      "requires": "android.hardware.wifi.passpoint",
       "mechanism": {
         "type": "intent",
         "action": "android.settings.WIFI_SETTINGS"
@@ -262,6 +295,13 @@
       "tier": "settings_ui",
       "risk": "low",
       "breaks": "Carrier Wi-Fi offload.",
+      "details": "Passpoint (Hotspot 2.0) signs in to carrier and partner Wi-Fi automatically. Hardening means turning it off in Settings.",
+      "pros": [
+        "No automatic joins to carrier hotspots."
+      ],
+      "cons": [
+        "Carrier Wi-Fi offload stops."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -279,6 +319,13 @@
       "tier": "settings_ui",
       "risk": "low",
       "breaks": "Captive portal re-login.",
+      "details": "A randomised Wi-Fi MAC address stops networks tracking your device across visits. Hardening means using a randomised, non-persistent MAC in Wi-Fi settings.",
+      "pros": [
+        "Harder to track the phone across Wi-Fi networks."
+      ],
+      "cons": [
+        "Some captive portals ask you to log in again."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -289,6 +336,7 @@
       "title": "NFC off when not paying",
       "summary": "Turns NFC off.",
       "category": "radios-wifi",
+      "requires": "android.hardware.nfc",
       "mechanism": {
         "type": "intent",
         "action": "android.settings.NFC_SETTINGS"
@@ -296,6 +344,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Tap to pay.",
+      "details": "NFC is used for tap to pay and pairing. Hardening means turning it off when you're not paying, in Settings.",
+      "pros": [
+        "One less radio an attacker can reach."
+      ],
+      "cons": [
+        "Tap to pay needs NFC on."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -312,6 +367,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Quick Share receives files from nearby devices. Hardening means Contacts only, or off, in Settings.",
+      "pros": [
+        "Strangers can't send you files."
+      ],
+      "cons": [
+        "Friends not in contacts can't share."
+      ],
       "confidence": "partial",
       "oem": [
         "samsung"
@@ -331,6 +393,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Scans for nearby devices to show pairing pop-ups. Hardening means turning it off in Settings.",
+      "pros": [
+        "Less background Bluetooth scanning."
+      ],
+      "cons": [
+        "No pop-ups for nearby earbuds or watches."
+      ],
       "confidence": "partial",
       "oem": [
         "samsung"
@@ -350,6 +419,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "The mobile hotspot shares your connection. Hardening means keeping it off, and using WPA3 when you use it. Change it in Settings.",
+      "pros": [
+        "No open door for nearby devices."
+      ],
+      "cons": [
+        "None when off. Turn it on when needed."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -360,12 +436,20 @@
       "title": "Wi-Fi calling and RCS",
       "summary": "Turn off if unused.",
       "category": "radios-wifi",
+      "requires": "android.hardware.telephony",
       "mechanism": {
         "type": "intent",
         "action": "android.settings.WIRELESS_SETTINGS"
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Wi-Fi calling and RCS chat send calls and messages over the internet. Turn them off if unused, in Settings. Security benefit not confirmed.",
+      "pros": [
+        "Fewer services that use your number."
+      ],
+      "cons": [
+        "No Wi-Fi calling or RCS chat features."
+      ],
       "confidence": "unverified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -374,7 +458,7 @@
     {
       "id": "radio.preferred-network-mode",
       "title": "Preferred network mode",
-      "summary": "Audit only; the app never writes this.",
+      "summary": "Audit only. The app never writes this.",
       "category": "radios-wifi",
       "mechanism": {
         "type": "setting",
@@ -383,6 +467,13 @@
       },
       "tier": "none",
       "risk": "low",
+      "details": "Shows the preferred network mode code. Nothing to change here.",
+      "pros": [
+        "Lets you see whether 2G is allowed by the mode."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"

@@ -32,9 +32,9 @@ object StatusDefaults {
     fun label(status: Status): String = when (status) {
         Status.PASS -> "Hardened"
         Status.FAIL -> "Not hardened"
-        Status.MANUAL -> "Needs Settings"
+        Status.MANUAL -> "Do it yourself"
         Status.UNKNOWN -> "Unknown"
-        Status.INFO -> "Info"
+        Status.INFO -> "For your information"
     }
 
     /** Statuses that ask the user to do something, in the order a list should show them. */

@@ -1,4 +1,4 @@
-package hardening.app.ui.screens.overview
+﻿package hardening.app.ui.screens.overview
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -42,6 +42,7 @@ fun OverviewRoute(nav: Navigator) {
             contentPadding = padding,
             onOpenCategory = { nav.open(Route.CategoryList(it)) },
             onOpenSetup = { nav.open(Route.Setup) },
+            onOpenReview = { nav.open(Route.Review) },
             onRetry = vm::retry,
             onOpenBundle = { nav.open(Route.BundlePreview(it)) },
         )
@@ -57,6 +58,7 @@ fun OverviewScreen(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
     onOpenBundle: (String) -> Unit = {},
+    onOpenReview: () -> Unit = {},
 ) {
     when (state) {
         OverviewUiState.Loading -> LoadingState(modifier.padding(contentPadding))
@@ -67,16 +69,15 @@ fun OverviewScreen(
                     hardened = state.hardened,
                     scored = state.scored,
                     caption = state.caption.ifEmpty { null },
-                    actionLabel = if (state.attentionCategory != null) "Review ${state.attention} items" else null,
-                    onAction = state.attentionCategory?.let { id -> { onOpenCategory(id) } },
+                    actionLabel = if (state.attention > 0) "Review all ${state.attention}" else null,
+                    onAction = if (state.attention > 0) onOpenReview else null,
                 )
             }
-            item(key = "access") {
-                InfoBanner(
-                    text = state.accessNote,
-                    actionLabel = if (state.canChangeSettings) null else "Set up access",
-                    onAction = if (state.canChangeSettings) null else onOpenSetup,
-                )
+            // Shown only while something is still to do; once access is granted it goes away.
+            state.accessNote?.let { note ->
+                item(key = "access") {
+                    InfoBanner(text = note, actionLabel = "Set up access", onAction = onOpenSetup)
+                }
             }
             if (state.bundles.isNotEmpty()) {
                 item(key = "bundles-header") { SectionHeader("Apply a bundle") }
@@ -105,10 +106,10 @@ fun OverviewScreen(
 private fun OverviewPreview() = AppTheme {
     OverviewScreen(
         state = OverviewUiState.Content(
-            hardened = 14, scored = 20, caption = "3 to check in Settings", attention = 9, attentionCategory = "lock-screen",
+            hardened = 14, scored = 20, caption = "6 not hardened, 3 to check yourself", attention = 9,
             accessNote = "Read-only. The app can check settings but not change them.", canChangeSettings = false,
             categories = listOf(
-                CategorySummary("lock-screen", "Lock screen", "2 not hardened · 1 to check", "4/6"),
+                CategorySummary("lock-screen", "Lock screen", "2 not hardened, 1 to check", "4/6"),
                 CategorySummary("radios", "Radios and Wi-Fi", "5 checked, nothing to fix", "5/5"),
             ),
         ),

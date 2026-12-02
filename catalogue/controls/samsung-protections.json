@@ -15,6 +15,13 @@
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "Sideloading and USB ADB need it turned off temporarily.",
+      "details": "Samsung Auto Blocker blocks apps from unofficial sources, USB commands and malicious images in messages. Hardening turns it on in Settings.",
+      "pros": [
+        "Blocks sideloading, USB attacks and zero-click image exploits."
+      ],
+      "cons": [
+        "Sideloading and USB debugging need it turned off for a while."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -41,6 +48,13 @@
       "tier": "settings_ui",
       "risk": "high",
       "breaks": "No message links or previews, no shared albums, 2G lost, MDM enrolment blocked.",
+      "details": "Maximum restrictions add app protection, block 2G, message links and previews, shared albums and device-admin enrolment. Turn it on in Settings.",
+      "pros": [
+        "Strongest protection against targeted attacks."
+      ],
+      "cons": [
+        "No message links or previews, no shared albums, no 2G, and work device enrolment is blocked."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -67,6 +81,13 @@
       "tier": "settings_ui",
       "risk": "low",
       "breaks": "Rare false locks.",
+      "details": "Locks the phone when it detects a snatch-and-run. Turn it on in Settings.",
+      "pros": [
+        "Locks a stolen phone within seconds."
+      ],
+      "cons": [
+        "Rare false locks."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -92,6 +113,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Locks the phone when it stays offline for a while. Turn it on in Settings.",
+      "pros": [
+        "A thief can't keep it offline to avoid remote lock."
+      ],
+      "cons": [
+        "None expected."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -118,6 +146,13 @@
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "Delays your own sensitive changes away from trusted places.",
+      "details": "Requires biometrics for sensitive changes away from trusted places. Turn it on in Settings.",
+      "pros": [
+        "A thief who knows your PIN can't change key settings."
+      ],
+      "cons": [
+        "Your own sensitive changes away from trusted places are delayed."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -143,6 +178,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Lets you lock the phone from another device using your phone number. Turn it on in Settings.",
+      "pros": [
+        "Lock the phone quickly without your account password."
+      ],
+      "cons": [
+        "None expected."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -169,6 +211,13 @@
       "tier": "settings_ui",
       "risk": "low",
       "breaks": "Quick panel limited when locked.",
+      "details": "Stops changes to network and security settings from the quick panel while locked. Turn it on in Settings.",
+      "pros": [
+        "A thief can't turn on airplane mode from the lock screen."
+      ],
+      "cons": [
+        "The quick panel is limited when locked."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -194,7 +243,14 @@
       },
       "tier": "settings_ui",
       "risk": "high",
-      "breaks": "Data is wiped after 15 failed attempts; keep a backup.",
+      "breaks": "Data is wiped after 15 failed attempts. Keep a backup.",
+      "details": "Wipes the phone after 15 failed unlock attempts. Turn it on in Settings.",
+      "pros": [
+        "Data can't be brute-forced."
+      ],
+      "cons": [
+        "Data is wiped after 15 failed attempts. Keep a backup."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -220,6 +276,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Adds Lockdown to the power menu, which turns off biometrics and notifications until you enter your PIN. Turn it on in Settings.",
+      "pros": [
+        "You can stop fingerprint or face unlock on demand."
+      ],
+      "cons": [
+        "None expected."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -231,7 +294,7 @@
       "sources": [
         "reports/Android security toggle catalogue.md",
         "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)",
-        "candidate key secure/lockdown_in_power_menu=1 (AOSP key; not yet confirmed by flipping the UI toggle on One UI)"
+        "candidate key secure/lockdown_in_power_menu=1 (AOSP key, not yet confirmed by flipping the UI toggle on One UI)"
       ]
     },
     {
@@ -246,6 +309,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Hides the trail while you draw your pattern. Hardening turns visibility off in Settings.",
+      "pros": [
+        "Patterns can't be watched over your shoulder."
+      ],
+      "cons": [
+        "Drawing the pattern is a little harder."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -257,7 +327,7 @@
       "sources": [
         "reports/Android security toggle catalogue.md",
         "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)",
-        "candidate: stored by LockSettings (lock_pattern_visible_pattern), not a Settings key; confirm with settings-diff"
+        "candidate: stored by LockSettings (lock_pattern_visible_pattern), not a Settings key. Confirm with settings-diff"
       ]
     },
     {
@@ -273,6 +343,13 @@
       "tier": "settings_ui",
       "risk": "low",
       "breaks": "Links the device to the Samsung account.",
+      "details": "Links the phone to Samsung Find so it can be located, locked or wiped. Turn it on in Settings.",
+      "pros": [
+        "Remote lock and wipe through Samsung."
+      ],
+      "cons": [
+        "Links the device to your Samsung account."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -299,6 +376,13 @@
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "Takes part in a Bluetooth mesh.",
+      "details": "Offline finding lets other Galaxy devices report your phone's location. Encryption hides it from Samsung. Turn it on in Settings.",
+      "pros": [
+        "Find the phone even when it's offline, privately."
+      ],
+      "cons": [
+        "The phone takes part in a Bluetooth mesh."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -324,6 +408,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Remote unlock lets your Samsung account unlock the phone. Hardening turns it off in Settings. Not confirmed on every model.",
+      "pros": [
+        "An account takeover can't unlock the phone."
+      ],
+      "cons": [
+        "You can't unlock remotely if you forget your PIN."
+      ],
       "confidence": "unverified",
       "fallback": {
         "type": "intent",
@@ -347,6 +438,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Maintenance mode hides your data while the phone is being repaired. Use it before handing the phone in.",
+      "pros": [
+        "Repair staff can't see your data."
+      ],
+      "cons": [
+        "None. You turn it off after the repair."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -367,6 +465,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Message Guard scans images in messaging apps for zero-click exploits. It's part of Auto Blocker. Turn it on in Settings.",
+      "pros": [
+        "Blocks image-based zero-click attacks."
+      ],
+      "cons": [
+        "None expected."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -390,6 +495,13 @@
       },
       "tier": "none",
       "risk": "low",
+      "details": "Shows whether Secure Folder is set up. Secure Folder keeps apps and files in a separate encrypted space.",
+      "pros": [
+        "Lets you check sensitive apps have their own lock."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "partial",
       "oem": [
         "samsung"
@@ -411,6 +523,13 @@
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "Cloud AI features stop working.",
+      "details": "Keeps Galaxy AI processing on the phone instead of the cloud. Turn it on in Settings.",
+      "pros": [
+        "Your data isn't sent to cloud AI."
+      ],
+      "cons": [
+        "Cloud-only AI features stop working."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",

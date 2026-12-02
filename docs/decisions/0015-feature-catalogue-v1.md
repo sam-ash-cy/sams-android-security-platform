@@ -10,7 +10,7 @@ Tier key: **N** = none, **W** = WRITE_SECURE_SETTINGS, **S** = Shizuku, **UI** =
 ## Decision: v1 categories and controls
 
 **1. Bundles (one-tap presets)**
-- Recommended, Maximum, Privacy, Debloat (safe), Radios off when idle. Each one shows the list of changes before it applies them.
+- Recommended, Maximum, Privacy, Debloat (safe), Stop background scanning (was "Radios off when idle"). Each one shows the list of changes before it applies them.
 
 **2. Samsung protections (UI)**
 - Auto Blocker on, with Maximum restrictions.

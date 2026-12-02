@@ -59,7 +59,7 @@ class ShellChangeManager(
 
         exec(undo)
         if ((read(t) as? Read.Ok)?.current?.state != now.state) {
-            return ChangeResult.Failed("Rejected by system (read back ${back ?: "unknown"}) and the old state couldn't be put back; use Undo")
+            return ChangeResult.Failed("Rejected by system (read back ${back ?: "unknown"}) and the old state couldn't be put back. Use Undo")
         }
         store.record(snapshot(id, t, back, now.state, SnapshotKind.REJECTED))
         return ChangeResult.Rejected(back)

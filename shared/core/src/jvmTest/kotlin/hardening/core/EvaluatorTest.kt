@@ -25,8 +25,11 @@ class EvaluatorTest {
     @Test fun failWhenValueDiffers() =
         assertEquals(Status.FAIL, Evaluator.evaluate(control(adbWifi), Fake(mapOf("global:adb_wifi_enabled" to "1"))).status)
 
-    @Test fun unknownWhenUnreadableAndNoDefault() =
-        assertEquals(Status.UNKNOWN, Evaluator.evaluate(control(adbWifi), Fake()).status)
+    @Test fun unsetWithoutDefaultIsNotUnknown() {
+        assertEquals(Status.FAIL, Evaluator.evaluate(control(adbWifi), Fake()).status)
+        assertEquals(Status.PASS, Evaluator.evaluate(control(adbWifi, hardened = ""), Fake()).status)
+        assertEquals(Status.INFO, Evaluator.evaluate(control(adbWifi, hardened = null), Fake()).status)
+    }
 
     @Test fun defaultScoresUnsetKey() =
         assertEquals(Status.FAIL, Evaluator.evaluate(control(adbWifi, default = "1"), Fake()).status)
@@ -54,9 +57,31 @@ class EvaluatorTest {
         assertEquals(Status.PASS, Evaluator.evaluate(c, Fake(facts = mapOf("build:security_patch_age_days" to "30"))).status)
     }
 
-    @Test fun intentIsManualAndShizukuIsUnknown() {
+    @Test fun missingHardwareIsNotAvailable() {
+        val nfc = control(Mechanism.Intent("android.settings.NFC_SETTINGS")).copy(requires = "android.hardware.nfc")
+        fun source(has: Boolean?) = object : StateSource {
+            override fun setting(namespace: Namespace, key: String): String? = null
+            override fun fact(name: String): String? = null
+            override fun hasFeature(name: String) = has
+        }
+        assertEquals(Evaluator.NO_HARDWARE, Evaluator.evaluate(nfc, source(false)).reason)
+        assertEquals(Status.INFO, Evaluator.evaluate(nfc, source(false)).status)
+        // Present, or the platform can't tell: evaluated as usual.
+        assertEquals(Status.MANUAL, Evaluator.evaluate(nfc, source(true)).status)
+        assertEquals(Status.MANUAL, Evaluator.evaluate(nfc, source(null)).status)
+    }
+
+    @Test fun intentAndPerAppAreManual() {
         assertEquals(Status.MANUAL, Evaluator.evaluate(control(Mechanism.Intent("android.settings.SECURITY_SETTINGS")), Fake()).status)
-        assertEquals(Status.UNKNOWN, Evaluator.evaluate(control(Mechanism.AppOp("GET_USAGE_STATS")), Fake()).status)
+        assertEquals(Status.MANUAL, Evaluator.evaluate(control(Mechanism.AppOp("GET_USAGE_STATS")), Fake()).status)
+    }
+
+    @Test fun securityExceptionIgnoresDefault() {
+        val throwing = object : StateSource {
+            override fun setting(namespace: Namespace, key: String): String? = throw SecurityException("hidden")
+            override fun fact(name: String): String? = null
+        }
+        assertEquals(Status.UNKNOWN, Evaluator.evaluate(control(adbWifi, default = "0"), throwing).status)
     }
 
     @Test fun matchGrammar() {
@@ -70,7 +95,7 @@ class EvaluatorTest {
         val s = Evaluator.score(listOf(
             Evaluator.evaluate(control(adbWifi), Fake(mapOf("global:adb_wifi_enabled" to "0"))),
             Evaluator.evaluate(control(adbWifi), Fake(mapOf("global:adb_wifi_enabled" to "1"))),
-            Evaluator.evaluate(control(adbWifi), Fake()),
+            Evaluator.evaluate(control(Mechanism.Info("build:security_patch_age_days")), Fake()),
         ))
         assertEquals(50, s.percent); assertEquals(1, s.unknown)
         assertNull(Evaluator.score(emptyList()).percent)
