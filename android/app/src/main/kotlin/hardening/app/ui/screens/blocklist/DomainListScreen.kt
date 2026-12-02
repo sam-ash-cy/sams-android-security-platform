@@ -1,5 +1,7 @@
 package hardening.app.ui.screens.blocklist
 
+import hardening.app.ui.components.PrimaryButton
+import hardening.app.ui.components.SecondaryButton
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -118,14 +120,12 @@ fun DomainListScreen(
         list.providerLists.forEach { DetailRow("Blocklist", it) }
         SectionHeader("Block these ${list.blockCount} domains")
         Text(
-            "Add them as custom rules in your DNS or firewall app. The app has no internet access; this list ships with it.",
+            "Add them as custom rules in your DNS or firewall app. The app has no internet access. This list ships with it.",
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s),
         )
         CommandBlock(list.blockText)
-        OutlinedButton(onClick = { onShare(list.blockText) }, modifier = Modifier.padding(horizontal = spacing.gutter)) {
-            Text("Share list")
-        }
+        PrimaryButton("Share list", { onShare(list.blockText) }, Modifier.padding(horizontal = spacing.gutter))
         list.allowText?.let { allow ->
             SectionHeader("Never block")
             Text(
@@ -147,9 +147,7 @@ fun DomainListScreen(
                 DetailRow(p.name, p.note)
                 CommandBlock(p.hostname)
             }
-            OutlinedButton(onClick = onOpenDnsSettings, modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s)) {
-                Text("Open network settings")
-            }
+            SecondaryButton("Open network settings", onOpenDnsSettings, Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s))
         }
     }
 }

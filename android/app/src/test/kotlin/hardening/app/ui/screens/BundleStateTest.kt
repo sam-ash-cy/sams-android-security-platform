@@ -54,7 +54,7 @@ class BundleStateTest {
     @Test fun missingBundleAndSummaries() {
         assertEquals(BundlePreviewUiState.Missing, BundlePreviewViewModel.toUi(AuditLoad.Loading, null, emptyList(), 0, false))
         assertEquals(
-            "1 of 2 applied and verified · 1 rejected by the system · 3 skipped.",
+            "1 of 2 applied and verified, 1 rejected by the system, 3 skipped.",
             BundlePreviewViewModel.describeApply(listOf(w to ChangeResult.Verified("0"), done to ChangeResult.Rejected("1")), skipped = 3),
         )
         assertEquals("Nothing to undo.", BundlePreviewViewModel.describeUndo(emptyMap()))

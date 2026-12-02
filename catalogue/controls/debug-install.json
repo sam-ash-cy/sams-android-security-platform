@@ -16,6 +16,13 @@
       "default": "0",
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Developer options unlock debugging tools. Hardening means switching it off in Settings as your very last step, because the app's setup needs it on.",
+      "pros": [
+        "Hides tools an attacker with the phone could misuse."
+      ],
+      "cons": [
+        "Turning it off also turns off USB debugging and Shizuku over ADB."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -28,7 +35,7 @@
     {
       "id": "adb.usb.audit",
       "title": "USB debugging off",
-      "summary": "Switch USB debugging off as your final step; the app never does it.",
+      "summary": "Switch USB debugging off as your final step. The app never does it.",
       "category": "debug-install",
       "mechanism": {
         "type": "info",
@@ -39,6 +46,14 @@
       "tier": "settings_ui",
       "risk": "low",
       "breaks": "Stops Shizuku over ADB.",
+      "details": "USB debugging lets a connected computer install apps and run commands. Hardening means switching it off in Settings when you're done. The app never turns it off for you.",
+      "pros": [
+        "A computer can't control the phone over USB."
+      ],
+      "cons": [
+        "Stops Shizuku when it was started over ADB.",
+        "Android Studio and adb stop working until you turn it back on."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -63,6 +78,13 @@
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "Wireless ADB and Shizuku over wireless until re-enabled.",
+      "details": "Wireless debugging opens a network port that lets a paired computer control the phone. Hardening turns it off.",
+      "pros": [
+        "Closes a network door into the phone."
+      ],
+      "cons": [
+        "Wireless ADB and Shizuku over wireless stop until you turn it on again."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -84,9 +106,21 @@
       },
       "hardened": "<=604800000",
       "default": "604800000",
+      "unit": "ms",
+      "options": [
+        "86400000",
+        "604800000"
+      ],
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "Re-pair more often.",
+      "details": "Computers you allowed for USB debugging stay allowed until this timeout. Hardening sets it to 7 days or less.",
+      "pros": [
+        "An old trusted computer loses access automatically."
+      ],
+      "cons": [
+        "You re-approve your computer more often."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -109,6 +143,13 @@
       "default": "1",
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Makes Play Protect check apps installed over USB debugging. Hardening means keeping it on in Developer options.",
+      "pros": [
+        "Sideloaded apps are scanned too."
+      ],
+      "cons": [
+        "Installs over ADB take a little longer."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -131,6 +172,13 @@
       "hardened": "0",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "When an app crashes, Android can offer to send the report to the app store that installed it. Hardening turns this off.",
+      "pros": [
+        "Crash details aren't sent to the installer."
+      ],
+      "cons": [
+        "Developers get fewer crash reports."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -150,6 +198,13 @@
       "default": "",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Checks no app is selected as the debug app. Normally this is empty.",
+      "pros": [
+        "No app is set up for a debugger to attach to."
+      ],
+      "cons": [
+        "None, unless you're developing apps."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -173,6 +228,13 @@
       "default": "0",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "If on, the debug app waits for a debugger before starting. Hardening turns it off.",
+      "pros": [
+        "Apps start normally."
+      ],
+      "cons": [
+        "None, unless you're debugging."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -196,6 +258,13 @@
       "default": "0",
       "tier": "write_secure_settings",
       "risk": "low",
+      "details": "Lets apps load GPU debugging layers. Hardening turns it off.",
+      "pros": [
+        "No extra code is loaded into apps for GPU debugging."
+      ],
+      "cons": [
+        "None, unless you're debugging graphics."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -208,15 +277,21 @@
     {
       "id": "dev.webview-provider",
       "title": "WebView provider",
-      "summary": "Shows which WebView renders in-app pages; it should be Google or Samsung.",
+      "summary": "Shows which WebView renders pages inside apps. It should be Google's or Samsung's.",
       "category": "debug-install",
       "mechanism": {
-        "type": "setting",
-        "namespace": "global",
-        "key": "webview_provider"
+        "type": "info",
+        "source": "webview:package"
       },
       "tier": "none",
-      "risk": "high",
+      "risk": "low",
+      "details": "WebView shows web pages inside apps. This shows which package provides it. It should be Google's (com.google.android.webview) or Chrome, or Samsung's on some Samsung builds. Nothing to change here.",
+      "pros": [
+        "An unexpected WebView could be a tampered browser engine inside every app."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -241,6 +316,13 @@
       "tier": "write_secure_settings",
       "risk": "medium",
       "breaks": "Breaks proxies you set on purpose.",
+      "details": "A global HTTP proxy sends web traffic through another server. Hardening checks none is set.",
+      "pros": [
+        "Stops traffic being quietly routed through someone else's server."
+      ],
+      "cons": [
+        "Breaks a proxy you set on purpose."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -261,6 +343,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Sets what a new USB connection does. Hardening sets it to no data transfer (charge only), in Developer options.",
+      "pros": [
+        "Plugging into a public charger doesn't expose files."
+      ],
+      "cons": [
+        "You pick file transfer each time you connect to a computer."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -277,6 +366,13 @@
       },
       "tier": "settings_ui",
       "risk": "medium",
+      "details": "OEM unlocking allows the bootloader to be unlocked, which allows replacing the system. Hardening means keeping it off in Developer options.",
+      "pros": [
+        "Someone with the phone can't unlock the bootloader to tamper with it."
+      ],
+      "cons": [
+        "You can't flash custom software until you turn it on again."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -294,6 +390,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Revoked apps can't sideload.",
+      "details": "Shows apps that can install other apps. Hardening means revoking it from apps that aren't app stores. Set it per app with Shizuku.",
+      "pros": [
+        "Stops apps sideloading malware."
+      ],
+      "cons": [
+        "Revoked apps can't install apps or updates."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -315,6 +418,13 @@
       "tier": "settings_ui",
       "risk": "medium",
       "breaks": "Removing breaks corporate TLS inspection.",
+      "details": "User-installed CA certificates let someone read your encrypted web traffic. Hardening means checking for certificates you don't recognise in Settings and removing them.",
+      "pros": [
+        "Stops traffic interception through a rogue certificate."
+      ],
+      "cons": [
+        "Removing a work certificate breaks company network access."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -330,6 +440,13 @@
       },
       "tier": "shizuku",
       "risk": "medium",
+      "details": "Device admin apps can lock or wipe the phone and enforce policies. Only Find My Mobile, Google and your work apps should be listed. Check this in Settings. Not confirmed on every phone.",
+      "pros": [
+        "Spots apps holding powerful admin rights."
+      ],
+      "cons": [
+        "Removing an admin app can break remote lock or work access."
+      ],
       "confidence": "unverified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -346,6 +463,13 @@
       },
       "tier": "shizuku",
       "risk": "low",
+      "details": "Android blocks sideloaded apps from powerful settings unless you allow 'restricted settings'. Hardening checks it hasn't been allowed. Set it per app with Shizuku.",
+      "pros": [
+        "Keeps a guard against sideloaded malware."
+      ],
+      "cons": [
+        "A sideloaded accessibility or notification tool can't get those rights."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"

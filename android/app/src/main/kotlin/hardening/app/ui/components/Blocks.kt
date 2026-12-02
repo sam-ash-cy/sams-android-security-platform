@@ -76,7 +76,7 @@ fun ScoreHeader(
             )
         }
         if (actionLabel != null && onAction != null) {
-            Button(onClick = onAction, modifier = Modifier.padding(top = spacing.m)) { Text(actionLabel) }
+            PrimaryButton(actionLabel, onAction, Modifier.padding(top = spacing.m))
         }
     }
 }
@@ -98,7 +98,7 @@ fun InfoBanner(
         Column(Modifier.padding(start = spacing.m, end = spacing.s, top = spacing.m, bottom = if (actionLabel != null) spacing.xs else spacing.m)) {
             Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = spacing.s))
             if (actionLabel != null && onAction != null) {
-                TextButton(onClick = onAction, modifier = Modifier.align(Alignment.End)) { Text(actionLabel) }
+                LinkButton(actionLabel, onAction, Modifier.align(Alignment.End))
             }
         }
     }
@@ -126,7 +126,8 @@ fun CommandBlock(command: String, modifier: Modifier = Modifier) {
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
-                TextButton(
+                LinkButton(
+                    "Copy",
                     onClick = {
                         scope.launch {
                             clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("command", command)))
@@ -134,7 +135,7 @@ fun CommandBlock(command: String, modifier: Modifier = Modifier) {
                         }
                     },
                     modifier = Modifier.semantics { contentDescription = "Copy command" },
-                ) { Text("Copy") }
+                )
             }
         }
     }
@@ -155,7 +156,7 @@ fun EmptyState(title: String, body: String, modifier: Modifier = Modifier) {
 @Composable
 fun ErrorState(message: String, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
     CenteredMessage("Something went wrong", message, modifier) {
-        if (onRetry != null) OutlinedButton(onClick = onRetry) { Text("Try again") }
+        if (onRetry != null) PrimaryButton("Try again", onRetry)
     }
 }
 

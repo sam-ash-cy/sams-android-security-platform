@@ -19,44 +19,67 @@ interface StateSource {
 
     /** Derived facts named by `info.source`, e.g. `keyguard:secure` or `build:security_patch_age_days`. */
     fun fact(name: String): String?
+
+    /** Whether the device has hardware [name] (an Android feature); null when the platform can't tell. */
+    fun hasFeature(name: String): Boolean? = null
 }
 
 object Evaluator {
     private val INFO_SETTING = Regex("^setting:(global|secure|system):([a-z][a-z0-9_.]{0,80})$")
 
     /** Facts a platform [StateSource] must answer; catalogue validation rejects any other `info.source`. */
-    val knownFacts: Set<String> = setOf("keyguard:secure", "build:security_patch_age_days")
+    val knownFacts: Set<String> = setOf("keyguard:secure", "build:security_patch_age_days", "webview:package")
 
     fun isKnownInfoSource(source: String): Boolean = INFO_SETTING.matches(source) || source in knownFacts
 
     fun evaluate(controls: List<Control>, source: StateSource): List<Finding> = controls.map { evaluate(it, source) }
 
-    fun evaluate(c: Control, source: StateSource): Finding = when (val m = c.mechanism) {
-        is Mechanism.Setting -> score(c, safeRead { source.setting(m.namespace, m.key) })
+    /** Reason given when the device lacks the hardware a control [Control.requires]. */
+    const val NO_HARDWARE = "This phone doesn't have this hardware, so there's nothing to change"
+
+    fun evaluate(c: Control, source: StateSource): Finding =
+        if (c.requires != null && source.hasFeature(c.requires) == false) Finding(c, Status.INFO, null, NO_HARDWARE)
+        else evaluateMechanism(c, source)
+
+    private fun evaluateMechanism(c: Control, source: StateSource): Finding = when (val m = c.mechanism) {
+        is Mechanism.Setting -> read(c) { source.setting(m.namespace, m.key) }
         is Mechanism.Info -> when {
             m.source == null -> Finding(c, Status.MANUAL, null, "Check this yourself")
             else -> {
                 val match = INFO_SETTING.matchEntire(m.source)
-                val v = safeRead {
-                    if (match != null) {
-                        source.setting(Namespace.valueOf(match.groupValues[1].uppercase()), match.groupValues[2])
-                    } else {
-                        source.fact(m.source)
-                    }
+                if (match != null) {
+                    read(c) { source.setting(Namespace.valueOf(match.groupValues[1].uppercase()), match.groupValues[2]) }
+                } else {
+                    val v = try { source.fact(m.source) } catch (_: SecurityException) { null }
+                    if (v == null) Finding(c, Status.UNKNOWN, null, "This device didn't report it") else score(c, v)
                 }
-                score(c, v)
             }
         }
         is Mechanism.Intent -> Finding(c, Status.MANUAL, null, "Check and change this in Settings")
-        else -> Finding(c, Status.UNKNOWN, null, "Needs Shizuku to read")
+        is Mechanism.Package -> Finding(c, Status.MANUAL, null, "Check whether this app is installed, then disable it with Shizuku")
+        is Mechanism.Shell -> Finding(c, Status.MANUAL, null, "Turn this on with Shizuku when you need it")
+        else -> Finding(c, Status.MANUAL, null, "Set per app: enter an app's package name to change it")
     }
 
-    private inline fun safeRead(read: () -> String?): String? = try { read() } catch (_: SecurityException) { null }
+    /**
+     * A settings key: null means unset (Android then uses its built-in default), a SecurityException
+     * means Android hides it from apps. Unset keys fall back to [Control.default] when the catalogue knows it.
+     */
+    private inline fun read(c: Control, get: () -> String?): Finding {
+        val raw = try { get() } catch (_: SecurityException) {
+            return Finding(c, Status.UNKNOWN, null, "Android doesn't let apps read this setting")
+        }
+        if (raw != null || c.default != null) return score(c, raw ?: c.default!!)
+        val want = c.hardened
+        return when {
+            want == null -> Finding(c, Status.INFO, null, "Not set, so Android uses its built-in default")
+            matches(want, "") -> Finding(c, Status.PASS, null, "Not set, which is the hardened state")
+            else -> Finding(c, Status.FAIL, null, "Not set, so Android uses its built-in default. Set it to be sure")
+        }
+    }
 
-    private fun score(c: Control, raw: String?): Finding {
-        val value = raw ?: c.default
-            ?: return Finding(c, Status.UNKNOWN, null, "Unset or not readable without more privilege")
-        val want = c.hardened ?: return Finding(c, Status.INFO, value, "Audit only")
+    private fun score(c: Control, value: String): Finding {
+        val want = c.hardened ?: return Finding(c, Status.INFO, value, "Report only")
         return if (matches(want, value)) Finding(c, Status.PASS, value, "Matches $want")
         else Finding(c, Status.FAIL, value, "Expected $want")
     }

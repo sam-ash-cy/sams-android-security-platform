@@ -1,5 +1,6 @@
 package hardening.app.ui.screens.setup
 
+import hardening.app.ui.components.PrimaryButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -11,9 +12,14 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -63,7 +69,8 @@ class SetupViewModel(
     fun show(text: String) { message.value = text }
 }
 
-const val GRANT_COMMAND = "adb shell pm grant org.hardening.app android.permission.WRITE_SECURE_SETTINGS"
+/** Uses the installed package, since each brand flavour has its own application id. */
+fun grantCommand(packageName: String) = "adb shell pm grant $packageName android.permission.WRITE_SECURE_SETTINGS"
 
 @Composable
 fun SetupRoute(nav: Navigator) {
@@ -76,6 +83,14 @@ fun SetupRoute(nav: Navigator) {
         container.shizuku.refresh()
         container.audit.refresh()
         onPauseOrDispose { }
+    }
+    // Shizuku's own permission is the only dialog the app can show; ask once per visit when it's waiting.
+    var asked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(state.shizuku) {
+        if (state.shizuku == ShizukuState.PERMISSION_NEEDED && !asked) {
+            asked = true
+            container.shizuku.requestPermission()
+        }
     }
     AppScaffold(title = "Setup", nav = nav) { padding ->
         SetupScreen(
@@ -102,6 +117,11 @@ fun SetupScreen(
 ) {
     val spacing = LocalSpacing.current
     Column(modifier.padding(contentPadding).verticalScroll(rememberScrollState())) {
+        Step(
+            "The app can check your settings without any permissions. To change them it needs one of the two " +
+                "below. Android doesn't offer these as a normal permission pop-up, so they're set up once here. " +
+                "The app never asks for internet, location, contacts, camera or other personal data.",
+        )
         DetailRow(
             "Current access",
             when (state.tier) {
@@ -116,7 +136,7 @@ fun SetupScreen(
         Step("1. On the phone, turn on Developer options and USB debugging.")
         Step("2. Connect the phone to a computer with Android platform tools installed.")
         Step("3. Run this command once. It stays granted until the app is uninstalled.")
-        CommandBlock(GRANT_COMMAND)
+        CommandBlock(grantCommand(LocalContext.current.packageName))
         Step("4. Turn USB debugging off again when you are done.")
         Step("If Shizuku is ready, you can skip the computer and use the button in the Shizuku section instead.")
 
@@ -127,9 +147,9 @@ fun SetupScreen(
             when (state.shizuku) {
                 ShizukuState.NOT_INSTALLED -> "Not installed"
                 ShizukuState.NOT_RUNNING -> "Installed, not running"
-                ShizukuState.UNSUPPORTED -> "Too old; update Shizuku"
-                ShizukuState.PERMISSION_NEEDED -> "Running; this app is not allowed yet"
-                ShizukuState.PERMISSION_DENIED -> "Running; this app was denied"
+                ShizukuState.UNSUPPORTED -> "Too old, update Shizuku"
+                ShizukuState.PERMISSION_NEEDED -> "Running, but this app isn't allowed yet"
+                ShizukuState.PERMISSION_DENIED -> "Running, but this app was denied"
                 ShizukuState.READY -> "Ready"
             },
         )
@@ -144,7 +164,7 @@ fun SetupScreen(
             else -> Unit
         }
         state.message?.let { Step(it) }
-        Step("5. Turn Wireless debugging off when you are done. Shizuku stops and your changes stay. The app never turns debugging off for you; start Shizuku again when you need it.")
+        Step("5. Turn Wireless debugging off when you are done. Shizuku stops and your changes stay. The app never turns debugging off for you. Start Shizuku again when you need it.")
         Spacer(Modifier.height(spacing.l))
     }
 }
@@ -152,7 +172,7 @@ fun SetupScreen(
 @Composable
 private fun ActionButton(label: String, onClick: () -> Unit) {
     val spacing = LocalSpacing.current
-    Button(onClick = onClick, modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s)) { Text(label) }
+    PrimaryButton(label, onClick, Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s))
 }
 
 @Composable

@@ -1,5 +1,7 @@
 package hardening.app.ui.screens.bundle
 
+import hardening.app.ui.components.PrimaryButton
+import hardening.app.ui.components.SecondaryButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,6 +44,7 @@ import hardening.app.ui.theme.AppTheme
 import hardening.app.ui.theme.LocalSpacing
 import hardening.core.Bundle
 import hardening.core.Control
+import hardening.core.Evaluator
 import hardening.core.Mechanism
 import hardening.core.Status
 import hardening.core.Tier
@@ -110,7 +113,7 @@ class BundlePreviewViewModel(
     /** Applies the plan built from the latest audit, so the preview and the writes always agree. */
     fun apply() = run { snapshot ->
         val steps = plan(snapshot, controls, canWriteSettings())
-        describeApply(runner.apply(steps), skipped = steps.count { it is BundleStep.Skip })
+        describeApply(runner.apply(steps, bundle?.title), skipped = steps.count { it is BundleStep.Skip })
     }
 
     fun undo() = run { _ -> describeUndo(runner.undo(controls.map { it.id })) }
@@ -132,7 +135,8 @@ class BundlePreviewViewModel(
         fun plan(s: AuditSnapshot, controls: List<Control>, canWriteSettings: Boolean): List<BundleStep> = BundlePlanner.plan(
             controls,
             s.tier,
-            available = s.findings.map { it.control.id }.toSet(),
+            // Controls for hardware this phone lacks are "Not on this device", not something to apply.
+            available = s.findings.filter { it.reason != Evaluator.NO_HARDWARE }.map { it.control.id }.toSet(),
             passing = s.findings.filter { it.status == Status.PASS }.map { it.control.id }.toSet(),
             canWriteSettings = canWriteSettings,
         )
@@ -176,13 +180,13 @@ class BundlePreviewViewModel(
                 rejected.takeIf { it > 0 }?.let { "$it rejected by the system" },
                 failed.takeIf { it > 0 }?.let { "$it not changed" },
                 skipped.takeIf { it > 0 }?.let { "$it skipped" },
-            ).joinToString(" · ") + "."
+            ).joinToString(", ") + "."
         }
 
         fun describeUndo(results: Map<String, ChangeResult>): String {
             if (results.isEmpty()) return "Nothing to undo."
             val ok = results.values.count { it is ChangeResult.Verified }
-            return if (ok == results.size) "Undid $ok changes." else "Undid $ok of ${results.size} changes; see History for the rest."
+            return if (ok == results.size) "Undid $ok changes." else "Undid $ok of ${results.size} changes. See the Audit log for the rest."
         }
     }
 }
@@ -233,16 +237,18 @@ fun BundlePreviewScreen(
                     Column(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.s)) {
                         Text(b.summary, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "${b.toApply.size} to change · ${b.done.size} already hardened · ${b.skipped.size} left for you",
+                            "${b.toApply.size} to change, ${b.done.size} already hardened, ${b.skipped.size} left for you",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = spacing.s),
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(spacing.s), modifier = Modifier.padding(top = spacing.m)) {
-                            Button(onClick = onApply, enabled = b.toApply.isNotEmpty() && !b.busy) {
-                                Text(if (b.toApply.isEmpty()) "Nothing to change" else "Apply ${b.toApply.size} changes")
-                            }
-                            if (b.undoable > 0) OutlinedButton(onClick = onUndo, enabled = !b.busy) { Text("Undo ${b.undoable}") }
+                            PrimaryButton(
+                                if (b.toApply.isEmpty()) "Nothing to change" else "Apply ${b.toApply.size} changes",
+                                onApply,
+                                enabled = b.toApply.isNotEmpty() && !b.busy,
+                            )
+                            if (b.undoable > 0) SecondaryButton("Undo ${b.undoable}", onUndo, enabled = !b.busy)
                         }
                         b.message?.let {
                             Text(

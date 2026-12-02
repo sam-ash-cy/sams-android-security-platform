@@ -29,11 +29,10 @@ sealed interface OverviewUiState {
         val hardened: Int,
         val scored: Int,
         val caption: String,
-        /** Items to fix in [attentionCategory]. */
+        /** Items to fix or check across every category; the primary action opens them all on one page. */
         val attention: Int,
-        /** Category to open from the primary action: the one with most items to fix. */
-        val attentionCategory: String?,
-        val accessNote: String,
+        /** Set only while access still needs setting up. */
+        val accessNote: String?,
         val canChangeSettings: Boolean,
         val categories: List<CategorySummary>,
         val bundles: List<BundleSummary> = emptyList(),
@@ -70,20 +69,18 @@ class OverviewViewModel(private val audit: AuditRepository, private val bundles:
                     count = if (ownScored == 0) "" else "$ownPass/$ownScored",
                 )
             }
-            fun needing(category: String) = s.findingsIn(category).count { StatusDefaults.needsAttention(it.status) }
-            val worst = s.files.maxByOrNull { needing(it.category) }
-            // The action opens one category, so its count is that category's, not the whole device's.
-            val attention = worst?.let { needing(it.category) } ?: 0
+            val attention = s.findings.count { StatusDefaults.needsAttention(it.status) }
             return OverviewUiState.Content(
                 hardened = pass,
                 scored = pass + fail,
+                // Spells out the Review count: fail + manual, so the numbers on screen add up.
                 caption = buildList {
-                    if (manual > 0) add("$manual to check in Settings")
+                    if (fail > 0) add("$fail not hardened")
+                    if (manual > 0) add("$manual to check yourself")
                     if (unknown > 0) add("$unknown need more access to read")
-                }.joinToString(" · "),
+                }.joinToString(", "),
                 attention = attention,
-                attentionCategory = worst?.category?.takeIf { attention > 0 },
-                accessNote = accessNote(s.tier),
+                accessNote = "Read-only. The app can check settings but not change them.".takeIf { s.tier == Tier.NONE },
                 canChangeSettings = s.tier != Tier.NONE,
                 categories = categories,
             )
@@ -94,14 +91,7 @@ class OverviewViewModel(private val audit: AuditRepository, private val bundles:
             else -> listOfNotNull(
                 fail.takeIf { it > 0 }?.let { "$it not hardened" },
                 manual.takeIf { it > 0 }?.let { "$it to check" },
-            ).joinToString(" · ")
-        }
-
-        private fun accessNote(tier: Tier): String = when (tier) {
-            Tier.NONE -> "Read-only. The app can check settings but not change them."
-            Tier.WRITE_SECURE_SETTINGS -> "Secure settings access granted."
-            Tier.SHIZUKU -> "Shizuku access granted."
-            Tier.SETTINGS_UI -> "Changes are made in system Settings."
+            ).joinToString(", ")
         }
     }
 }

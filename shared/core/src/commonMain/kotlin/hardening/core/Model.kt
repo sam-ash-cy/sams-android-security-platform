@@ -63,6 +63,8 @@ data class Control(
     val title: String,
     val summary: String,
     val category: String,
+    /** Hardware the control needs, as an Android feature name (e.g. "android.hardware.nfc"); without it there's nothing to change. */
+    val requires: String? = null,
     val platforms: List<String> = listOf("android"),
     val oem: List<String> = listOf("any"),
     val minOs: Int = 30,
@@ -73,9 +75,19 @@ data class Control(
     val default: String? = null,
     /** Readable names for raw values, e.g. {"0": "Off", "1": "On"}; 0/1 booleans get On/Off without it. */
     val labels: Map<String, String> = emptyMap(),
+    /** Unit of a numeric value; "ms" values are shown as durations ("60 seconds"). */
+    val unit: String? = null,
+    /** Values the user may pick instead of the default hardened value; each must satisfy `hardened`. */
+    val options: List<String> = emptyList(),
     val tier: Tier,
     val risk: Risk,
     val breaks: String? = null,
+    /** Plain-language explanation: what it is and what the hardened setting changes (ADR 0005). */
+    val details: String? = null,
+    /** What you gain by hardening it. */
+    val pros: List<String> = emptyList(),
+    /** What you give up or what may stop working. */
+    val cons: List<String> = emptyList(),
     val revert: String = "snapshot",
     val confidence: Confidence,
     val fallback: Mechanism? = null,

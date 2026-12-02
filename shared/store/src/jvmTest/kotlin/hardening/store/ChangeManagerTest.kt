@@ -185,4 +185,55 @@ class ChangeManagerTest {
         assertTrue(FileSnapshotStore(f).history().isEmpty())
         assertTrue(dir.listFiles().orEmpty().any { it.name.startsWith("snapshots.json.unreadable-") })
     }
+
+    @Test fun restorePointPutsBackOnlyLaterChanges() {
+        val dev = FakeDevice(mutableMapOf("global:a" to "1", "global:b" to "1", "global:c" to "1"))
+        val log = InMemoryEventLog()
+        val m = ChangeManager(InMemorySnapshotStore(), dev, "fp", clock = { now++ }, log = log)
+        m.apply(control("a"))
+        val point = m.createRestorePoint("Before bundle")
+        m.apply(control("b"))
+        m.revert("t.a") // a goes back to 1 after the point, so restoring sets it to 0 again
+        val results = m.restoreTo(point)
+        assertEquals(setOf("t.b", "t.a"), results.keys)
+        assertTrue(results.values.all { it is ChangeResult.Verified })
+        assertEquals("0", dev.values["global:a"])
+        assertEquals("1", dev.values["global:b"])
+        assertEquals("1", dev.values["global:c"])
+        // The restore is undoable: undo all brings the original values back.
+        m.revertAll()
+        assertEquals("1", dev.values["global:a"])
+        assertTrue(log.entries().isEmpty()) // nothing went wrong, so nothing is logged
+        assertEquals(listOf(point), m.restorePoints())
+    }
+
+    @Test fun onlyProblemsAreLogged() {
+        val dev = FakeDevice(mutableMapOf("global:k" to "1", "global:s" to "1"), sticky = setOf("global:s"))
+        val log = InMemoryEventLog()
+        val m = ChangeManager(InMemorySnapshotStore(), dev, "fp", clock = { now++ }, log = log)
+        m.apply(control("k"))
+        m.apply(control("s"))
+        m.revert("t.none")
+        assertEquals(listOf(LogLevel.WARNING, LogLevel.ERROR), log.entries().map { it.level })
+        assertEquals("t.s", log.entries()[0].controlId)
+    }
+
+    @Test fun driftIsLoggedOnce() {
+        val dev = FakeDevice(mutableMapOf("global:k" to "1"))
+        val log = InMemoryEventLog()
+        val m = ChangeManager(InMemorySnapshotStore(), dev, "fp", clock = { now++ }, log = log)
+        m.apply(control("k"))
+        assertEquals(0, m.checkDrift())
+        dev.values["global:k"] = "1" // reset outside the app
+        assertEquals(1, m.checkDrift())
+        assertEquals(1, m.checkDrift())
+        assertEquals(1, log.entries().count { it.title == ChangeManager.DRIFT_TITLE })
+    }
+
+    @Test fun eventLogKeepsNewestUpToCap() {
+        val f = File(Files.createTempDirectory("log").toFile(), "log.json")
+        val log = FileEventLog(f, cap = 3)
+        repeat(5) { log.add(LogEntry(it.toLong(), LogLevel.INFO, "e$it")) }
+        assertEquals(listOf("e2", "e3", "e4"), FileEventLog(f, cap = 3).entries().map { it.title })
+    }
 }

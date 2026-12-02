@@ -14,6 +14,13 @@
       "tier": "settings_ui",
       "risk": "high",
       "breaks": "Removing a needed accessibility tool.",
+      "details": "Accessibility services can see and control everything on screen. Malware often asks for this. Hardening means removing services you don't use. The app never adds any. Change it in Settings.",
+      "pros": [
+        "Removes the most powerful way for an app to spy on or control the phone."
+      ],
+      "cons": [
+        "Removing a tool you need (screen reader, automation) stops it working."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -35,6 +42,13 @@
       "tier": "settings_ui",
       "risk": "high",
       "breaks": "Wear and automation apps break.",
+      "details": "Notification listeners can read every notification, including messages and one-time codes. Hardening means removing apps that don't need this. Change it in Settings.",
+      "pros": [
+        "Stops apps reading your messages and sign-in codes."
+      ],
+      "cons": [
+        "Watches, automation and some launchers lose notifications."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -56,6 +70,13 @@
       },
       "tier": "none",
       "risk": "low",
+      "details": "The notification assistant ranks notifications and suggests replies, so it reads them. This only shows which app it is. Nothing to change.",
+      "pros": [
+        "Lets you see which app reads your notifications to rank them."
+      ],
+      "cons": [
+        "Report only."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -77,6 +98,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Chat heads and screen filters break.",
+      "details": "Lets an app draw on top of other apps. It is used for chat bubbles and screen filters, and by malware for fake login screens. Hardening means denying it for apps that don't need it. Set it per app with Shizuku.",
+      "pros": [
+        "Blocks fake overlays over banking and login screens."
+      ],
+      "cons": [
+        "Chat heads, screen dimmers and some games stop drawing over other apps."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -98,6 +126,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Wellbeing and launcher stats.",
+      "details": "Usage access shows which apps you use and when. Hardening means denying it for apps that don't need it. Set it per app with Shizuku.",
+      "pros": [
+        "Hides your app habits from apps that don't need them."
+      ],
+      "cons": [
+        "Digital Wellbeing, launchers and battery tools lose their stats."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -119,6 +154,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "File managers break.",
+      "details": "All files access lets an app read and change every file in shared storage. Hardening means denying it for apps that aren't file managers or backup tools. Set it per app with Shizuku.",
+      "pros": [
+        "Limits which apps can read your documents and downloads."
+      ],
+      "cons": [
+        "File managers and backup apps stop working fully."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -140,6 +182,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "None expected.",
+      "details": "Modify system settings lets an app change things like brightness and ringtones. Hardening means denying it where it isn't needed. Set it per app with Shizuku.",
+      "pros": [
+        "Stops apps changing system settings behind your back."
+      ],
+      "cons": [
+        "Few apps need it. None expected to break."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -161,6 +210,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "More delete prompts.",
+      "details": "Manage media lets an app edit or delete photos and videos without asking each time. Hardening means denying it. Set it per app with Shizuku.",
+      "pros": [
+        "Apps must ask before changing or deleting your media."
+      ],
+      "cons": [
+        "Gallery and cleaner apps ask more often."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -182,6 +238,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Missed calls or alarms if misapplied.",
+      "details": "Full-screen notifications let an app take over the screen, for calls and alarms. Hardening means denying it to apps that aren't calling or alarm apps. Set it per app with Shizuku.",
+      "pros": [
+        "Stops apps covering the screen with ads or fake prompts."
+      ],
+      "cons": [
+        "Calls or alarms can be missed if you deny it to the wrong app."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -203,6 +266,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Late reminders.",
+      "details": "Exact alarms let an app wake the phone at a precise time. Hardening means denying it to apps that aren't alarms, calendars or reminders. Set it per app with Shizuku.",
+      "pros": [
+        "Less background wake-up and battery use."
+      ],
+      "cons": [
+        "Reminders from affected apps may arrive late."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -224,6 +294,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Paste silently fails.",
+      "details": "Lets an app read the clipboard while in the background. Hardening means denying it. Set it per app with Shizuku. Not confirmed on every Android version.",
+      "pros": [
+        "Copied passwords and codes stay away from background apps."
+      ],
+      "cons": [
+        "Paste features in affected apps may fail silently."
+      ],
       "confidence": "unverified",
       "fallback": {
         "type": "intent",
@@ -245,6 +322,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "VPN app needs re-consent.",
+      "details": "Shows which apps you've allowed to start a VPN, which can see all your traffic. Hardening means removing apps you don't use as a VPN. Set it per app with Shizuku. Not confirmed on every Android version.",
+      "pros": [
+        "Only your chosen VPN can route your traffic."
+      ],
+      "cons": [
+        "A VPN app you remove asks for consent again."
+      ],
       "confidence": "unverified",
       "fallback": {
         "type": "intent",
@@ -266,6 +350,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "None for non-video apps.",
+      "details": "Picture-in-picture lets an app float a small window over others. Hardening means denying it to apps that aren't video or maps apps. Set it per app with Shizuku.",
+      "pros": [
+        "Fewer apps can keep a window on screen."
+      ],
+      "cons": [
+        "No effect on apps that don't play video."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -287,6 +378,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Sync and pushes stop.",
+      "details": "Lets an app keep running in the background. Hardening means blocking it for apps that don't need to sync or notify. Set it per app with Shizuku.",
+      "pros": [
+        "Less background tracking and battery use."
+      ],
+      "cons": [
+        "Sync and push notifications stop for blocked apps."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -308,6 +406,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Rarely used apps lose permissions.",
+      "details": "Pause app activity if unused removes permissions and stops apps you haven't opened for months. Hardening means keeping it on for each app. Set it per app with Shizuku.",
+      "pros": [
+        "Forgotten apps lose permissions automatically."
+      ],
+      "cons": [
+        "Rarely used apps ask for permissions again."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -329,6 +434,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Scanners and video calls.",
+      "details": "Shows apps that hold the camera permission. Hardening means revoking it from apps that don't need it. Set it per app with Shizuku.",
+      "pros": [
+        "Fewer apps can take photos or video."
+      ],
+      "cons": [
+        "Scanners, video calls and camera features in revoked apps stop working."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -350,6 +462,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Voice notes and calls.",
+      "details": "Shows apps that hold the microphone permission. Hardening means revoking it from apps that don't need it. Set it per app with Shizuku.",
+      "pros": [
+        "Fewer apps can record audio."
+      ],
+      "cons": [
+        "Voice notes, calls and voice search in revoked apps stop working."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -371,6 +490,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Maps and fitness.",
+      "details": "Shows apps with precise location. Hardening means revoking it, or allowing approximate location only. Set it per app with Shizuku.",
+      "pros": [
+        "Apps can't pin down exactly where you are."
+      ],
+      "cons": [
+        "Maps, navigation and fitness tracking need precise location."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -392,6 +518,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Geofencing.",
+      "details": "Shows apps that can read your location when you're not using them. Hardening means revoking it from apps that don't need it. Set it per app with Shizuku.",
+      "pros": [
+        "Stops silent location tracking."
+      ],
+      "cons": [
+        "Geofenced reminders, family locators and some fitness apps stop working in the background."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -413,6 +546,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Some apps crash.",
+      "details": "Shows apps that can read your contacts. Hardening means revoking it where it isn't needed. Set it per app with Shizuku.",
+      "pros": [
+        "Your contacts' details stay out of apps that don't need them."
+      ],
+      "cons": [
+        "Some apps crash or lose contact features."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -434,6 +574,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Only the default SMS app needs it.",
+      "details": "Shows apps that can read text messages, including one-time codes. Only your default SMS app needs this. Set it per app with Shizuku.",
+      "pros": [
+        "Protects sign-in codes sent by SMS."
+      ],
+      "cons": [
+        "Apps that auto-read codes need you to type them."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -455,6 +602,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Only the dialer needs it.",
+      "details": "Shows apps that can read your call history. Only the dialer usually needs this. Set it per app with Shizuku.",
+      "pros": [
+        "Keeps who you call private."
+      ],
+      "cons": [
+        "Call-blocking and backup apps lose call history."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -476,6 +630,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Some apps crash.",
+      "details": "Shows apps that read phone state, such as call status and device identifiers. Hardening means revoking it where it isn't needed. Set it per app with Shizuku.",
+      "pros": [
+        "Fewer apps can identify your device or see calls."
+      ],
+      "cons": [
+        "Some apps crash or can't pause during calls."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -497,6 +658,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Calendar sync.",
+      "details": "Shows apps that can read your calendar. Hardening means revoking it where it isn't needed. Set it per app with Shizuku.",
+      "pros": [
+        "Keeps your schedule private."
+      ],
+      "cons": [
+        "Calendar sync and meeting features in revoked apps stop."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -518,6 +686,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Health apps.",
+      "details": "Shows apps that read heart rate and similar sensors. Hardening means revoking it from apps that aren't health apps. Set it per app with Shizuku.",
+      "pros": [
+        "Health data stays with apps you trust."
+      ],
+      "cons": [
+        "Health and fitness apps lose sensor data."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -539,6 +714,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Fitness apps.",
+      "details": "Shows apps that detect walking, running or driving. Hardening means revoking it where it isn't needed. Set it per app with Shizuku.",
+      "pros": [
+        "Fewer apps can infer your routine."
+      ],
+      "cons": [
+        "Step counting and driving detection stop in revoked apps."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -560,6 +742,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Wearable apps break.",
+      "details": "Shows apps that can find and connect to nearby Bluetooth devices. Hardening means revoking it where it isn't needed. Set it per app with Shizuku.",
+      "pros": [
+        "Stops apps scanning nearby devices to work out where you are."
+      ],
+      "cons": [
+        "Watch, earbud and smart-home apps can't connect."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -581,6 +770,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Galleries.",
+      "details": "Shows apps that can read the location saved in your photos. Hardening means revoking it where it isn't needed. Set it per app with Shizuku. Not confirmed on every phone.",
+      "pros": [
+        "Apps can't learn where your photos were taken."
+      ],
+      "cons": [
+        "Gallery map views lose locations."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -602,6 +798,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Missed alerts.",
+      "details": "Shows apps allowed to post notifications. Hardening means denying spammy apps. Set it per app with Shizuku.",
+      "pros": [
+        "Fewer distracting or scam notifications."
+      ],
+      "cons": [
+        "Alerts from denied apps are missed."
+      ],
       "confidence": "verified",
       "fallback": {
         "type": "intent",
@@ -622,6 +825,13 @@
       "tier": "shizuku",
       "risk": "medium",
       "breaks": "Sync stops on mobile data.",
+      "details": "Blocks an app's mobile data use while it's in the background. Set it per app with Shizuku. Not confirmed on every phone.",
+      "pros": [
+        "Less background tracking and data use."
+      ],
+      "cons": [
+        "Sync and notifications for that app stop on mobile data."
+      ],
       "confidence": "unverified",
       "sources": [
         "reports/Android security toggle catalogue.md"

@@ -3,6 +3,7 @@ package hardening.executors
 import android.app.KeyguardManager
 import android.content.Context
 import android.os.Build
+import android.webkit.WebView
 import hardening.core.Mechanism
 import hardening.core.Namespace
 import hardening.core.StateSource
@@ -20,6 +21,10 @@ class AndroidStateSource(private val context: Context) : StateSource {
         "build:security_patch_age_days" -> runCatching {
             ChronoUnit.DAYS.between(LocalDate.parse(Build.VERSION.SECURITY_PATCH), LocalDate.now()).toString()
         }.getOrNull()
+        // The WebView in use; the webview_provider key is normally unset, so it can't answer this.
+        "webview:package" -> runCatching { WebView.getCurrentWebViewPackage()?.packageName }.getOrNull()
         else -> null
     }
+
+    override fun hasFeature(name: String): Boolean = context.packageManager.hasSystemFeature(name)
 }

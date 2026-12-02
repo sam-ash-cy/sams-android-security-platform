@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         start = initialStack()
+        if (savedInstanceState == null) offerSetupOnce()
         setContent {
             // A new link resets the stack; rotation keeps the same key, so the saved stack is restored.
             AppTheme(accent = container.brand.accent) { key(start) { AppNavDisplay(start) } }
@@ -40,6 +41,22 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         container.audit.refresh()
+    }
+
+    /**
+     * First launch without write access opens Setup over Overview, once. The app needs no runtime
+     * permission dialogs: write access comes from adb or Shizuku, which Setup walks through.
+     */
+    private fun offerSetupOnce() {
+        if (start != listOf(Route.Overview) || container.canWriteSettings()) return
+        val prefs = getSharedPreferences("app", MODE_PRIVATE)
+        if (prefs.getBoolean(SETUP_OFFERED, false)) return
+        prefs.edit().putBoolean(SETUP_OFFERED, true).apply()
+        start = listOf(Route.Overview, Route.Setup)
+    }
+
+    private companion object {
+        const val SETUP_OFFERED = "setup_offered"
     }
 
     /** A validated deep link becomes the starting stack; anything else starts at Overview. */

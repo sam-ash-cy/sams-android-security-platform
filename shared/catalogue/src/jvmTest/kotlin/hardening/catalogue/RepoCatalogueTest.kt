@@ -46,6 +46,24 @@ class RepoCatalogueTest {
         assertEquals(setOf("dns.private-dns-mode", "dev.http-proxy-off"), reasons.filterValues { it != null }.keys)
     }
 
+    /** A pickable option must itself be hardened, or picking it would write a weaker value. */
+    @Test fun optionsAreAllHardened() {
+        val bad = catalogue.controls.flatMap { c -> c.options.filter { c.hardened == null || !hardening.core.Evaluator.matches(c.hardened!!, it) }.map { "${c.id}=$it" } }
+        assertEquals(emptyList(), bad)
+    }
+
+    @Test fun everyControlIsExplained() {
+        val missing = catalogue.controls.filter { it.details.isNullOrBlank() || it.pros.isEmpty() || it.cons.isEmpty() }.map { it.id }
+        assertEquals(emptyList(), missing, "controls without details/pros/cons")
+    }
+
+    /** Report-only controls change nothing, so they can't carry a high risk of breaking anything. */
+    @Test fun reportOnlyControlsAreLowRisk() {
+        val bad = catalogue.controls.filter { it.tier == hardening.core.Tier.NONE && it.hardened == null }
+            .filter { it.risk != hardening.core.Risk.LOW }.map { it.id }
+        assertEquals(emptyList(), bad)
+    }
+
     @Test fun catalogueCoversV1Categories() {
         assertTrue(catalogue.controls.size >= 110, "expected the ADR 0015 v1 catalogue, got ${catalogue.controls.size}")
         assertEquals(10, catalogue.files.size)

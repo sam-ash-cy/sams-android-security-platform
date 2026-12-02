@@ -14,6 +14,16 @@
       "tier": "settings_ui",
       "risk": "high",
       "breaks": "Locks sub-settings, blocks sideloads and USB data while locked.",
+      "details": "Advanced Protection turns on Android's strongest protections together and stops them being turned off one by one. Hardening means turning it on in Settings (Android 16 and later).",
+      "pros": [
+        "Blocks sideloading, risky 2G connections and USB data while locked.",
+        "Settings can't be weakened quietly by an attacker or an app."
+      ],
+      "cons": [
+        "Locks many sub-settings while it's on.",
+        "Sideloading apps and USB data while locked stop working.",
+        "Not all features are confirmed on every phone."
+      ],
       "confidence": "partial",
       "minOs": 36,
       "sources": [
@@ -31,6 +41,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Play Protect scans installed apps for harmful behaviour and can warn about or disable them. Hardening means keeping scanning on in Settings.",
+      "pros": [
+        "Catches known malware, including sideloaded apps."
+      ],
+      "cons": [
+        "Some apps are scanned by Google, which sends app data to Google."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -47,6 +64,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Find Hub (formerly Find My Device) lets you locate, ring, lock or erase the phone from another device. Hardening means setting it up and leaving it on.",
+      "pros": [
+        "You can lock or wipe a lost or stolen phone remotely."
+      ],
+      "cons": [
+        "The phone's location can be seen by whoever controls your Google account."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -63,6 +87,14 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Google's theft protection includes Theft Detection Lock (locks if the phone is snatched) and Offline Device Lock (locks if it goes offline). Hardening means turning both on.",
+      "pros": [
+        "Locks the phone in the moments after a snatch-and-run.",
+        "A thief can't simply disconnect the phone to stop remote lock."
+      ],
+      "cons": [
+        "A rare false lock asks you to unlock again."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -79,6 +111,14 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Mobile network security alerts warn when your phone connects to an unencrypted network or is asked for its identifiers in a suspicious way. Hardening means turning the alerts on, where your phone offers them.",
+      "pros": [
+        "Warns about fake base stations and downgrade attacks."
+      ],
+      "cons": [
+        "Not every phone or carrier supports it.",
+        "Occasional alerts that may not be an attack."
+      ],
       "confidence": "partial",
       "minOs": 36,
       "sources": [
@@ -97,6 +137,13 @@
       "hardened": "<=90",
       "tier": "none",
       "risk": "low",
+      "details": "Shows how many days old the installed security patch is. The goal is a patch less than 90 days old. Nothing to switch: install updates to fix it.",
+      "pros": [
+        "Recent patches close publicly known holes."
+      ],
+      "cons": [
+        "Updating takes a restart."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -118,6 +165,14 @@
       "hardened": "true",
       "tier": "none",
       "risk": "high",
+      "details": "Checks that a PIN, pattern or password protects the phone. Without one, the phone's data isn't protected by your screen lock. Fix it by setting a screen lock in Settings.",
+      "pros": [
+        "Required for encryption to protect your data at rest.",
+        "Required by most other protections here."
+      ],
+      "cons": [
+        "You must unlock the phone to use it."
+      ],
       "confidence": "partial",
       "fallback": {
         "type": "intent",
@@ -138,6 +193,13 @@
       },
       "tier": "settings_ui",
       "risk": "low",
+      "details": "Automatic updates download system and Google Play system updates in the background. Hardening means turning automatic download on.",
+      "pros": [
+        "Security fixes arrive without you remembering to check."
+      ],
+      "cons": [
+        "Updates use data and storage, and need a restart."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"

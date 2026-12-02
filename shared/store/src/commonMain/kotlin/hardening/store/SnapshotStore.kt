@@ -11,6 +11,10 @@ enum class SnapshotKind {
     @SerialName("revert") REVERT,
     /** The write failed or was rejected by the system and the old value was put back. */
     @SerialName("rejected") REJECTED,
+    /** A restore point: a marker in the history, not a change. [Snapshot.label] names it. */
+    @SerialName("checkpoint") CHECKPOINT,
+    /** Put back to a restore point. Undoable like an APPLY; [Snapshot.before] is the value it replaced. */
+    @SerialName("restore") RESTORE,
 }
 
 /** One recorded event for a control, with the values before and after (ADR 0007). */
@@ -24,6 +28,8 @@ data class Snapshot(
     val key: String? = null,
     val buildFingerprint: String = "",
     val kind: SnapshotKind = SnapshotKind.APPLY,
+    /** Name of a restore point; null for every other kind. */
+    val label: String? = null,
 )
 
 /** Storage for snapshots. Platform implementations keep it in app-internal storage only. */
@@ -39,8 +45,9 @@ interface SnapshotStore {
         val open = linkedMapOf<String, Snapshot>()
         history().forEach { s ->
             when (s.kind) {
-                SnapshotKind.APPLY -> open.putIfAbsent(s.controlId, s)
+                SnapshotKind.APPLY, SnapshotKind.RESTORE -> open.putIfAbsent(s.controlId, s)
                 SnapshotKind.REVERT, SnapshotKind.REJECTED -> open.remove(s.controlId)
+                SnapshotKind.CHECKPOINT -> Unit
             }
         }
         return open

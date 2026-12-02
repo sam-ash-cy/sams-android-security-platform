@@ -14,6 +14,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Personalisation lost.",
+      "details": "Samsung Rubin builds a profile of how you use the phone to personalise suggestions. Hardening means disabling the app with Shizuku. You can re-enable it.",
+      "pros": [
+        "Less on-device profiling of your behaviour."
+      ],
+      "cons": [
+        "Samsung personalised suggestions stop."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -34,6 +41,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "None expected.",
+      "details": "A Samsung background service listed as telemetry in the research. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Less data sent to Samsung."
+      ],
+      "cons": [
+        "Nothing known to break."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -54,6 +68,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "None expected.",
+      "details": "A Samsung service agent that runs in the background. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "One less background service."
+      ],
+      "cons": [
+        "Nothing known to break."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -74,6 +95,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Personalisation lost.",
+      "details": "Samsung's intelligence service powers on-device suggestions and context features. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Less on-device profiling."
+      ],
+      "cons": [
+        "Smart suggestions and some context features stop."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -94,6 +122,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "None expected.",
+      "details": "Samsung DSMS, a background reporting service. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Less data sent to Samsung."
+      ],
+      "cons": [
+        "Nothing known to break."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -114,6 +149,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "None expected.",
+      "details": "Samsung's location history service records places you visit. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "No Samsung record of your movements."
+      ],
+      "cons": [
+        "Nothing known to break."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -134,6 +176,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Location-based suggestions.",
+      "details": "Samsung geofencing service, used for location-based suggestions. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Less background location use."
+      ],
+      "cons": [
+        "Location-based suggestions stop."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -154,6 +203,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Suggestions lost.",
+      "details": "Samsung smart suggestions predicts apps and actions. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Less profiling of your app use."
+      ],
+      "cons": [
+        "Suggested apps and actions disappear."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -174,6 +230,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Partner app installs stop.",
+      "details": "Samsung's carrier customisation agent, which can install partner apps. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Stops pushed partner app installs."
+      ],
+      "cons": [
+        "Carrier and partner apps no longer install or update this way."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -194,6 +257,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Partner app installs stop.",
+      "details": "A Samsung agent that can install partner apps. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Stops pushed partner app installs."
+      ],
+      "cons": [
+        "Partner app installs stop."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -214,6 +284,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Partner app installs stop.",
+      "details": "Samsung update center for preloaded partner apps. Hardening means disabling it with Shizuku. You can re-enable it. System updates aren't affected.",
+      "pros": [
+        "Stops pushed partner app installs."
+      ],
+      "cons": [
+        "Partner apps stop updating this way."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -234,6 +311,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Meta apps stop auto-updating.",
+      "details": "Meta's preinstalled app manager updates Facebook apps in the background. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Less Meta background activity on the phone."
+      ],
+      "cons": [
+        "Meta apps stop updating unless you use the Play Store."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -251,6 +335,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "None expected.",
+      "details": "A preinstalled Meta background service. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Less Meta background activity."
+      ],
+      "cons": [
+        "Nothing known to break."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -268,6 +359,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "None expected.",
+      "details": "A preinstalled Meta system component. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Less Meta background activity."
+      ],
+      "cons": [
+        "Nothing known to break."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -285,6 +383,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "No remote support.",
+      "details": "Smart Tutor lets Samsung support view and control your phone remotely. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Removes a remote-control tool you may never use."
+      ],
+      "cons": [
+        "Samsung support can't connect remotely until re-enabled."
+      ],
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -302,6 +407,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Voice assistant lost.",
+      "details": "The Bixby voice assistant. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "One less assistant listening for commands."
+      ],
+      "cons": [
+        "Bixby stops working."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -322,6 +434,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Voice wake-up lost.",
+      "details": "Listens for the 'Hi Bixby' wake word. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "The microphone isn't used for wake-word detection."
+      ],
+      "cons": [
+        "Voice wake-up for Bixby stops."
+      ],
       "confidence": "verified",
       "oem": [
         "samsung"
@@ -342,6 +461,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Voice wake-up lost.",
+      "details": "Sets up the 'Hey Google' voice match. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "No voice model enrolment."
+      ],
+      "cons": [
+        "Voice wake-up for Google Assistant can't be set up."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -359,6 +485,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Caller ID labels.",
+      "details": "Hiya provides caller ID and spam labels on Samsung phones by checking numbers online. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Your call numbers aren't sent to Hiya."
+      ],
+      "cons": [
+        "No caller ID or spam labels from Hiya."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -376,6 +509,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "None expected.",
+      "details": "Google's Privacy Sandbox ad services, used for on-device ad targeting. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Less ad targeting."
+      ],
+      "cons": [
+        "Nothing known to break."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
@@ -393,6 +533,13 @@
       "tier": "shizuku",
       "risk": "low",
       "breaks": "None expected.",
+      "details": "Google's feedback reporter. Hardening means disabling it with Shizuku. You can re-enable it.",
+      "pros": [
+        "Less data sent to Google."
+      ],
+      "cons": [
+        "You can't send feedback reports to Google."
+      ],
       "confidence": "verified",
       "sources": [
         "reports/Android security toggle catalogue.md"
