@@ -1,0 +1,95 @@
+package hardening.core
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/** Privilege tier needed to change a control (ADR 0006). */
+@Serializable
+enum class Tier {
+    @SerialName("none") NONE,
+    @SerialName("write_secure_settings") WRITE_SECURE_SETTINGS,
+    @SerialName("shizuku") SHIZUKU,
+    @SerialName("settings_ui") SETTINGS_UI,
+}
+
+@Serializable
+enum class Risk { @SerialName("low") LOW, @SerialName("medium") MEDIUM, @SerialName("high") HIGH }
+
+@Serializable
+enum class Confidence {
+    @SerialName("verified") VERIFIED,
+    @SerialName("partial") PARTIAL,
+    @SerialName("unverified") UNVERIFIED,
+}
+
+@Serializable
+enum class Namespace { @SerialName("global") GLOBAL, @SerialName("secure") SECURE, @SerialName("system") SYSTEM }
+
+/** How a control is read and written (ADR 0005). Catalogue data never carries a raw command. */
+@Serializable
+sealed interface Mechanism {
+    @Serializable @SerialName("setting")
+    data class Setting(val namespace: Namespace, val key: String) : Mechanism
+
+    /** [verb] names an entry of the compiled-in allowlist; [args] are validated by regex. */
+    @Serializable @SerialName("shell")
+    data class Shell(val verb: String, val args: List<String> = emptyList(), val readVerb: String? = null) : Mechanism
+
+    @Serializable @SerialName("appop")
+    data class AppOp(val op: String, val pkg: String? = null) : Mechanism
+
+    @Serializable @SerialName("permission")
+    data class Permission(val permission: String, val pkg: String? = null) : Mechanism
+
+    @Serializable @SerialName("package")
+    data class Package(val pkg: String) : Mechanism
+
+    @Serializable @SerialName("netpolicy")
+    data class NetPolicy(val pkg: String? = null) : Mechanism
+
+    @Serializable @SerialName("intent")
+    data class Intent(val action: String? = null, val component: String? = null) : Mechanism
+
+    @Serializable @SerialName("info")
+    data class Info(val source: String? = null) : Mechanism
+
+    @Serializable @SerialName("domain-list")
+    data class DomainList(val list: String) : Mechanism
+}
+
+@Serializable
+data class Control(
+    val id: String,
+    val title: String,
+    val summary: String,
+    val category: String,
+    val platforms: List<String> = listOf("android"),
+    val oem: List<String> = listOf("any"),
+    val minOs: Int = 30,
+    val maxOs: Int? = null,
+    val mechanism: Mechanism,
+    val hardened: String? = null,
+    val tier: Tier,
+    val risk: Risk,
+    val breaks: String? = null,
+    val revert: String = "snapshot",
+    val confidence: Confidence,
+    val fallback: Mechanism? = null,
+    val sources: List<String> = emptyList(),
+)
+
+@Serializable
+data class ControlFile(val category: String, val title: String, val controls: List<Control>)
+
+@Serializable
+data class Bundle(val id: String, val title: String, val summary: String, val controls: List<String>)
+
+@Serializable
+data class Brand(
+    val id: String,
+    val appName: String,
+    val applicationIdSuffix: String = "",
+    val hiddenCategories: List<String> = emptyList(),
+    val hiddenControls: List<String> = emptyList(),
+    val defaultBundle: String = "recommended",
+)

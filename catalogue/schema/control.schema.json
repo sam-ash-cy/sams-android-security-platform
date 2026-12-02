@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "control-file.schema.json",
+  "type": "object",
+  "required": ["category", "title", "controls"],
+  "additionalProperties": false,
+  "properties": {
+    "category": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "controls": { "type": "array", "items": { "$ref": "#/$defs/control" } }
+  },
+  "$defs": {
+    "mechanism": {
+      "type": "object",
+      "required": ["type"],
+      "properties": { "type": { "enum": ["setting", "shell", "appop", "permission", "package", "netpolicy", "intent", "info", "domain-list"] } }
+    },
+    "control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "summary", "category", "mechanism", "tier", "risk", "confidence"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+([.-][a-z0-9]+)*$" },
+        "title": { "type": "string", "minLength": 1 },
+        "summary": { "type": "string", "minLength": 1 },
+        "category": { "type": "string" },
+        "platforms": { "type": "array", "items": { "enum": ["android", "ios"] } },
+        "oem": { "type": "array", "items": { "type": "string" } },
+        "minOs": { "type": "integer" },
+        "maxOs": { "type": "integer" },
+        "mechanism": { "$ref": "#/$defs/mechanism" },
+        "hardened": { "type": "string" },
+        "tier": { "enum": ["none", "write_secure_settings", "shizuku", "settings_ui"] },
+        "risk": { "enum": ["low", "medium", "high"] },
+        "breaks": { "type": "string" },
+        "revert": { "type": "string" },
+        "confidence": { "enum": ["verified", "partial", "unverified"] },
+        "fallback": { "$ref": "#/$defs/mechanism" },
+        "sources": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}
