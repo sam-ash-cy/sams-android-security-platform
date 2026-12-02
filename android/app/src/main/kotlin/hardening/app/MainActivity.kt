@@ -23,7 +23,7 @@ class MainActivity : ComponentActivity() {
         start = initialStack()
         setContent {
             // A new link resets the stack; rotation keeps the same key, so the saved stack is restored.
-            AppTheme { key(start) { AppNavDisplay(start) } }
+            AppTheme(accent = container.brand.accent) { key(start) { AppNavDisplay(start) } }
         }
     }
 

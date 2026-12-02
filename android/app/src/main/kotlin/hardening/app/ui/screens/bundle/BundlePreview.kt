@@ -191,7 +191,7 @@ class BundlePreviewViewModel(
 fun BundlePreviewRoute(bundleId: String, nav: Navigator) {
     val container = appContainer()
     val vm = viewModel(key = "bundle-$bundleId") {
-        val bundle = container.catalogue.bundle(bundleId)
+        val bundle = container.brandBundles.find { it.id == bundleId }
         BundlePreviewViewModel(container.audit, bundle, bundle?.let(container.catalogue::controlsOf).orEmpty(), container.bundles, container::canWriteSettings)
     }
     val state by vm.uiState.collectAsStateWithLifecycle()

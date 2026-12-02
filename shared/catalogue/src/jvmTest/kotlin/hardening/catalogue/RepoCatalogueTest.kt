@@ -21,8 +21,20 @@ class RepoCatalogueTest {
         brands.forEach { b ->
             assertTrue(b.defaultBundle in catalogue.bundles.map { it.id }, "${b.id}: unknown bundle ${b.defaultBundle}")
             b.hiddenControls.forEach { assertTrue(catalogue[it] != null, "${b.id}: unknown control $it") }
+            val categories = catalogue.files.map { it.category }
+            b.hiddenCategories.forEach { assertTrue(it in categories, "${b.id}: unknown category $it") }
+            assertTrue(b.defaultBundle !in brandHiddenBundleConflicts(b), "${b.id}: default bundle only touches hidden controls")
+            b.accent?.let { a -> listOf(a.light, a.dark).forEach { assertTrue(HEX.matches(it), "${b.id}: accent $it is not #RRGGBB") } }
         }
+        assertEquals(brands.size, brands.map { it.applicationIdSuffix }.toSet().size, "brands share an applicationIdSuffix")
     }
+
+    /** Bundles whose every control the brand hides would be empty in that brand. */
+    private fun brandHiddenBundleConflicts(b: Brand) = catalogue.bundles.filter { bundle ->
+        bundle.controls.all { id -> id in b.hiddenControls || catalogue[id]?.category in b.hiddenCategories }
+    }.map { it.id }
+
+    private val HEX = Regex("^#[0-9A-Fa-f]{6}$")
 
     /** M2: every W control (a settings key at tier write_secure_settings) can be written and undone. */
     @Test fun everyWriteControlIsWritable() {

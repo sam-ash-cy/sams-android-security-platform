@@ -96,4 +96,9 @@ data class Brand(
     val hiddenCategories: List<String> = emptyList(),
     val hiddenControls: List<String> = emptyList(),
     val defaultBundle: String = "recommended",
+    /** Optional single accent for state, as "#RRGGBB" per theme (ADR 0008, 0009); null keeps the app monochrome. */
+    val accent: Accent? = null,
 )
+
+@Serializable
+data class Accent(val light: String, val dark: String)
