@@ -71,6 +71,8 @@ data class Control(
     val hardened: String? = null,
     /** Value the platform uses when the key is unset, so an unset key can still be scored. */
     val default: String? = null,
+    /** Readable names for raw values, e.g. {"0": "Off", "1": "On"}; 0/1 booleans get On/Off without it. */
+    val labels: Map<String, String> = emptyMap(),
     val tier: Tier,
     val risk: Risk,
     val breaks: String? = null,

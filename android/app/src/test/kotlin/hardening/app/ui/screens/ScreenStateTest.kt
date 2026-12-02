@@ -59,7 +59,8 @@ class ScreenStateTest {
 
     @Test fun controlDetail() {
         val b = (ControlDetailViewModel.toUi(ready, "b") as ControlDetailUiState.Content).control
-        assertEquals("1", b.currentValue)
+        assertEquals("On", b.currentValue)
+        assertEquals("Should be Off · Currently On", b.reason)
         assertNull(b.settingsAction)
         val c = (ControlDetailViewModel.toUi(ready, "c") as ControlDetailUiState.Content).control
         assertEquals("android.settings.SETTINGS", c.settingsAction)

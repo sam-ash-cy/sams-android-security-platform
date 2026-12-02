@@ -31,6 +31,7 @@
         "mechanism": { "$ref": "#/$defs/mechanism" },
         "hardened": { "type": "string" },
         "default": { "type": "string" },
+        "labels": { "type": "object", "additionalProperties": { "type": "string", "maxLength": 40 } },
         "tier": { "enum": ["none", "write_secure_settings", "shizuku", "settings_ui"] },
         "risk": { "enum": ["low", "medium", "high"] },
         "breaks": { "type": "string" },
