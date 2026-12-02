@@ -21,3 +21,13 @@ The store can export and import its data as JSON, so a hardened profile can move
 ## Consequences
 - Every toggle can be undone, and the UI never claims a state it hasn't read back.
 - The snapshot store is the app's only persistent data.
+
+## Update (M2)
+- Writes use the `settings put|delete` argv from `SettingCommands` (shared core), which goes through `ShellAllowlist.argv()` and the deny list. The tier `write_secure_settings` executor (`SettingsWriter`) re-parses and re-validates that argv, then writes through `Settings.*.putString` or the provider's delete call. No shell is spawned.
+- The snapshot is written to `filesDir/snapshots.json` (`FileSnapshotStore`, atomic rename) before each write. An unreadable file is renamed aside, never deleted.
+- A change is refused before any write if the current value could not be restored through the allowlist (for example, it contains a character the value regex rejects).
+- Read-back waits 400 ms after each write, so system listeners that reset a key can act first. It reads through the provider's `GET_<namespace>` call: `Settings.*.getString` can return a stale value from its in-process cache, and a plain table query doesn't follow keys moved between tables. A mismatch is reported as "Rejected by system" only when a fresh read confirms the old value is back; otherwise the change stays pending so Undo can still restore it.
+- Android won't delete System keys. When a System key is unset, Undo restores the control's `default`; a control without one is not applied.
+- Value to write: the single exact `hardened` value, or the bound of a range (`<=60000` writes `60000`). Controls that list several exact values (`dns.private-dns-mode`, `dev.http-proxy-off`) are not written by the app, because it can't know which value the user wants; they fall back to Settings.
+- History shows apply, undo and rejected events. "Undo" restores the original value from the first pending snapshot, even after repeated applies.
+- A key the app is not allowed to read (a hidden key, `SecurityException`) is never written, because it can't be verified or undone. On the emulator this affects `data_roaming` and `lockscreen_show_controls`; they need Shizuku-tier reads (M3).

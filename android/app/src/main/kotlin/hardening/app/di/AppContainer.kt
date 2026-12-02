@@ -9,7 +9,12 @@ import hardening.app.data.AuditRepository
 import hardening.catalogue.Catalogue
 import hardening.core.Control
 import hardening.executors.AndroidStateSource
+import hardening.core.Tier
+import hardening.executors.SettingsWriter
 import hardening.privilege.TierDetector
+import hardening.store.ChangeManager
+import hardening.store.FileSnapshotStore
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,4 +49,16 @@ class AppContainer(context: Context) {
         scope = appScope,
         dispatcher = Dispatchers.Default,
     )
+
+    /** Snapshot, write, read back, undo (ADR 0007). Snapshots stay in app-internal storage (ADR 0010). */
+    val changes: ChangeManager by lazy {
+        ChangeManager(
+            FileSnapshotStore(File(appContext.filesDir, "snapshots.json")),
+            SettingsWriter(appContext.contentResolver),
+            Build.FINGERPRINT,
+            System::currentTimeMillis,
+        )
+    }
+
+    fun tier(): Tier = TierDetector(appContext).current()
 }

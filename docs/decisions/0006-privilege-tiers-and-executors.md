@@ -43,3 +43,7 @@ Rules from the research:
 ## Consequences
 - The same catalogue works at every tier and degrades honestly.
 - Shizuku code is isolated in `:android:privilege`, so replacing it later touches one module.
+
+## Update (M2)
+- The manifest declares `WRITE_SECURE_SETTINGS` (with `tools:ignore="ProtectedPermissions"`) so the one-time `pm grant` works. The setup screen shows the command for the installed package id, and how to revoke it.
+- M2 uses a narrower synchronous contract, `SettingsAccess` (read plus run of a validated argv), instead of the general `Executor` interface above. The general interface and `PrivilegeProvider` arrive with the M3 executors, which need more than settings.

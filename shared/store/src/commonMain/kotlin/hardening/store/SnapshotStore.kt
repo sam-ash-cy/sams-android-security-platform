@@ -1,17 +1,50 @@
 package hardening.store
 
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** One recorded write: the value before and after, so it can be reverted (ADR 0007). */
 @Serializable
-data class Snapshot(val controlId: String, val before: String?, val after: String?, val atEpochMs: Long)
+enum class SnapshotKind {
+    /** Recorded before a write; [Snapshot.before] is the value to restore. */
+    @SerialName("apply") APPLY,
+    /** The control was restored to [Snapshot.after]. */
+    @SerialName("revert") REVERT,
+    /** The write failed or was rejected by the system and the old value was put back. */
+    @SerialName("rejected") REJECTED,
+}
+
+/** One recorded event for a control, with the values before and after (ADR 0007). */
+@Serializable
+data class Snapshot(
+    val controlId: String,
+    val before: String?,
+    val after: String?,
+    val atEpochMs: Long,
+    val namespace: String? = null,
+    val key: String? = null,
+    val buildFingerprint: String = "",
+    val kind: SnapshotKind = SnapshotKind.APPLY,
+)
 
 /** Storage for snapshots. Platform implementations keep it in app-internal storage only. */
 interface SnapshotStore {
     fun record(snapshot: Snapshot)
     fun history(): List<Snapshot>
-    /** Earliest snapshot per control: the value to restore for "Undo all". */
-    fun originals(): Map<String, Snapshot> = history().groupBy { it.controlId }.mapValues { it.value.first() }
+
+    /**
+     * Changes that can still be undone: per control, the first APPLY since its last REVERT or REJECTED.
+     * Its `before` is the original value, even if the control was applied again later.
+     */
+    fun pending(): Map<String, Snapshot> {
+        val open = linkedMapOf<String, Snapshot>()
+        history().forEach { s ->
+            when (s.kind) {
+                SnapshotKind.APPLY -> open.putIfAbsent(s.controlId, s)
+                SnapshotKind.REVERT, SnapshotKind.REJECTED -> open.remove(s.controlId)
+            }
+        }
+        return open
+    }
 }
 
 class InMemorySnapshotStore : SnapshotStore {

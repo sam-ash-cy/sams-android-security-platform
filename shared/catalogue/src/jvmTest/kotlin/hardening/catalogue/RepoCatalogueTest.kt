@@ -24,6 +24,16 @@ class RepoCatalogueTest {
         }
     }
 
+    /** M2: every W control (a settings key at tier write_secure_settings) can be written and undone. */
+    @Test fun everyWriteControlIsWritable() {
+        val w = catalogue.controls.filter { it.tier == hardening.core.Tier.WRITE_SECURE_SETTINGS && it.mechanism is hardening.core.Mechanism.Setting && it.hardened != null }
+        assertTrue(w.isNotEmpty())
+        val reasons = w.associate { it.id to hardening.core.SettingCommands.unwritableReason(it) }
+        // Only "several acceptable values" may stop a W control; those are left to Settings (ADR 0007 update).
+        assertEquals(emptyMap(), reasons.filterValues { it != null && it != hardening.core.SettingCommands.AMBIGUOUS })
+        assertEquals(setOf("dns.private-dns-mode", "dev.http-proxy-off"), reasons.filterValues { it != null }.keys)
+    }
+
     @Test fun catalogueCoversV1Categories() {
         assertTrue(catalogue.controls.size >= 110, "expected the ADR 0015 v1 catalogue, got ${catalogue.controls.size}")
         assertEquals(10, catalogue.files.size)

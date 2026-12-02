@@ -4,7 +4,21 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import hardening.core.SettingCommands
+import hardening.store.ChangeResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -118,9 +132,45 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
     val vm = viewModel { ControlDetailViewModel(audit, controlId) }
     val state by vm.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    AppScaffold(title = (state as? ControlDetailUiState.Content)?.control?.title ?: "Setting", nav = nav) { padding ->
-        ControlDetailScreen(state, padding, onOpenSettings = { openSystemSettings(context, it) }, onRetry = vm::retry)
+    val container = appContainer()
+    val control = remember(controlId) { container.catalogue[controlId] }
+    var version by remember { mutableIntStateOf(0) }
+    var message by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val write = remember(control, version) {
+        control?.let {
+            ControlWriteUi(
+                unwritable = SettingCommands.unwritableReason(it).takeIf { _ -> it.mechanism is Mechanism.Setting },
+                granted = container.tier() != Tier.NONE,
+                undoable = it.id in container.changes.pending(),
+            )
+        }
     }
+    fun change(action: () -> ChangeResult) {
+        scope.launch {
+            message = withContext(Dispatchers.IO) { action() }.describe()
+            version++
+            vm.retry()
+        }
+    }
+    AppScaffold(title = (state as? ControlDetailUiState.Content)?.control?.title ?: "Setting", nav = nav) { padding ->
+        ControlDetailScreen(
+            state, padding, onOpenSettings = { openSystemSettings(context, it) }, onRetry = vm::retry,
+            write = write?.copy(message = message),
+            onApply = { control?.let { c -> change { container.changes.apply(c) } } },
+            onUndo = { change { container.changes.revert(controlId) } },
+        )
+    }
+}
+
+/** What the detail screen may offer. [unwritable] is null when the app can write this control itself. */
+@Immutable
+data class ControlWriteUi(val unwritable: String?, val granted: Boolean, val undoable: Boolean, val message: String? = null)
+
+fun ChangeResult.describe(): String = when (this) {
+    is ChangeResult.Verified -> "Verified: read back ${value ?: "unset"}"
+    is ChangeResult.Rejected -> "Rejected by the system (read back ${readBack ?: "unset"}); the old value was put back"
+    is ChangeResult.Failed -> "Not changed: $reason"
 }
 
 @Composable
@@ -130,6 +180,9 @@ fun ControlDetailScreen(
     onOpenSettings: (String) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    write: ControlWriteUi? = null,
+    onApply: () -> Unit = {},
+    onUndo: () -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
     when (state) {
@@ -150,6 +203,19 @@ fun ControlDetailScreen(
                         Button(onClick = { onOpenSettings(c.settingsAction) }, modifier = Modifier.padding(top = spacing.m)) {
                             Text("Open in Settings")
                         }
+                    }
+                    if (write != null) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(spacing.s), modifier = Modifier.padding(top = spacing.m)) {
+                            if (write.unwritable == null) {
+                                Button(onClick = onApply, enabled = write.granted) { Text("Apply hardened value") }
+                            }
+                            if (write.undoable) OutlinedButton(onClick = onUndo) { Text("Undo") }
+                        }
+                        if (write.unwritable == null && !write.granted) {
+                            Text("Grant secure settings access in Setup first.", style = MaterialTheme.typography.bodyMedium)
+                        }
+                        write.unwritable?.let { Text("The app can't apply this: $it", style = MaterialTheme.typography.bodyMedium) }
+                        write.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.s)) }
                     }
                 }
                 SectionHeader("Current state")
