@@ -39,7 +39,7 @@ class ChangeManagerTest {
 
     private var now = 1_000L
     private fun manager(device: FakeDevice, store: SnapshotStore = InMemorySnapshotStore()) =
-        ChangeManager(store, device, "fp", { now++ })
+        ChangeManager(store, device, "fp", clock = { now++ })
 
     @Test fun applyVerifiesAndRevertRestores() {
         val dev = FakeDevice(mutableMapOf("global:adb_wifi_enabled" to "1"))

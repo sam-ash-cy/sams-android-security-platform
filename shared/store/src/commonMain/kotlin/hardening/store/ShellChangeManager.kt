@@ -1,0 +1,126 @@
+package hardening.store
+
+import hardening.core.Control
+import hardening.core.DeniedException
+import hardening.core.DenyList
+import hardening.core.ShellCommands
+import hardening.core.ShellKind
+import hardening.core.ShellRunner
+import hardening.core.ShellTarget
+
+/**
+ * Snapshot, write, read back, revert (ADR 0007) for Shizuku-tier controls: packages, app-ops,
+ * runtime permissions and background data. Same rules as [ChangeManager]: the undo command is
+ * built and the snapshot stored before anything is written, and every argv comes from [ShellCommands].
+ */
+class ShellChangeManager(
+    private val store: SnapshotStore,
+    private val runner: ShellRunner,
+    private val buildFingerprint: String,
+    private val clock: () -> Long,
+) {
+    private data class Current(val state: String, val uid: Int?)
+
+    fun apply(c: Control, app: String?): ChangeResult {
+        DenyList.violation(c)?.let { return ChangeResult.Failed(it) }
+        val t = try {
+            ShellCommands.target(c, app)
+        } catch (e: IllegalArgumentException) {
+            return ChangeResult.Failed(e.message ?: "Not a Shizuku change")
+        } catch (e: DeniedException) {
+            return ChangeResult.Failed(e.message ?: "Denied")
+        }
+        val id = ShellCommands.snapshotId(c, t)
+        val want = ShellCommands.hardenedState(c, t)
+        val now = when (val r = read(t)) {
+            is Read.Ok -> r.current
+            is Read.Fail -> return ChangeResult.Failed(r.reason)
+        }
+        if (now.state == want) return ChangeResult.Verified(now.state)
+
+        val (write, undo) = try {
+            ShellCommands.writeArgv(t, want, now.uid) to ShellCommands.writeArgv(t, now.state, now.uid)
+        } catch (e: DeniedException) {
+            return ChangeResult.Failed("The current state can't be restored safely, so it was left alone")
+        }
+        try {
+            store.record(snapshot(id, t, now.state, want, SnapshotKind.APPLY))
+        } catch (_: Exception) {
+            return ChangeResult.Failed("Couldn't save the undo snapshot, so nothing was changed")
+        }
+
+        val failure = exec(write)
+        val back = (read(t) as? Read.Ok)?.current?.state
+        if (failure != null) {
+            if (back == now.state) store.record(snapshot(id, t, now.state, now.state, SnapshotKind.REJECTED))
+            return ChangeResult.Failed(failure)
+        }
+        if (back == want) return ChangeResult.Verified(back)
+
+        exec(undo)
+        if ((read(t) as? Read.Ok)?.current?.state != now.state) {
+            return ChangeResult.Failed("Rejected by system (read back ${back ?: "unknown"}) and the old state couldn't be put back; use Undo")
+        }
+        store.record(snapshot(id, t, back, now.state, SnapshotKind.REJECTED))
+        return ChangeResult.Rejected(back)
+    }
+
+    fun revert(s: Snapshot): ChangeResult {
+        val kind = ShellKind.fromWire(s.namespace) ?: return ChangeResult.Failed("Snapshot is not a Shizuku change")
+        val key = s.key ?: return ChangeResult.Failed("Snapshot has no target")
+        val before = s.before ?: return ChangeResult.Failed("Snapshot has no previous state")
+        val t = try {
+            ShellTarget.fromKey(kind, key)
+        } catch (e: IllegalArgumentException) {
+            return ChangeResult.Failed(e.message ?: "Bad snapshot")
+        }
+        val now = when (val r = read(t)) {
+            is Read.Ok -> r.current
+            is Read.Fail -> return ChangeResult.Failed(r.reason)
+        }
+        val cmd = try {
+            ShellCommands.writeArgv(t, before, now.uid)
+        } catch (e: DeniedException) {
+            return ChangeResult.Failed(e.message ?: "Denied")
+        }
+        if (now.state != before) exec(cmd)?.let { return ChangeResult.Failed(it) }
+        val back = (read(t) as? Read.Ok)?.current?.state
+        if (back != before) return ChangeResult.Failed("Read back ${back ?: "unknown"}, expected $before")
+        store.record(Snapshot(s.controlId, now.state, before, clock(), kind.wire, key, buildFingerprint, SnapshotKind.REVERT))
+        return ChangeResult.Verified(back)
+    }
+
+    private sealed interface Read {
+        data class Ok(val current: Current) : Read
+        data class Fail(val reason: String) : Read
+    }
+
+    private fun read(t: ShellTarget): Read {
+        if (t.kind == ShellKind.SENSOR) {
+            // Device-wide switch: no app to look up.
+            val out = run(ShellCommands.readArgv(t)) ?: return Read.Fail("Shizuku isn't available")
+            val state = ShellCommands.sensorState(out.stdout, t.pkg) ?: return Read.Fail("Couldn't read the current state")
+            return Read.Ok(Current(state, null))
+        }
+        val listed = run(ShellCommands.installed(t.pkg)) ?: return Read.Fail("Shizuku isn't available")
+        val uid = ShellCommands.uid(listed.stdout, t.pkg) ?: return Read.Fail("${t.pkg} isn't installed for this user")
+        val out = run(ShellCommands.readArgv(t)) ?: return Read.Fail("Shizuku isn't available")
+        if (out.exitCode != 0) return Read.Fail(out.stderr.ifBlank { "Couldn't read the current state" }.trim())
+        val state = ShellCommands.parseState(t, out.stdout, uid)
+            ?: return Read.Fail(if (t.kind == ShellKind.PERMISSION) "${t.pkg} doesn't use this permission" else "Couldn't read the current state")
+        return Read.Ok(Current(state, uid))
+    }
+
+    /** Null on success, else a readable reason. */
+    private fun exec(argv: List<String>): String? {
+        val out = run(argv) ?: return "Shizuku isn't available"
+        if (out.exitCode == 0 && !out.stdout.contains("Exception") && !out.stderr.contains("Exception")) return null
+        return (out.stderr.ifBlank { out.stdout }).lineSequence().firstOrNull { it.isNotBlank() }?.trim()
+            ?: "Command failed (exit ${out.exitCode})"
+    }
+
+    private fun run(argv: List<String>) = try { runner.run(argv) } catch (_: Exception) { null }
+
+    private fun snapshot(id: String, t: ShellTarget, before: String?, after: String?, kind: SnapshotKind) =
+        Snapshot(id, before, after, clock(), t.kind.wire, t.key, buildFingerprint, kind)
+}

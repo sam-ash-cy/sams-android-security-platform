@@ -8,6 +8,7 @@ import hardening.core.Mechanism
 import hardening.core.Namespace
 import hardening.core.SettingCommands
 import hardening.core.SettingsAccess
+import hardening.core.ShellKind
 import hardening.core.wire
 
 sealed interface ChangeResult {
@@ -26,10 +27,17 @@ class ChangeManager(
     private val store: SnapshotStore,
     private val access: SettingsAccess,
     private val buildFingerprint: String,
+    /** Shizuku-tier changes (M3); null when the platform has no shell executor. */
+    private val shell: ShellChangeManager? = null,
     private val clock: () -> Long,
 ) {
     fun pending(): Map<String, Snapshot> = store.pending()
     fun history(): List<Snapshot> = store.history()
+
+    /** Applies [c]; [app] picks the app for controls that apply to any app (ADR 0006, Shizuku tier). */
+    fun apply(c: Control, app: String?): ChangeResult =
+        if (c.mechanism is Mechanism.Setting) apply(c)
+        else shell?.apply(c, app) ?: ChangeResult.Failed("Needs Shizuku")
 
     fun apply(c: Control): ChangeResult {
         SettingCommands.unwritableReason(c)?.let { return ChangeResult.Failed(it) }
@@ -87,6 +95,7 @@ class ChangeManager(
 
     fun revert(controlId: String): ChangeResult {
         val s = store.pending()[controlId] ?: return ChangeResult.Failed("Nothing to undo")
+        if (ShellKind.fromWire(s.namespace) != null) return shell?.revert(s) ?: ChangeResult.Failed("Needs Shizuku")
         val ns = Namespace.entries.firstOrNull { it.wire == s.namespace }
             ?: return ChangeResult.Failed("Snapshot has no settings key")
         val key = s.key ?: return ChangeResult.Failed("Snapshot has no settings key")

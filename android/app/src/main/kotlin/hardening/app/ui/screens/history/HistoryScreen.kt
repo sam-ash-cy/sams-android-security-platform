@@ -44,7 +44,12 @@ fun HistoryScreen(nav: Navigator) {
     AppScaffold(title = "History", nav = nav) { padding ->
         HistoryContent(
             history, pending, message, padding,
-            titleOf = { id -> container.catalogue[id]?.title ?: id },
+            titleOf = { id ->
+                // Per-app Shizuku changes are stored as `controlId@package`.
+                val (base, app) = id.substringBefore('@') to id.substringAfter('@', "")
+                val title = container.catalogue[base]?.title ?: base
+                if (app.isEmpty()) title else "$title ($app)"
+            },
             onUndoAll = {
                 scope.launch {
                     val results = withContext(Dispatchers.IO) { container.changes.revertAll().values }

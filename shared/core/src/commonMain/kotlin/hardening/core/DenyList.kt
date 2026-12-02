@@ -28,6 +28,8 @@ object DenyList {
         "com.samsung.android.honeyboard",
         // Crash-loop when disabled
         "com.sec.android.diagmonagent", "com.samsung.android.scpm",
+        // Shizuku itself: disabling it would drop the app's own access mid-change.
+        "moe.shizuku.privileged.api",
     )
 
     /** Settings keys, or prefixes ending in '*', that must never be written. */

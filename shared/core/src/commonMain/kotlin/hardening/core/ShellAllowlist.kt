@@ -36,7 +36,15 @@ object ShellAllowlist {
         "location.set" to Verb(listOf("cmd", "location", "set-location-enabled"), listOf(Regex("^(true|false)$")), write = true),
         "sensor_privacy.camera" to Verb(listOf("cmd", "sensor_privacy", "enable", "0", "camera"), emptyList(), write = true),
         "sensor_privacy.microphone" to Verb(listOf("cmd", "sensor_privacy", "enable", "0", "microphone"), emptyList(), write = true),
+        // Undo for the kill switches (M3); read back with `dumpsys sensor_privacy`.
+        "sensor_privacy.camera.disable" to Verb(listOf("cmd", "sensor_privacy", "disable", "0", "camera"), emptyList(), write = true),
+        "sensor_privacy.microphone.disable" to Verb(listOf("cmd", "sensor_privacy", "disable", "0", "microphone"), emptyList(), write = true),
         "dumpsys" to Verb(listOf("dumpsys"), listOf(DUMP), write = false),
+        // Reads used to snapshot and verify Shizuku-tier changes (M3).
+        "pm.list-packages" to Verb(listOf("pm", "list", "packages", "-U", "--user", "0"), listOf(PKG), write = false),
+        "pm.list-disabled" to Verb(listOf("pm", "list", "packages", "-d", "--user", "0"), listOf(PKG), write = false),
+        "package.dump" to Verb(listOf("dumpsys", "package"), listOf(PKG), write = false),
+        "netpolicy.restrict-bg.list" to Verb(listOf("cmd", "netpolicy", "list", "restrict-background-blacklist"), emptyList(), write = false),
     )
 
     fun violation(m: Mechanism.Shell): String? {
@@ -44,7 +52,8 @@ object ShellAllowlist {
         m.readVerb?.let { if (it !in verbs || verbs.getValue(it).write) return "read verb $it is not an allowlisted read" }
         if (m.args.size != verb.args.size) return "verb ${m.verb} takes ${verb.args.size} args"
         m.args.zip(verb.args).forEach { (a, re) -> if (!re.matches(a)) return "argument '$a' rejected for ${m.verb}" }
-        if (m.verb.startsWith("pm.") && DenyList.isPackageDenied(m.args.first())) return "package ${m.args.first()} is denied"
+        // Any write whose first argument is a package (pm, appops) is refused for denied packages.
+        if (verb.write && verb.args.firstOrNull() === PKG && DenyList.isPackageDenied(m.args.first())) return "package ${m.args.first()} is denied"
         if (m.verb == "pm.grant" && m.args.getOrNull(1) in DenyList.forbiddenGrants) return "grant is denied"
         if (m.verb.startsWith("settings.") && m.verb != "settings.get" && DenyList.isKeyDenied(m.args[1])) return "setting key ${m.args[1]} is denied"
         return null
@@ -55,4 +64,19 @@ object ShellAllowlist {
         violation(m)?.let { throw DeniedException(it) }
         return verbs.getValue(m.verb).template + m.args
     }
+
+    /**
+     * Maps an argv back to the allowlisted invocation it came from, re-running every check.
+     * Executors call this before running anything, so a hand-built argv can't bypass the allowlist.
+     */
+    fun parse(argv: List<String>): Mechanism.Shell {
+        val match = verbs.entries
+            .filter { (_, v) -> argv.size == v.template.size + v.args.size && argv.take(v.template.size) == v.template }
+            .map { (name, v) -> Mechanism.Shell(name, argv.drop(v.template.size)) }
+            .firstOrNull { violation(it) == null }
+            ?: throw DeniedException("command is not an allowlisted invocation")
+        return match
+    }
+
+    fun isWrite(m: Mechanism.Shell): Boolean = verbs[m.verb]?.write ?: true
 }
