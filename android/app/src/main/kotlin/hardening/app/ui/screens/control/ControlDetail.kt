@@ -143,7 +143,7 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val container = appContainer()
-    val control = remember(controlId) { container.catalogue[controlId] }
+    val control = remember(controlId) { container.visibleControls.firstOrNull { it.id == controlId } } // brand-hidden controls never open
     var version by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()

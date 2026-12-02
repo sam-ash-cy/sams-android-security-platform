@@ -34,3 +34,6 @@ A brand is configuration only: `catalogue/brands/<brand>.json` plus an asset fol
 - Adding a brand takes a JSON file and an icon, with no code changes.
 - CI builds every brand in `catalogue/brands/` to catch broken configs.
 - Each brand must be signed with its own key (ADR 0013).
+
+## Update (M6, 2026-12-02)
+As built, the brand file is smaller than the sketch above: `id`, `appName`, `applicationIdSuffix` (appended to `org.hardening.app`), `hiddenCategories`, `hiddenControls`, `defaultBundle` and an optional `accent` with a light and a dark `#RRGGBB` value. The accent replaces only the Material `primary` colour. Launcher icons, `extraControls`, `supportUrl` and `about` are deferred until a brand needs them. Bundles are narrowed to the controls a brand shows, and a bundle left empty is hidden. The flavor name is the brand id, so `assembleSampleRelease` builds the `sample` brand.

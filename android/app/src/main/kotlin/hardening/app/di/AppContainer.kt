@@ -2,6 +2,9 @@ package hardening.app.di
 
 import android.content.Context
 import android.os.Build
+import hardening.app.BuildConfig
+import hardening.core.Brand
+import hardening.core.Bundle
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import hardening.app.HardeningApplication
@@ -50,9 +53,24 @@ class AppContainer(context: Context) {
         Catalogue.parse(read("controls"), read("bundles"), read("lists"))
     }
 
-    /** Controls that apply to this device's OS version and maker. */
+    /** The brand this flavor was built for (ADR 0008); its file ships in the APK's assets like the catalogue. */
+    val brand: Brand by lazy {
+        val text = appContext.assets.open("brands/${BuildConfig.BRAND_ID}.json").bufferedReader().use { it.readText() }
+        Catalogue.json.decodeFromString(Brand.serializer(), text)
+    }
+
+    /** Bundles narrowed to the controls this brand shows; a bundle left empty is dropped (ADR 0008). */
+    val brandBundles: List<Bundle> by lazy {
+        catalogue.bundles.map { b ->
+            b.copy(controls = b.controls.filter { id ->
+                id !in brand.hiddenControls && catalogue[id]?.category !in brand.hiddenCategories
+            })
+        }.filter { it.controls.isNotEmpty() }
+    }
+
+    /** Controls that apply to this device's OS version and maker, minus any the brand hides. */
     val visibleControls: List<Control> by lazy {
-        catalogue.visible("android", Build.VERSION.SDK_INT, Build.MANUFACTURER)
+        catalogue.visible("android", Build.VERSION.SDK_INT, Build.MANUFACTURER, brand = brand)
     }
 
     val audit = AuditRepository(

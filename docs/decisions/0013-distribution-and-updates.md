@@ -21,3 +21,9 @@ The target is "a simple app downloaded from GitHub". Play Store policy restricts
 ## Consequences
 - No store review delays and no Google Play dependency.
 - Users must allow installs from their browser or Obtainium. Under Auto Blocker this needs a temporary allowance, and the README documents it.
+
+## Update (M6, 2026-12-02)
+- The release workflow creates a **draft** release; the owner reviews the assets and publishes it by hand.
+- Assets are named `app-<brand>-release-<tag>.apk`, each with a `.sha256` and a `.cert.txt` (apksigner output), plus one `SHA256SUMS.txt`.
+- `versionName` comes from the tag (local builds are `0.0.0-dev`). `versionCode` is `major*10^7 + minor*10^5 + patch*100 + stage`, where stage is a pre-release's trailing number (1-98) or 99 for the final release, so `v1.0.0` updates over `v1.0.0-rc2`.
+- Release builds disable the Gradle cache so a cached artefact can't reach a signed APK.

@@ -1,0 +1,123 @@
+name: release
+
+# Builds a signed APK per brand on a SemVer tag and attaches it, with SHA-256 checksums,
+# to a draft GitHub Release (ADR 0013, 0014). The owner reviews and publishes the draft.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  brands:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - id: list
+        # Brand ids are validated by Gradle (lowercase letters and digits); the secret prefix is the id upper-cased.
+        run: |
+          matrix=$(jq -c -s '[.[] | {id: .id, prefix: (.id | ascii_upcase)}]' catalogue/brands/*.json)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: brands
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: true
+      matrix:
+        brand: ${{ fromJSON(needs.brands.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@42ebad84b0585498c0413b0967cf4e80ec0e1d19 # v4.4.1
+        with:
+          cache-disabled: true # release builds start clean, so a poisoned cache can't reach a signed APK
+      - name: Verify no INTERNET permission
+        run: "! grep -rq 'android.permission.INTERNET' android/*/src/main/AndroidManifest.xml"
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets[format('{0}_KEYSTORE_BASE64', matrix.brand.prefix)] }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::missing secret ${{ matrix.brand.prefix }}_KEYSTORE_BASE64"; exit 1; fi
+          umask 077
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+      - name: Test and build signed release
+        env:
+          BRAND: ${{ matrix.brand.id }}
+          TAG: ${{ github.ref_name }}
+          SIGNING_STORE_FILE: ${{ runner.temp }}/release.jks
+          SIGNING_STORE_PASSWORD: ${{ secrets[format('{0}_KEYSTORE_PASSWORD', matrix.brand.prefix)] }}
+          SIGNING_KEY_ALIAS: ${{ secrets[format('{0}_KEY_ALIAS', matrix.brand.prefix)] }}
+          SIGNING_KEY_PASSWORD: ${{ secrets[format('{0}_KEY_PASSWORD', matrix.brand.prefix)] }}
+        run: |
+          cap="$(printf '%s' "${BRAND:0:1}" | tr '[:lower:]' '[:upper:]')${BRAND:1}"
+          ./gradlew --console=plain --no-configuration-cache -PappVersion="${TAG#v}" check ":android:app:assemble${cap}Release"
+      - name: Verify signature and write checksums
+        env:
+          BRAND: ${{ matrix.brand.id }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          mkdir -p out
+          src="android/app/build/outputs/apk/$BRAND/release/app-$BRAND-release.apk"
+          dst="out/app-$BRAND-release-$TAG.apk"
+          cp "$src" "$dst"
+          # Write to a file first: piping into grep -q can SIGPIPE apksigner and fail under pipefail.
+          cert="out/app-$BRAND-release-$TAG.cert.txt"
+          "$apksigner" verify --verbose --print-certs "$dst" > "$cert"
+          cat "$cert"
+          grep -q 'Verified using v2 scheme (APK Signature Scheme v2): true' "$cert"
+          grep -q 'Verified using v3 scheme (APK Signature Scheme v3): true' "$cert"
+          (cd out && sha256sum "app-$BRAND-release-$TAG.apk" > "app-$BRAND-release-$TAG.apk.sha256")
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: apk-${{ matrix.brand.id }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+
+  draft-release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # only this job can create the release; it runs no build tools
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: out
+          pattern: apk-*
+          merge-multiple: true
+      - name: Create draft release with checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd out
+          sha256sum *.apk > SHA256SUMS.txt
+          prerelease=""
+          case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+          gh release create "$TAG" --draft --verify-tag $prerelease --title "$TAG" \
+            --notes "Signed APKs per brand. Verify with \`sha256sum -c SHA256SUMS.txt\` and compare the signing certificate SHA-256 with the README." \
+            ./*.apk ./*.sha256 ./*.cert.txt SHA256SUMS.txt

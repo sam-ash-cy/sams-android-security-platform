@@ -22,18 +22,21 @@ import hardening.app.ui.navigation.AppScaffold
 import hardening.app.ui.navigation.Navigator
 import hardening.app.ui.navigation.Route
 import hardening.app.ui.theme.AppTheme
+import hardening.app.R
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun OverviewRoute(nav: Navigator) {
     val container = appContainer()
     val audit = container.audit
     val vm = viewModel {
-        // Recommended first, then from the smallest preset to the largest (Maximum last).
-        val ordered = container.catalogue.bundles.sortedWith(compareBy({ it.id != "recommended" }, { it.controls.size }))
+        // The brand's default bundle first, then from the smallest preset to the largest (Maximum last).
+        val first = container.brand.defaultBundle
+        val ordered = container.brandBundles.sortedWith(compareBy({ it.id != first }, { it.controls.size }))
         OverviewViewModel(audit, ordered.map { BundleSummary(it.id, it.title, it.summary, it.controls.size) })
     }
     val state by vm.uiState.collectAsStateWithLifecycle()
-    AppScaffold(title = "Hardening", nav = nav) { padding ->
+    AppScaffold(title = stringResource(R.string.app_name), nav = nav) { padding ->
         OverviewScreen(
             state = state,
             contentPadding = padding,

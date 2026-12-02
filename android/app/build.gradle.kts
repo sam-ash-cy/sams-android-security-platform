@@ -1,3 +1,5 @@
+import groovy.json.JsonSlurper
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -12,11 +14,39 @@ android {
         applicationId = "org.hardening.app"
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.0.1"
+        // Release CI passes -PappVersion=<tag without v>; versionCode is derived so it always rises with SemVer.
+        versionName = appVersion
+        versionCode = appVersionCode
+    }
+
+    // One product flavor per catalogue/brands/<id>.json (ADR 0008). Adding a brand needs no code change.
+    flavorDimensions += "brand"
+    productFlavors {
+        brands.forEach { b ->
+            create(b.id) {
+                dimension = "brand"
+                if (b.suffix.isNotEmpty()) applicationIdSuffix = b.suffix
+                resValue("string", "app_name", b.appName)
+                buildConfigField("String", "BRAND_ID", "\"${b.id}\"")
+            }
+        }
+    }
+
+    // Release signing comes only from the environment (CI secrets, ADR 0013); nothing is committed.
+    // Without it, release builds are unsigned, so `./gradlew build` still works locally.
+    val signing = System.getenv("SIGNING_STORE_FILE")?.takeIf { it.isNotBlank() }?.let { store ->
+        signingConfigs.create("release") {
+            storeFile = file(store)
+            storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+            keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+            keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            enableV2Signing = true
+            enableV3Signing = true
+        }
     }
     buildTypes {
         release {
+            signingConfig = signing
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
@@ -35,6 +65,39 @@ android {
 }
 
 kotlin { jvmToolchain(17) }
+
+/** Brand files parsed at configuration time; ids become flavor names, so they are checked strictly. */
+data class BrandFlavor(val id: String, val appName: String, val suffix: String)
+
+val brands: List<BrandFlavor>
+    get() = rootProject.file("catalogue/brands").listFiles { f -> f.extension == "json" }.orEmpty().sortedBy { it.name }.map { f ->
+        @Suppress("UNCHECKED_CAST")
+        val json = JsonSlurper().parse(f) as Map<String, Any?>
+        val id = requireNotNull(json["id"] as? String) { "${f.name}: missing string \"id\"" }
+        val name = requireNotNull(json["appName"] as? String) { "${f.name}: missing string \"appName\"" }
+        val suffix = (json["applicationIdSuffix"] as? String).orEmpty()
+        require(id == f.nameWithoutExtension) { "${f.name}: id must match the file name" }
+        require(Regex("^[a-z][a-z0-9]{1,30}$").matches(id)) { "${f.name}: id must be lowercase letters and digits" }
+        require(suffix.isEmpty() || Regex("""^(\.[a-z][a-z0-9_]*)+$""").matches(suffix)) { "${f.name}: bad applicationIdSuffix" }
+        require(name.isNotBlank() && name.length <= 30 && name.none { it in """<>&'"\@?""" }) { "${f.name}: bad appName" }
+        BrandFlavor(id, name, suffix)
+    }.also { list -> require(list.map { it.suffix }.toSet().size == list.size) { "two brands share an applicationIdSuffix" } }
+
+val appVersion: String
+    get() = (findProperty("appVersion") as String?) ?: "0.0.0-dev" // only release CI sets a real version
+
+/**
+ * major*10^7 + minor*10^5 + patch*100 + stage. A pre-release takes the trailing number of its suffix
+ * (rc1 -> 1, none -> 1, capped at 98) and the final release 99, so v1.0.0 always updates over v1.0.0-rc2.
+ */
+val appVersionCode: Int
+    get() {
+        val m = Regex("""^(\d{1,2})\.(\d{1,2})\.(\d{1,3})(?:-([0-9A-Za-z.]+))?$""").matchEntire(appVersion)
+            ?: error("appVersion must be SemVer (major and minor up to 99, patch up to 999), got $appVersion")
+        val (major, minor, patch, pre) = m.destructured
+        val stage = if (pre.isEmpty()) 99 else (Regex("""(\d+)$""").find(pre)?.value?.toInt() ?: 1).coerceIn(1, 98) // never 0: Android rejects versionCode 0 (0.0.0-dev)
+        return major.toInt() * 10_000_000 + minor.toInt() * 100_000 + patch.toInt() * 100 + stage
+    }
 
 dependencies {
     implementation(project(":shared:catalogue"))

@@ -1,0 +1,9 @@
+{
+  "id": "sample",
+  "appName": "Device Guard",
+  "applicationIdSuffix": ".sample",
+  "hiddenCategories": ["debloat", "samsung-protections"],
+  "hiddenControls": [],
+  "defaultBundle": "privacy",
+  "accent": { "light": "#0B5CAD", "dark": "#8EC1F5" }
+}
