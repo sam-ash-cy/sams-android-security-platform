@@ -37,8 +37,19 @@ class ChangeManager(
         val m = c.mechanism as Mechanism.Setting
         val want = SettingCommands.hardenedValue(c)!!
         val hardened = c.hardened!!
-        val before = read(m.namespace, m.key)
-        if (before != null && Evaluator.matches(hardened, before)) return ChangeResult.Verified(before)
+        // A key this app may not read can't be verified or restored, so it is never written.
+        val current = try {
+            access.read(m.namespace, m.key)
+        } catch (_: SecurityException) {
+            return ChangeResult.Failed("Android doesn't let this app read this key, so it can't verify or undo a change")
+        }
+        if (current != null && Evaluator.matches(hardened, current)) return ChangeResult.Verified(current)
+        // Android won't delete System keys, so an unset System key is restored to the platform default.
+        val before = if (current == null && m.namespace == Namespace.SYSTEM) {
+            c.default ?: return ChangeResult.Failed("This key is unset and has no known default, so it couldn't be undone")
+        } else {
+            current
+        }
 
         val write = SettingCommands.put(m.namespace, m.key, want)
         // Refuse a change we could not undo, e.g. a current value the allowlist regex won't accept.

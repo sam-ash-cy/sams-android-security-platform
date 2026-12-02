@@ -95,6 +95,29 @@ class ChangeManagerTest {
         assertEquals("1", m.pending().getValue("t.k").before)
     }
 
+    @Test fun unsetSystemKeyRestoresDefault() {
+        val dev = FakeDevice()
+        val c = Control(
+            id = "t.sys", title = "T", summary = "S", category = "x", mechanism = Mechanism.Setting(Namespace.SYSTEM, "show_password"),
+            hardened = "0", default = "1", tier = Tier.WRITE_SECURE_SETTINGS, risk = Risk.LOW, confidence = Confidence.VERIFIED,
+        )
+        val m = manager(dev)
+        assertIs<ChangeResult.Verified>(m.apply(c))
+        assertIs<ChangeResult.Verified>(m.revert("t.sys"))
+        assertEquals("1", dev.values["system:show_password"])
+        assertIs<ChangeResult.Failed>(manager(FakeDevice()).apply(c.copy(default = null)))
+    }
+
+    @Test fun unreadableKeyIsNeverWritten() {
+        var runs = 0
+        val dev = object : SettingsAccess {
+            override fun read(namespace: Namespace, key: String): String? = throw SecurityException("not readable")
+            override fun run(argv: List<String>) { runs++ }
+        }
+        assertIs<ChangeResult.Failed>(ChangeManager(InMemorySnapshotStore(), dev, "fp") { 1L }.apply(control("data_roaming")))
+        assertEquals(0, runs)
+    }
+
     @Test fun alreadyHardenedWritesNothing() {
         val dev = FakeDevice(mutableMapOf("global:k" to "0"))
         val m = manager(dev)
