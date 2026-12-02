@@ -52,7 +52,7 @@ class ShellChangeManager(
         val failure = exec(write)
         val back = (read(t) as? Read.Ok)?.current?.state
         if (failure != null) {
-            if (back == now.state) store.record(snapshot(id, t, now.state, now.state, SnapshotKind.REJECTED))
+            if (back == now.state) runCatching { store.record(snapshot(id, t, now.state, now.state, SnapshotKind.REJECTED)) }
             return ChangeResult.Failed(failure)
         }
         if (back == want) return ChangeResult.Verified(back)
@@ -61,7 +61,9 @@ class ShellChangeManager(
         if ((read(t) as? Read.Ok)?.current?.state != now.state) {
             return ChangeResult.Failed("Rejected by system (read back ${back ?: "unknown"}) and the old state couldn't be put back. Use Undo")
         }
-        store.record(snapshot(id, t, back, now.state, SnapshotKind.REJECTED))
+        if (runCatching { store.record(snapshot(id, t, back, now.state, SnapshotKind.REJECTED)) }.isFailure) {
+            return ChangeResult.Failed(ChangeManager.NOT_RECORDED)
+        }
         return ChangeResult.Rejected(back)
     }
 
@@ -86,7 +88,9 @@ class ShellChangeManager(
         if (now.state != before) exec(cmd)?.let { return ChangeResult.Failed(it) }
         val back = (read(t) as? Read.Ok)?.current?.state
         if (back != before) return ChangeResult.Failed("Read back ${back ?: "unknown"}, expected $before")
-        store.record(Snapshot(s.controlId, now.state, before, clock(), kind.wire, key, buildFingerprint, SnapshotKind.REVERT))
+        if (runCatching { store.record(Snapshot(s.controlId, now.state, before, clock(), kind.wire, key, buildFingerprint, SnapshotKind.REVERT)) }.isFailure) {
+            return ChangeResult.Failed(ChangeManager.NOT_RECORDED)
+        }
         return ChangeResult.Verified(back)
     }
 

@@ -58,6 +58,7 @@ object Evaluator {
         is Mechanism.Intent -> Finding(c, Status.MANUAL, null, "Check and change this in Settings")
         is Mechanism.Package -> Finding(c, Status.MANUAL, null, "Check whether this app is installed, then disable it with Shizuku")
         is Mechanism.Shell -> Finding(c, Status.MANUAL, null, "Turn this on with Shizuku when you need it")
+        is Mechanism.DomainList -> Finding(c, Status.MANUAL, null, "Open the list and add it to your DNS or firewall app")
         else -> Finding(c, Status.MANUAL, null, "Set per app: enter an app's package name to change it")
     }
 

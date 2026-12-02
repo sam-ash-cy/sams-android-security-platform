@@ -23,7 +23,9 @@ import hardening.privilege.ShizukuState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.text.input.KeyboardType
+import hardening.store.BundlePlanner
 import hardening.store.ChangeResult
+import hardening.store.LogLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -177,11 +179,13 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
     val undoId = control?.let { if (ShellCommands.needsApp(it)) "${it.id}@${app.trim()}" else it.id } ?: controlId
     // Collected, not queried: asking Shizuku here would be binder IPC on the main thread per keystroke.
     val shizukuReady = container.shizuku.state.collectAsStateWithLifecycle().value == ShizukuState.READY
-    val write = remember(control, version, undoId, shizukuReady) {
+    // An unset key the audit could read: a System one with no default can't be undone, so the switch is off.
+    val unset = (state as? ControlDetailUiState.Content)?.control?.let { it.currentRaw == null && it.status != Status.UNKNOWN } ?: false
+    val write = remember(control, version, undoId, shizukuReady, unset) {
         control?.let {
             when {
                 it.mechanism is Mechanism.Setting -> ControlWriteUi(
-                    unwritable = SettingCommands.unwritableReason(it),
+                    unwritable = SettingCommands.unwritableReason(it) ?: BundlePlanner.noUndo(it, unset),
                     granted = container.canWriteSettings(),
                     undoable = it.id in container.changes.pending(),
                     grantHint = "Grant secure settings access in Setup first.",
@@ -206,7 +210,9 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
     }
     AppScaffold(title = (state as? ControlDetailUiState.Content)?.control?.title ?: "Setting", nav = nav) { padding ->
         ControlDetailScreen(
-            state, padding, onOpenSettings = { openSystemSettings(context, it) }, onRetry = vm::retry,
+            state, padding,
+            onOpenSettings = { if (!openSystemSettings(context, it)) container.report(LogLevel.WARNING, "Couldn't open Settings", it, controlId) },
+            onRetry = vm::retry,
             write = write?.copy(message = message),
             onApply = { control?.let { c -> change { container.changes.apply(c, app, choice) } } },
             onUndo = { change { container.changes.revert(undoId) } },
@@ -276,13 +282,23 @@ fun ControlDetailScreen(
                     if (c.reportOnly) {
                         Text(SettingCommands.REPORT_ONLY, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = spacing.m))
                     }
+                    // A per-app control the app can write: the package field below is the main action, Settings the other way.
+                    val perApp = write != null && write.needsApp && write.unwritable == null
                     if (inSettings) {
                         Text(
-                            "This app can't change this one. Tap below to open the right page in your phone's Settings.",
+                            if (perApp) {
+                                "Enter an app's package name below to change it for that app, or change it in your phone's Settings."
+                            } else {
+                                "This app can't change this one. Tap below to open the right page in your phone's Settings."
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             modifier = Modifier.padding(top = spacing.m),
                         )
-                        PrimaryButton("Change in Settings", { onOpenSettings(c.settingsAction) }, Modifier.padding(top = spacing.s))
+                        if (perApp) {
+                            SecondaryButton("Change in Settings", { onOpenSettings(c.settingsAction) }, Modifier.padding(top = spacing.s))
+                        } else {
+                            PrimaryButton("Change in Settings", { onOpenSettings(c.settingsAction) }, Modifier.padding(top = spacing.s))
+                        }
                     }
                     if (c.listId != null) {
                         PrimaryButton("Open the list", { onOpenList(c.listId) }, Modifier.padding(top = spacing.m))
@@ -359,15 +375,21 @@ fun ControlDetailScreen(
     }
 }
 
-/** Opens only system Settings actions; anything else falls back to the main Settings screen. */
-private fun openSystemSettings(context: Context, action: String) {
+/**
+ * Opens only system Settings actions; anything else, or a screen this phone lacks, falls back to the main
+ * Settings screen. Returns false when neither could be opened.
+ */
+private fun openSystemSettings(context: Context, action: String): Boolean {
     val safe = action.takeIf { it.startsWith("android.settings.") || it.startsWith("android.app.action.") } ?: Settings.ACTION_SETTINGS
-    try {
-        context.startActivity(Intent(safe))
-    } catch (_: ActivityNotFoundException) {
-        context.startActivity(Intent(Settings.ACTION_SETTINGS))
-    } catch (_: SecurityException) {
-        context.startActivity(Intent(Settings.ACTION_SETTINGS))
+    return listOf(safe, Settings.ACTION_SETTINGS).any { a ->
+        try {
+            context.startActivity(Intent(a))
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
     }
 }
 

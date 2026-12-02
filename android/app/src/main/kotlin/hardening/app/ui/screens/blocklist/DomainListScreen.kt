@@ -38,6 +38,7 @@ import hardening.core.DomainListFile
 import hardening.core.DomainRules
 import hardening.core.PrivateDnsProvider
 import hardening.core.Status
+import hardening.store.LogLevel
 
 /** The Private DNS lint (ADR 0015 §9): a hostname set in Private DNS bypasses a DNS-filtering VPN. */
 private const val PRIVATE_DNS_CONTROL = "dns.private-dns-mode"
@@ -77,8 +78,8 @@ fun DomainListRoute(listId: String, nav: Navigator) {
         DomainListScreen(
             list = list?.toUi(status),
             contentPadding = padding,
-            onShare = { share(context, it) },
-            onOpenDnsSettings = { openNetworkSettings(context) },
+            onShare = { if (!share(context, it)) container.report(LogLevel.WARNING, "Couldn't share the list", "No app on this phone accepts shared text") },
+            onOpenDnsSettings = { if (!openNetworkSettings(context)) container.report(LogLevel.WARNING, "Couldn't open network settings") },
         )
     }
 }
@@ -152,21 +153,24 @@ fun DomainListScreen(
     }
 }
 
-/** Plain-text share sheet; the user picks where it goes. No permission and no network needed. */
-private fun share(context: Context, text: String) {
+/** Plain-text share sheet; the user picks where it goes. No permission and no network needed. False if nothing opened. */
+private fun share(context: Context, text: String): Boolean {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    try {
-        context.startActivity(Intent.createChooser(send, "Share blocklist"))
-    } catch (_: ActivityNotFoundException) {
-        // Nothing can receive text; the Copy button still works.
-    }
+    return startFirst(context, Intent.createChooser(send, "Share blocklist"))
 }
 
-private fun openNetworkSettings(context: Context) {
+private fun openNetworkSettings(context: Context): Boolean =
+    startFirst(context, Intent(Settings.ACTION_WIRELESS_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+
+/** Starts the first intent something can handle; false when none could be opened. */
+private fun startFirst(context: Context, vararg intents: Intent): Boolean = intents.any { intent ->
     try {
-        context.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+        context.startActivity(intent)
+        true
     } catch (_: ActivityNotFoundException) {
-        context.startActivity(Intent(Settings.ACTION_SETTINGS))
+        false
+    } catch (_: SecurityException) {
+        false
     }
 }
 

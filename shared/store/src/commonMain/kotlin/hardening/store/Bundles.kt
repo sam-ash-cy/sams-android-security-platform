@@ -2,6 +2,7 @@ package hardening.store
 
 import hardening.core.Control
 import hardening.core.Mechanism
+import hardening.core.Namespace
 import hardening.core.DenyList
 import hardening.core.SettingCommands
 import hardening.core.ShellCommands
@@ -27,10 +28,12 @@ object BundlePlanner {
     const val AUDIT_ONLY = "Report only"
     const val EXPORT = "Export the list from its page"
     const val PICK_APP = "Applies per app. Choose the app on its page"
+    const val NO_UNDO = "Not set on this phone and has no known default, so it couldn't be undone"
 
     /**
      * [controls] in bundle order. [available] holds the ids shown on this device, [passing] those
-     * already hardened, and [tier] the access the app has now. Nothing here touches the device.
+     * already hardened, [unset] those whose key has no value now, and [tier] the access the app has now.
+     * Nothing here touches the device.
      */
     fun plan(
         controls: List<Control>,
@@ -39,12 +42,27 @@ object BundlePlanner {
         passing: Set<String>,
         // Settings writes need the app's own grant even at tier `shizuku` (ADR 0006).
         canWriteSettings: Boolean = tier == Tier.WRITE_SECURE_SETTINGS,
+        unset: Set<String> = emptySet(),
     ): List<BundleStep> = controls.map { c ->
-        skipReason(c, tier, canWriteSettings, available, passing)?.let { BundleStep.Skip(c, it) }
+        skipReason(c, tier, canWriteSettings, available, passing, unset)?.let { BundleStep.Skip(c, it) }
             ?: if (c.id in passing) BundleStep.Done(c) else BundleStep.Apply(c)
     }
 
-    private fun skipReason(c: Control, tier: Tier, canWriteSettings: Boolean, available: Set<String>, passing: Set<String>): String? = when {
+    /**
+     * [NO_UNDO] when [ChangeManager] would refuse the write: Android won't delete a System key, so an unset one
+     * with no known default couldn't be put back. [unset] is whether the key has no value now.
+     */
+    fun noUndo(c: Control, unset: Boolean): String? =
+        NO_UNDO.takeIf { unset && c.default == null && (c.mechanism as? Mechanism.Setting)?.namespace == Namespace.SYSTEM }
+
+    private fun skipReason(
+        c: Control,
+        tier: Tier,
+        canWriteSettings: Boolean,
+        available: Set<String>,
+        passing: Set<String>,
+        unset: Set<String>,
+    ): String? = when {
         c.id !in available -> NOT_HERE
         c.id in passing -> null
         c.mechanism is Mechanism.DomainList -> EXPORT
@@ -54,6 +72,7 @@ object BundlePlanner {
             c.tier == Tier.NONE -> AUDIT_ONLY
             c.tier == Tier.SHIZUKU -> NEEDS_SHIZUKU // a Shizuku-only settings key has no executor yet
             else -> SettingCommands.unwritableReason(c) ?: NEEDS_ACCESS.takeIf { !canWriteSettings }
+                ?: noUndo(c, unset = c.id in unset)
         }
         // M3 executors: packages, app-ops, permissions, sensors, network policy.
         !ShellCommands.handles(c) -> NEEDS_SHIZUKU

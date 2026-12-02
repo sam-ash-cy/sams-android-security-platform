@@ -1,4 +1,4 @@
-﻿package hardening.core
+package hardening.core
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

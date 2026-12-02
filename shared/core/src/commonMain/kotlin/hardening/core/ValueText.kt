@@ -4,12 +4,22 @@ package hardening.core
 object ValueText {
     private val BOOL = setOf("0", "1")
 
+    /** `appops` modes in words; "ignore" and "deny" both stop the app using it. */
+    private val APP_OP_MODES = mapOf(
+        "allow" to "Allowed",
+        "ignore" to "Denied",
+        "deny" to "Denied",
+        "default" to "System default",
+        "foreground" to "Only while in use",
+    )
+
     fun isBoolean(c: Control): Boolean = c.hardened in BOOL && c.labels.isEmpty()
 
     fun label(c: Control, value: String): String {
         c.labels[value.trim()]?.let { return it }
         if (isBoolean(c) && value.trim() in BOOL) return if (value.trim() == "1") "On" else "Off"
         if (c.unit == "ms") value.trim().toLongOrNull()?.let { return duration(it) }
+        if (c.mechanism is Mechanism.AppOp) APP_OP_MODES[value.trim()]?.let { return it }
         return value.ifEmpty { "(empty)" }
     }
 

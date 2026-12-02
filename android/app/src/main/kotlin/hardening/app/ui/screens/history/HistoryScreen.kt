@@ -66,8 +66,8 @@ fun HistoryScreen(nav: Navigator) {
                         finish(
                             when {
                                 results.isEmpty() -> "Nothing changed since that restore point"
-                                failed == 0 -> "Restored ${results.size} setting(s)"
-                                else -> "Restored ${results.size - failed} of ${results.size}. See the app log for the rest"
+                                failed == 0 -> if (results.size == 1) "Restored 1 setting" else "Restored ${results.size} settings"
+                                else -> "Restored ${results.size - failed} of ${results.size}. See the App log for the rest"
                             },
                         )
                     }
@@ -81,8 +81,8 @@ fun HistoryScreen(nav: Navigator) {
             history, pending.size, message, padding,
             onCreatePoint = {
                 scope.launch {
-                    withContext(Dispatchers.IO) { container.changes.createRestorePoint("Saved by you") }
-                    finish("Restore point saved")
+                    val saved = withContext(Dispatchers.IO) { container.changes.createRestorePoint("Saved by you") }
+                    finish(if (saved != null) "Restore point saved" else "Couldn't save the restore point. See the App log")
                 }
             },
             onRestore = { confirm = it },
@@ -164,7 +164,7 @@ fun HistoryContent(
         } else {
             item(key = "undo-all") {
                 Column(Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s)) {
-                    Text("$pendingCount change(s) can be undone", style = MaterialTheme.typography.bodyLarge)
+                    Text(if (pendingCount == 1) "1 change can be undone" else "$pendingCount changes can be undone", style = MaterialTheme.typography.bodyLarge)
                     SecondaryButton("Undo all", onUndoAll, Modifier.padding(top = spacing.s), enabled = pendingCount > 0)
                 }
                 HorizontalDivider()

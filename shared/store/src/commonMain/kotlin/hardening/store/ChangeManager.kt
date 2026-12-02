@@ -62,7 +62,7 @@ class ChangeManager(
     /** [choice], when given, must be one of the control's catalogue `options` (a value the user picked). */
     fun applyValue(c: Control, choice: String?): ChangeResult {
         SettingCommands.unwritableReason(c)?.let { return ChangeResult.Failed(it) }
-        DenyList.check(c)
+        DenyList.violation(c)?.let { return ChangeResult.Failed(it) }
         val m = c.mechanism as Mechanism.Setting
         if (choice != null && choice !in c.options) return ChangeResult.Failed("That value isn't one of the allowed choices")
         val want = choice ?: SettingCommands.hardenedValue(c)!!
@@ -81,7 +81,11 @@ class ChangeManager(
             current
         }
 
-        val write = SettingCommands.put(m.namespace, m.key, want)
+        val write = try {
+            SettingCommands.put(m.namespace, m.key, want)
+        } catch (e: DeniedException) {
+            return ChangeResult.Failed(e.message ?: "Denied")
+        }
         // Refuse a change we could not undo, e.g. a current value the allowlist regex won't accept.
         val undo = try {
             SettingCommands.restore(m.namespace, m.key, before)
@@ -98,7 +102,7 @@ class ChangeManager(
             access.run(write)
         } catch (e: Exception) {
             if (read(m.namespace, m.key) == before) {
-                store.record(snapshot(c.id, m, before, before, SnapshotKind.REJECTED))
+                runCatching { store.record(snapshot(c.id, m, before, before, SnapshotKind.REJECTED)) }
             }
             return ChangeResult.Failed(e.message ?: e::class.simpleName ?: "Write failed")
         }
@@ -111,7 +115,7 @@ class ChangeManager(
             // Keep the APPLY pending so Undo can still restore the original.
             return ChangeResult.Failed("Rejected by system (read back ${back ?: "unset"}) and the old value couldn't be put back. Use Undo")
         }
-        store.record(snapshot(c.id, m, back, before, SnapshotKind.REJECTED))
+        if (!recorded { store.record(snapshot(c.id, m, back, before, SnapshotKind.REJECTED)) }) return ChangeResult.Failed(NOT_RECORDED)
         return ChangeResult.Rejected(back)
     }
 
@@ -142,7 +146,9 @@ class ChangeManager(
         }
         val back = read(ns, key)
         if (back != s.before) return ChangeResult.Failed("Read back ${back ?: "unset"}, expected ${s.before ?: "unset"}")
-        store.record(Snapshot(controlId, current, s.before, clock(), s.namespace, key, buildFingerprint, SnapshotKind.REVERT))
+        if (!recorded { store.record(Snapshot(controlId, current, s.before, clock(), s.namespace, key, buildFingerprint, SnapshotKind.REVERT)) }) {
+            return ChangeResult.Failed(NOT_RECORDED)
+        }
         return ChangeResult.Verified(back)
     }
 
@@ -150,12 +156,21 @@ class ChangeManager(
     fun revertAll(): Map<String, ChangeResult> =
         store.pending().values.sortedByDescending { it.atEpochMs }.associate { it.controlId to revert(it.controlId) }
 
-    /** Marks how things are now so they can be put back later. Nothing on the phone changes. */
-    fun createRestorePoint(label: String): Snapshot {
+    /**
+     * Marks how things are now so they can be put back later. Nothing on the phone changes.
+     * Returns null, and writes the reason to the app log, when the point couldn't be saved.
+     */
+    fun createRestorePoint(label: String): Snapshot? {
         val p = Snapshot(RESTORE_POINT_ID, null, null, clock(), buildFingerprint = buildFingerprint, kind = SnapshotKind.CHECKPOINT, label = label.take(80))
-        store.record(p)
+        if (!recorded { store.record(p) }) {
+            note(LogLevel.ERROR, "Couldn't save the restore point", p.label.orEmpty())
+            return null
+        }
         return p
     }
+
+    /** Runs a store write; false when it failed, so the caller can report it instead of crashing. */
+    private inline fun recorded(write: () -> Unit): Boolean = runCatching { write() }.isSuccess
 
     fun restorePoints(): List<Snapshot> = store.history().filter { it.kind == SnapshotKind.CHECKPOINT }
 
@@ -235,6 +250,8 @@ class ChangeManager(
         /** Restore points share one id in the history; they are told apart by time and label. */
         const val RESTORE_POINT_ID = "restore-point"
         const val DRIFT_TITLE = "Changed back outside this app"
+        /** The setting changed, but the audit log couldn't be written, so the change isn't listed there. */
+        const val NOT_RECORDED = "The setting changed, but it couldn't be saved to the audit log"
     }
 
     private fun snapshot(id: String, m: Mechanism.Setting, before: String?, after: String?, kind: SnapshotKind) =

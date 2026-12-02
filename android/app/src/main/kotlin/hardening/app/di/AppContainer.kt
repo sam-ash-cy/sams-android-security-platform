@@ -119,8 +119,19 @@ class AppContainer(context: Context) {
         problemsFlow.value = events.entries().count { it.level != LogLevel.INFO && it.atEpochMs > seen }
     }
 
-    /** Call after anything that may have logged, e.g. a change or undo. */
-    fun refreshProblems() = appScope.launch(Dispatchers.IO) { countUnseen() }
+    /**
+     * Writes a warning or error to the app log (ADR 0007) and updates the banner. For failures outside
+     * [changes], which logs its own. The same problem twice in a row is written once.
+     */
+    fun report(level: LogLevel, title: String, detail: String = "", controlId: String? = null) {
+        appScope.launch(Dispatchers.IO) {
+            val last = events.entries().lastOrNull()
+            if (last == null || last.title != title || last.detail != detail || last.controlId != controlId) {
+                runCatching { events.add(LogEntry(System.currentTimeMillis(), level, title, detail, controlId)) }
+            }
+            countUnseen()
+        }
+    }
 
     fun markLogSeen() {
         prefs.edit().putLong(LOG_SEEN_AT, System.currentTimeMillis()).apply()
@@ -144,10 +155,10 @@ class AppContainer(context: Context) {
             withContext(Dispatchers.IO) {
                 when (load) {
                     is AuditLoad.Ready -> runCatching { changes.checkDrift() }
-                    is AuditLoad.Failed -> events.add(LogEntry(System.currentTimeMillis(), LogLevel.ERROR, "Couldn't check settings", load.message))
+                    is AuditLoad.Failed -> report(LogLevel.ERROR, "Couldn't check settings", load.message)
                     AuditLoad.Loading -> Unit
                 }
-                countUnseen()
+                runCatching { countUnseen() }
             }
         }.launchIn(appScope)
     }
@@ -161,6 +172,17 @@ class AppContainer(context: Context) {
         val argv = ShellAllowlist.argv(
             Mechanism.Shell("pm.grant", listOf(appContext.packageName, "android.permission.WRITE_SECURE_SETTINGS")),
         )
-        return runCatching { shell.run(argv).exitCode == 0 }.getOrDefault(false) && canWriteSettings()
+        val out = runCatching { shell.run(argv) }
+        val ok = out.getOrNull()?.exitCode == 0 && canWriteSettings()
+        if (!ok) {
+            val why = out.exceptionOrNull()?.let { it.message ?: it::class.simpleName }
+                ?: out.getOrNull()?.let { r ->
+                    if (r.exitCode == 0) "The command ran, but Android still reports no access"
+                    else r.stderr.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: "Exit code ${r.exitCode}"
+                }
+                ?: "Unknown reason"
+            report(LogLevel.ERROR, "Shizuku couldn't grant secure settings access", why)
+        }
+        return ok
     }
 }
