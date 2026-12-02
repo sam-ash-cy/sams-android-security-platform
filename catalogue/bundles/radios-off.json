@@ -1,0 +1,21 @@
+{
+  "id": "radios-off",
+  "title": "Radios off when idle",
+  "summary": "Stops background scanning, auto-connect and radios you aren't using. Good before travel.",
+  "controls": [
+    "sensor.wifi-scanning-off",
+    "sensor.ble-scanning-off",
+    "radio.wifi-wakeup-off",
+    "radio.open-wifi-notify-off",
+    "radio.open-wifi-autoconnect-off",
+    "radio.mobile-data-always-on-off",
+    "radio.data-roaming-off",
+    "radio.bt-discoverable-off",
+    "radio.uwb-off",
+    "radio.nfc-off",
+    "radio.2g-off",
+    "radio.passpoint-off",
+    "radio.quick-share",
+    "radio.nearby-scanning-off"
+  ]
+}

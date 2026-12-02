@@ -20,6 +20,7 @@ import hardening.store.ShellChangeManager
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import hardening.store.BundleRunner
 import hardening.store.ChangeManager
 import hardening.store.FileSnapshotStore
 import java.io.File
@@ -46,7 +47,7 @@ class AppContainer(context: Context) {
         val assets = appContext.assets
         fun read(dir: String) = assets.list(dir).orEmpty().filter { it.endsWith(".json") }.sorted()
             .map { name -> assets.open("$dir/$name").bufferedReader().use { it.readText() } }
-        Catalogue.parse(read("controls"), read("bundles"))
+        Catalogue.parse(read("controls"), read("bundles"), read("lists"))
     }
 
     /** Controls that apply to this device's OS version and maker. */
@@ -74,6 +75,9 @@ class AppContainer(context: Context) {
             System::currentTimeMillis,
         )
     }
+
+    /** Bundle apply and undo, one control at a time through [changes]. */
+    val bundles: BundleRunner by lazy { BundleRunner(changes) }
 
     init {
         shizuku.start()

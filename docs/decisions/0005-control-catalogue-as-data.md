@@ -63,3 +63,7 @@ Controls marked `unverified` are hidden unless the user turns on "Show experimen
 - `hardened` grammar: alternatives split by `|`, each `<=N`, `>=N` or an exact string (empty allowed).
 - Read-only audit statuses: PASS, FAIL, UNKNOWN (unset or needs more privilege), MANUAL (Settings-only, user checks), INFO (audit only, no hardened value). The score is pass / (pass + fail).
 - M1 ships the full v1 catalogue (169 entries, ten category files) rather than the 30 the roadmap named; entries needing Shizuku show UNKNOWN until M3.
+
+## Update (M5)
+- Bundles live in `catalogue/bundles/`: `recommended`, `maximum`, `privacy`, `debloat-safe` and `radios-off`. `Catalogue.validate()` rejects unknown, duplicate or `unverified` controls in a bundle; Recommended changes nothing high-risk, and Maximum contains Recommended.
+- Domain lists live in `catalogue/lists/<id>.json` (`DomainListFile`: block, allow, provider list names, Private DNS hostnames). Every domain must match a strict hostname pattern, and no block entry may cover an allow entry (for example `*.samsungdm.com` would break `fota-apis.samsungdm.com`). A `domain-list` control must name a shipped list.

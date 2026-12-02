@@ -17,6 +17,10 @@ import kotlinx.coroutines.flow.stateIn
 @Immutable
 data class CategorySummary(val id: String, val title: String, val detail: String, val count: String)
 
+/** A one-tap preset (ADR 0015) offered on Overview; opening it shows the preview. */
+@Immutable
+data class BundleSummary(val id: String, val title: String, val summary: String, val size: Int)
+
 sealed interface OverviewUiState {
     data object Loading : OverviewUiState
     data class Error(val message: String) : OverviewUiState
@@ -32,12 +36,13 @@ sealed interface OverviewUiState {
         val accessNote: String,
         val canChangeSettings: Boolean,
         val categories: List<CategorySummary>,
+        val bundles: List<BundleSummary> = emptyList(),
     ) : OverviewUiState
 }
 
-class OverviewViewModel(private val audit: AuditRepository) : ViewModel() {
+class OverviewViewModel(private val audit: AuditRepository, private val bundles: List<BundleSummary> = emptyList()) : ViewModel() {
     val uiState: StateFlow<OverviewUiState> = audit.state
-        .map(::toUi)
+        .map { load -> toUi(load).let { if (it is OverviewUiState.Content) it.copy(bundles = bundles) else it } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OverviewUiState.Loading)
 
     fun retry() = audit.refresh()

@@ -10,6 +10,8 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import hardening.app.ui.screens.about.AboutScreen
+import hardening.app.ui.screens.blocklist.DomainListRoute
+import hardening.app.ui.screens.bundle.BundlePreviewRoute
 import hardening.app.ui.screens.category.CategoryListRoute
 import hardening.app.ui.screens.control.ControlDetailRoute
 import hardening.app.ui.screens.history.HistoryScreen
@@ -35,6 +37,8 @@ fun AppNavDisplay(initialStack: List<Route>) {
             entry<Route.Overview> { OverviewRoute(nav) }
             entry<Route.CategoryList> { CategoryListRoute(it.categoryId, nav) }
             entry<Route.ControlDetail> { ControlDetailRoute(it.controlId, nav) }
+            entry<Route.BundlePreview> { BundlePreviewRoute(it.bundleId, nav) }
+            entry<Route.DomainList> { DomainListRoute(it.listId, nav) }
             entry<Route.Setup> { SetupRoute(nav) }
             entry<Route.History> { HistoryScreen(nav) }
             entry<Route.About> { AboutScreen(nav) }

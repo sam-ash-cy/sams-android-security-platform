@@ -25,8 +25,13 @@ import hardening.app.ui.theme.AppTheme
 
 @Composable
 fun OverviewRoute(nav: Navigator) {
-    val audit = appContainer().audit
-    val vm = viewModel { OverviewViewModel(audit) }
+    val container = appContainer()
+    val audit = container.audit
+    val vm = viewModel {
+        // Recommended first, then from the smallest preset to the largest (Maximum last).
+        val ordered = container.catalogue.bundles.sortedWith(compareBy({ it.id != "recommended" }, { it.controls.size }))
+        OverviewViewModel(audit, ordered.map { BundleSummary(it.id, it.title, it.summary, it.controls.size) })
+    }
     val state by vm.uiState.collectAsStateWithLifecycle()
     AppScaffold(title = "Hardening", nav = nav) { padding ->
         OverviewScreen(
@@ -35,6 +40,7 @@ fun OverviewRoute(nav: Navigator) {
             onOpenCategory = { nav.open(Route.CategoryList(it)) },
             onOpenSetup = { nav.open(Route.Setup) },
             onRetry = vm::retry,
+            onOpenBundle = { nav.open(Route.BundlePreview(it)) },
         )
     }
 }
@@ -47,6 +53,7 @@ fun OverviewScreen(
     onOpenSetup: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenBundle: (String) -> Unit = {},
 ) {
     when (state) {
         OverviewUiState.Loading -> LoadingState(modifier.padding(contentPadding))
@@ -67,6 +74,13 @@ fun OverviewScreen(
                     actionLabel = if (state.canChangeSettings) null else "Set up access",
                     onAction = if (state.canChangeSettings) null else onOpenSetup,
                 )
+            }
+            if (state.bundles.isNotEmpty()) {
+                item(key = "bundles-header") { SectionHeader("Apply a bundle") }
+                items(state.bundles, key = { "bundle-" + it.id }) { b ->
+                    NavRow(headline = b.title, supporting = b.summary, trailing = "${b.size}", onClick = { onOpenBundle(b.id) })
+                    RowDivider()
+                }
             }
             item(key = "categories-header") { SectionHeader("Categories") }
             items(state.categories, key = { it.id }) { c ->
