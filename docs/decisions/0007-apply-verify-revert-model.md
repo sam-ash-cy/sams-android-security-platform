@@ -21,3 +21,11 @@ The store can export and import its data as JSON, so a hardened profile can move
 ## Consequences
 - Every toggle can be undone, and the UI never claims a state it hasn't read back.
 - The snapshot store is the app's only persistent data.
+
+## Update (M2)
+- Writes use the `settings put|delete` argv from `SettingCommands` (shared core), which goes through `ShellAllowlist.argv()` and the deny list. The tier `write_secure_settings` executor (`SettingsWriter`) re-parses and re-validates that argv, then writes through `Settings.*.putString` or the provider's delete call. No shell is spawned.
+- The snapshot is written to `filesDir/snapshots.json` (`FileSnapshotStore`, atomic rename) before each write. An unreadable file is renamed aside, never deleted.
+- A change is refused before any write if the current value could not be restored through the allowlist (for example, it contains a character the value regex rejects).
+- Read-back happens straight after the write, not after a delay: `SettingsProvider` writes are synchronous. A mismatch is reported as "Rejected by system" and the old value is put back.
+- Value to write: the single exact `hardened` value, or the bound of a range (`<=60000` writes `60000`). Controls that list several exact values (`dns.private-dns-mode`, `dev.http-proxy-off`) are not written by the app, because it can't know which value the user wants; they fall back to Settings.
+- History shows apply, undo and rejected events. "Undo" restores the original value from the first pending snapshot, even after repeated applies.

@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -44,12 +47,26 @@ fun StatusTag(status: Status) {
 }
 
 @Composable
-fun OverviewScreen(tier: Tier, files: List<ControlFile>, findings: List<Finding>, onCategory: (String) -> Unit) {
+fun OverviewScreen(
+    tier: Tier,
+    files: List<ControlFile>,
+    findings: List<Finding>,
+    onCategory: (String) -> Unit,
+    onSetup: () -> Unit,
+    onHistory: () -> Unit,
+) {
     val score = Evaluator.score(findings)
     LazyColumn(Modifier.padding(16.dp)) {
         item {
             Text("Security audit", style = MaterialTheme.typography.headlineMedium)
-            Text("Tier: ${tier.name.lowercase()} · read-only", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                "Tier: ${tier.name.lowercase()} · ${if (tier == Tier.NONE) "read-only" else "can write settings"}",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+                OutlinedButton(onClick = onSetup) { Text(if (tier == Tier.NONE) "Set up write access" else "Write access") }
+                OutlinedButton(onClick = onHistory) { Text("History") }
+            }
             Spacer(Modifier.padding(8.dp))
             Text(score.percent?.let { "$it%" } ?: "—", style = MaterialTheme.typography.displayMedium)
             Text(
@@ -100,10 +117,16 @@ fun CategoryScreen(title: String, findings: List<Finding>, onControl: (String) -
 }
 
 @Composable
-fun DetailScreen(f: Finding, onOpenSettings: (Mechanism.Intent) -> Unit) {
+fun DetailScreen(
+    f: Finding,
+    write: WriteState,
+    onOpenSettings: (Mechanism.Intent) -> Unit,
+    onApply: () -> Unit,
+    onUndo: () -> Unit,
+) {
     val c = f.control
     val intent = (c.mechanism as? Mechanism.Intent) ?: (c.fallback as? Mechanism.Intent)
-    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(c.title, style = MaterialTheme.typography.headlineSmall)
         StatusTag(f.status)
         Text(c.summary, style = MaterialTheme.typography.bodyLarge)
@@ -118,9 +141,23 @@ fun DetailScreen(f: Finding, onOpenSettings: (Mechanism.Intent) -> Unit) {
             "Fix it yourself",
             if (intent != null) "Open the Settings screen below and change it there." else "Look for \"${c.title}\" in Settings.",
         )
+        if (write.unwritable == null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onApply, enabled = write.granted) { Text("Apply hardened value") }
+                if (write.undoable) OutlinedButton(onClick = onUndo) { Text("Undo") }
+            }
+            if (!write.granted) Text("Set up write access first (Overview > Set up write access).", style = MaterialTheme.typography.bodySmall)
+        } else {
+            if (c.mechanism is Mechanism.Setting) Field("App can't apply this", write.unwritable)
+            if (write.undoable) OutlinedButton(onClick = onUndo) { Text("Undo") }
+        }
+        write.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         if (intent != null) OutlinedButton(onClick = { onOpenSettings(intent) }) { Text("Open Settings") }
     }
 }
+
+/** What the detail screen may offer: [unwritable] is null when the app can write this control itself. */
+data class WriteState(val unwritable: String?, val granted: Boolean, val undoable: Boolean, val message: String?)
 
 @Composable
 private fun Field(label: String, value: String) = Column {
