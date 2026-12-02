@@ -1,0 +1,198 @@
+{
+  "category": "dns-vpn-time",
+  "title": "DNS, VPN and time",
+  "controls": [
+    {
+      "id": "dns.private-dns-mode",
+      "title": "Private DNS mode",
+      "summary": "Shows Private DNS. With a VPN like RethinkDNS, keep it off or automatic.",
+      "category": "dns-vpn-time",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "private_dns_mode"
+      },
+      "hardened": "off|opportunistic",
+      "default": "opportunistic",
+      "tier": "write_secure_settings",
+      "risk": "high",
+      "breaks": "A typo in the host kills all DNS.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIRELESS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "dns.private-dns-host",
+      "title": "Private DNS host",
+      "summary": "Shows the Private DNS provider, if set.",
+      "category": "dns-vpn-time",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "private_dns_specifier"
+      },
+      "tier": "none",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIRELESS_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "vpn.always-on-lockdown",
+      "title": "Block connections without VPN",
+      "summary": "Stops traffic leaking when the VPN drops.",
+      "category": "dns-vpn-time",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "always_on_vpn_lockdown"
+      },
+      "hardened": "1",
+      "default": "0",
+      "tier": "settings_ui",
+      "risk": "medium",
+      "breaks": "No connectivity when the VPN is down.",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.VPN_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "net.captive-portal-mode",
+      "title": "Captive portal detection kept on",
+      "summary": "Keeps hotel and airport logins working.",
+      "category": "dns-vpn-time",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "captive_portal_mode"
+      },
+      "hardened": "1",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "Mode 0 breaks hotel logins.",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "net.captive-portal-https",
+      "title": "Captive portal check over HTTPS",
+      "summary": "Uses HTTPS for the connectivity check.",
+      "category": "dns-vpn-time",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "captive_portal_use_https"
+      },
+      "hardened": "1",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "net.ntp-server",
+      "title": "NTP server",
+      "summary": "Shows the time server; unset means the default.",
+      "category": "dns-vpn-time",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "ntp_server"
+      },
+      "tier": "none",
+      "risk": "medium",
+      "breaks": "A bad host means clock drift and TLS errors.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.DATE_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "net.auto-time",
+      "title": "Automatic date and time",
+      "summary": "Keeps the clock correct for TLS.",
+      "category": "dns-vpn-time",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "auto_time"
+      },
+      "hardened": "1",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.DATE_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "net.auto-time-zone",
+      "title": "Automatic time zone",
+      "summary": "Keeps the time zone correct.",
+      "category": "dns-vpn-time",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "auto_time_zone"
+      },
+      "hardened": "1",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.DATE_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "dns.blocklist-export",
+      "title": "Blocklists for RethinkDNS",
+      "summary": "Hagezi Pro, TIF and Samsung native, keeping OTA domains reachable.",
+      "category": "dns-vpn-time",
+      "mechanism": {
+        "type": "domain-list",
+        "list": "samsung-native-pro-tif"
+      },
+      "tier": "none",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    }
+  ]
+}

@@ -7,6 +7,8 @@ import hardening.core.Confidence
 import hardening.core.Control
 import hardening.core.ControlFile
 import hardening.core.DenyList
+import hardening.core.Evaluator
+import hardening.core.Mechanism
 
 /** Parsed, validated catalogue. Callers supply file contents, so this stays platform-free. */
 class Catalogue(val files: List<ControlFile>, val bundles: List<Bundle>) {
@@ -52,6 +54,7 @@ class Catalogue(val files: List<ControlFile>, val bundles: List<Bundle>) {
             if (!ID.matches(c.id)) add("bad id ${c.id}")
             if (c.title.isBlank() || c.summary.isBlank()) add("${c.id} missing title or summary")
             DenyList.violation(c)?.let { add("${c.id}: $it") }
+            (c.mechanism as? Mechanism.Info)?.source?.let { if (!Evaluator.isKnownInfoSource(it)) add("${c.id}: unknown info source $it") }
         }
         bundles.forEach { b -> b.controls.filter { it !in byId }.forEach { add("bundle ${b.id} references unknown $it") } }
     }

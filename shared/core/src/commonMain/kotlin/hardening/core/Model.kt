@@ -1,4 +1,4 @@
-package hardening.core
+﻿package hardening.core
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -69,6 +69,8 @@ data class Control(
     val maxOs: Int? = null,
     val mechanism: Mechanism,
     val hardened: String? = null,
+    /** Value the platform uses when the key is unset, so an unset key can still be scored. */
+    val default: String? = null,
     val tier: Tier,
     val risk: Risk,
     val breaks: String? = null,

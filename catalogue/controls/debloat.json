@@ -1,0 +1,402 @@
+{
+  "category": "debloat",
+  "title": "Debloat",
+  "controls": [
+    {
+      "id": "pkg.rubin",
+      "title": "Samsung Rubin profiling",
+      "summary": "Disable com.samsung.android.rubin.app.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.rubin.app"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Personalisation lost.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.dbsc",
+      "title": "Samsung DBSC telemetry",
+      "summary": "Disable com.samsung.android.dbsc.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.dbsc"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "None expected.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.svcagent",
+      "title": "Samsung service agent",
+      "summary": "Disable com.samsung.android.svcagent.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.svcagent"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "None expected.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.intelligenceservice2",
+      "title": "Samsung intelligence service",
+      "summary": "Disable com.samsung.android.intelligenceservice2.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.intelligenceservice2"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Personalisation lost.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.dsms",
+      "title": "Samsung DSMS",
+      "summary": "Disable com.samsung.android.dsms.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.dsms"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "None expected.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.locationhistory",
+      "title": "Samsung location history",
+      "summary": "Disable com.samsung.locationhistory.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.locationhistory"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "None expected.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.ipsgeofence",
+      "title": "Samsung IPS geofence",
+      "summary": "Disable com.samsung.android.ipsgeofence.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.ipsgeofence"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Location-based suggestions.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.smartsuggestions",
+      "title": "Samsung smart suggestions",
+      "summary": "Disable com.samsung.android.smartsuggestions.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.smartsuggestions"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Suggestions lost.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.omcagent",
+      "title": "Samsung OMC agent",
+      "summary": "Disable com.samsung.android.app.omcagent.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.app.omcagent"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Partner app installs stop.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.mapsagent",
+      "title": "Samsung maps agent",
+      "summary": "Disable com.samsung.android.mapsagent.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.mapsagent"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Partner app installs stop.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.updatecenter",
+      "title": "Samsung update center",
+      "summary": "Disable com.samsung.android.app.updatecenter.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.app.updatecenter"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Partner app installs stop.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.fb-appmanager",
+      "title": "Meta app manager",
+      "summary": "Disable com.facebook.appmanager.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.facebook.appmanager"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Meta apps stop auto-updating.",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.fb-services",
+      "title": "Meta services",
+      "summary": "Disable com.facebook.services.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.facebook.services"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "None expected.",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.fb-system",
+      "title": "Meta system",
+      "summary": "Disable com.facebook.system.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.facebook.system"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "None expected.",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.smart-tutor",
+      "title": "Smart Tutor remote support",
+      "summary": "Disable com.rsupport.rs.activity.rsupport.aas2.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.rsupport.rs.activity.rsupport.aas2"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "No remote support.",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.bixby-agent",
+      "title": "Bixby agent",
+      "summary": "Disable com.samsung.android.bixby.agent.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.bixby.agent"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Voice assistant lost.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.bixby-wakeup",
+      "title": "Bixby wake-up",
+      "summary": "Disable com.samsung.android.bixby.wakeup.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.bixby.wakeup"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Voice wake-up lost.",
+      "confidence": "verified",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.okgoogle-enroll",
+      "title": "Hotword enrolment",
+      "summary": "Disable com.android.hotwordenrollment.okgoogle.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.android.hotwordenrollment.okgoogle"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Voice wake-up lost.",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.hiya",
+      "title": "Hiya caller ID",
+      "summary": "Disable com.hiya.star.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.hiya.star"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "Caller ID labels.",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.adservices",
+      "title": "Google ad services",
+      "summary": "Disable com.google.android.adservices.api.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.google.android.adservices.api"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "None expected.",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "pkg.google-feedback",
+      "title": "Google feedback",
+      "summary": "Disable com.google.android.feedback.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.google.android.feedback"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "breaks": "None expected.",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    }
+  ]
+}

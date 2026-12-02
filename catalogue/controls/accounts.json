@@ -1,0 +1,135 @@
+{
+  "category": "accounts",
+  "title": "Accounts",
+  "controls": [
+    {
+      "id": "acct.google-2sv",
+      "title": "Google 2-Step Verification",
+      "summary": "Turn on 2-Step Verification for your Google account.",
+      "category": "accounts",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SYNC_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "high",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "acct.google-passkeys",
+      "title": "Google passkeys",
+      "summary": "Use passkeys for your Google account.",
+      "category": "accounts",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SYNC_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "acct.gemini-activity",
+      "title": "Gemini Apps Activity off or auto-delete",
+      "summary": "Limits how long Gemini keeps your chats.",
+      "category": "accounts",
+      "mechanism": {
+        "type": "info"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "acct.web-app-activity",
+      "title": "Web & App Activity auto-delete",
+      "summary": "Auto-deletes Google activity history.",
+      "category": "accounts",
+      "mechanism": {
+        "type": "info"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "acct.location-history",
+      "title": "Google Timeline off",
+      "summary": "Stops recording where you go.",
+      "category": "accounts",
+      "mechanism": {
+        "type": "info"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "acct.find-hub-network",
+      "title": "Find Hub network setting",
+      "summary": "Choose off (privacy) or busy places only.",
+      "category": "accounts",
+      "mechanism": {
+        "type": "info"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "acct.samsung-2sv",
+      "title": "Samsung two-step verification",
+      "summary": "Turn on two-step verification for your Samsung account.",
+      "category": "accounts",
+      "mechanism": {
+        "type": "info"
+      },
+      "tier": "settings_ui",
+      "risk": "high",
+      "confidence": "partial",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "acct.samsung-edp",
+      "title": "Samsung Enhanced Data Protection",
+      "summary": "End-to-end encrypts Samsung Cloud; keep the recovery code safe.",
+      "category": "accounts",
+      "mechanism": {
+        "type": "info"
+      },
+      "tier": "settings_ui",
+      "risk": "medium",
+      "breaks": "Losing the recovery code loses the data.",
+      "confidence": "partial",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    }
+  ]
+}

@@ -3,31 +3,353 @@
   "title": "Debugging and installs",
   "controls": [
     {
+      "id": "dev.options.audit",
+      "title": "Developer options off",
+      "summary": "Switch developer options off as your final step.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "development_settings_enabled"
+      },
+      "hardened": "0",
+      "default": "0",
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "AOSP Settings.Global.DEVELOPMENT_SETTINGS_ENABLED"
+      ]
+    },
+    {
+      "id": "adb.usb.audit",
+      "title": "USB debugging off",
+      "summary": "Switch USB debugging off as your final step; the app never does it.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "info",
+        "source": "setting:global:adb_enabled"
+      },
+      "hardened": "0",
+      "default": "0",
+      "tier": "settings_ui",
+      "risk": "low",
+      "breaks": "Stops Shizuku over ADB.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
       "id": "adb.wireless.off",
       "title": "Wireless debugging off",
       "summary": "Closes the network ADB port.",
       "category": "debug-install",
-      "mechanism": { "type": "setting", "namespace": "global", "key": "adb_wifi_enabled" },
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "adb_wifi_enabled"
+      },
       "hardened": "0",
+      "default": "0",
       "tier": "write_secure_settings",
       "risk": "low",
       "breaks": "Wireless ADB and Shizuku over wireless until re-enabled.",
       "confidence": "verified",
-      "fallback": { "type": "intent", "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS" },
-      "sources": ["AOSP Settings.java android16-release"]
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "AOSP Settings.java android16-release"
+      ]
     },
     {
-      "id": "dev.options.audit",
-      "title": "Developer options",
-      "summary": "Shows whether developer options are switched on.",
+      "id": "adb.auth-timeout",
+      "title": "ADB authorisations expire",
+      "summary": "Revokes ADB authorisations after a set time.",
       "category": "debug-install",
-      "mechanism": { "type": "setting", "namespace": "global", "key": "development_settings_enabled" },
-      "hardened": "0",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "adb_allowed_connection_time"
+      },
+      "hardened": "<=604800000",
+      "default": "604800000",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "breaks": "Re-pair more often.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "adb.verify-installs",
+      "title": "Verify apps over USB",
+      "summary": "Play Protect scans apps installed over ADB.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "info",
+        "source": "setting:global:verifier_verify_adb_installs"
+      },
+      "hardened": "1",
+      "default": "1",
       "tier": "settings_ui",
       "risk": "low",
       "confidence": "verified",
-      "fallback": { "type": "intent", "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS" },
-      "sources": ["AOSP Settings.Global.DEVELOPMENT_SETTINGS_ENABLED"]
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "dev.crash-reports-off",
+      "title": "Crash reports to installer off",
+      "summary": "Stops sending app error reports to the installer.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "send_action_app_error"
+      },
+      "hardened": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "dev.debug-app-unset",
+      "title": "No debug app selected",
+      "summary": "Checks no app is set to wait for a debugger.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "debug_app"
+      },
+      "hardened": "",
+      "default": "",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "dev.wait-debugger-off",
+      "title": "Wait for debugger off",
+      "summary": "Apps start normally without a debugger.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "wait_for_debugger"
+      },
+      "hardened": "0",
+      "default": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "dev.gpu-debug-off",
+      "title": "GPU debug layers off",
+      "summary": "Stops loading GPU debug layers into apps.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "enable_gpu_debug_layers"
+      },
+      "hardened": "0",
+      "default": "0",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "dev.webview-provider",
+      "title": "WebView provider",
+      "summary": "Shows which WebView renders in-app pages; it should be Google or Samsung.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "webview_provider"
+      },
+      "tier": "none",
+      "risk": "high",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "dev.http-proxy-off",
+      "title": "No global HTTP proxy",
+      "summary": "Checks no system-wide proxy is set.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "http_proxy"
+      },
+      "hardened": "|:0",
+      "default": "",
+      "tier": "write_secure_settings",
+      "risk": "medium",
+      "breaks": "Breaks proxies you set on purpose.",
+      "confidence": "verified",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIFI_SETTINGS"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "dev.usb-default-no-data",
+      "title": "Default USB mode: no data transfer",
+      "summary": "New USB connections start charge-only.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "dev.oem-unlock-off",
+      "title": "OEM unlocking off",
+      "summary": "Keeps the bootloader locked.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "medium",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "install.unknown-apps",
+      "title": "Apps allowed to install apps",
+      "summary": "Audits every app that can install other apps.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "appop",
+        "op": "REQUEST_INSTALL_PACKAGES"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "breaks": "Revoked apps can't sideload.",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.MANAGE_UNKNOWN_APP_SOURCES"
+      },
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "install.user-certs",
+      "title": "User CA certificates",
+      "summary": "Check for unexpected user-installed certificates.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "tier": "settings_ui",
+      "risk": "medium",
+      "breaks": "Removing breaks corporate TLS inspection.",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "install.device-admins",
+      "title": "Device admin apps",
+      "summary": "Only Find My Mobile and Google should be device admins.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "info"
+      },
+      "tier": "shizuku",
+      "risk": "medium",
+      "confidence": "unverified",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "install.restricted-settings",
+      "title": "Restricted settings for sideloaded apps",
+      "summary": "Checks sideloaded apps haven't been allowed restricted settings.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "appop",
+        "op": "ACCESS_RESTRICTED_SETTINGS"
+      },
+      "tier": "shizuku",
+      "risk": "low",
+      "confidence": "partial",
+      "sources": [
+        "reports/Android security toggle catalogue.md"
+      ]
     }
   ]
 }
