@@ -21,6 +21,13 @@ The owner wants a simple UI: "no slop, no generic AI gradients or colours, just 
 5. **History:** the snapshot log with Undo all and export/import.
 6. **About:** brand text, licences and the no-telemetry statement.
 
+**Amendment (2026-12-02, ADR 0017)**
+- Overview is the dashboard and the root of a single back stack. Every other screen has a top-bar back arrow that does the same thing as the back gesture, including predictive back.
+- Setup, History and About open from the top-bar overflow menu, not from a bottom bar.
+- Audit labels, until write support lands per control: `Hardened`, `Not hardened`, `Needs Settings`, `Unknown` and `Info`. Each has its own glyph shape (filled check, outlined warning, gear, dash, outlined info) so state never depends on colour. The glyph is hidden from TalkBack so the label is read once.
+- Rows are at least 56 dp tall, toggle rows are a single `Role.Switch` target, and section titles are marked as headings.
+- Tokens are split across `ui/theme` (`Color.kt`, `Type.kt`, `Spacing.kt`, `Theme.kt`) instead of one `Theme.kt` file.
+
 **Copy:** plain words with no jargon in titles. Technical details live only in the detail screen.
 
 ## Consequences

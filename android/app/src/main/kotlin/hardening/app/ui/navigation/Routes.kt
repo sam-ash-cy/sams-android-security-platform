@@ -1,0 +1,25 @@
+package hardening.app.ui.navigation
+
+import androidx.navigation3.runtime.NavKey
+import kotlinx.serialization.Serializable
+
+/**
+ * Every page in the app. Adding a page = one case here + one `entry<>` line in [AppNavDisplay].
+ * Keys are serializable so the back stack survives rotation and process death.
+ */
+@Serializable
+sealed interface Route : NavKey {
+    @Serializable data object Overview : Route
+    @Serializable data class CategoryList(val categoryId: String) : Route
+    @Serializable data class ControlDetail(val controlId: String) : Route
+    @Serializable data object Setup : Route
+    @Serializable data object History : Route
+    @Serializable data object About : Route
+}
+
+/** What screens may do to navigation. Screens never see the back stack itself. */
+interface Navigator {
+    val canGoBack: Boolean
+    fun open(route: Route)
+    fun back()
+}

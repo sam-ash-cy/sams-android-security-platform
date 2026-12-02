@@ -1,0 +1,198 @@
+package hardening.app.ui.screens.control
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import hardening.app.data.AuditLoad
+import hardening.app.data.AuditRepository
+import hardening.app.di.appContainer
+import hardening.app.ui.components.DetailRow
+import hardening.app.ui.components.EmptyState
+import hardening.app.ui.components.ErrorState
+import hardening.app.ui.components.LoadingState
+import hardening.app.ui.components.SectionHeader
+import hardening.app.ui.components.StatusLabel
+import hardening.app.ui.navigation.AppScaffold
+import hardening.app.ui.navigation.Navigator
+import hardening.app.ui.theme.AppTheme
+import hardening.app.ui.theme.LocalSpacing
+import hardening.core.Finding
+import hardening.core.Mechanism
+import hardening.core.Status
+import hardening.core.Tier
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+
+@Immutable
+data class ControlDetailUi(
+    val title: String,
+    val summary: String,
+    val status: Status,
+    val reason: String,
+    val currentValue: String?,
+    val hardenedValue: String?,
+    val risk: String,
+    val breaks: String?,
+    val access: String,
+    val confidence: String,
+    val sources: List<String>,
+    /** Settings screen action, when the catalogue names one. */
+    val settingsAction: String?,
+)
+
+sealed interface ControlDetailUiState {
+    data object Loading : ControlDetailUiState
+    data class Error(val message: String) : ControlDetailUiState
+    data object Missing : ControlDetailUiState
+    data class Content(val control: ControlDetailUi) : ControlDetailUiState
+}
+
+class ControlDetailViewModel(private val audit: AuditRepository, private val controlId: String) : ViewModel() {
+    val uiState: StateFlow<ControlDetailUiState> = audit.state
+        .map { toUi(it, controlId) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ControlDetailUiState.Loading)
+
+    fun retry() = audit.refresh()
+
+    companion object {
+        fun toUi(load: AuditLoad, controlId: String): ControlDetailUiState = when (load) {
+            AuditLoad.Loading -> ControlDetailUiState.Loading
+            is AuditLoad.Failed -> ControlDetailUiState.Error(load.message)
+            is AuditLoad.Ready -> load.snapshot.finding(controlId)?.let { ControlDetailUiState.Content(detail(it)) }
+                ?: ControlDetailUiState.Missing
+        }
+
+        private fun shown(v: String) = v.ifEmpty { "(empty)" }
+
+        private fun detail(f: Finding): ControlDetailUi {
+            val c = f.control
+            val intent = (c.mechanism as? Mechanism.Intent) ?: (c.fallback as? Mechanism.Intent)
+            return ControlDetailUi(
+                title = c.title,
+                summary = c.summary,
+                status = f.status,
+                reason = f.reason,
+                currentValue = f.value?.let(::shown),
+                hardenedValue = c.hardened?.let(::shown),
+                risk = c.risk.name.lowercase().replaceFirstChar { it.uppercase() },
+                breaks = c.breaks,
+                access = when (c.tier) {
+                    Tier.NONE -> "None"
+                    Tier.WRITE_SECURE_SETTINGS -> "Secure settings access (one-time computer setup)"
+                    Tier.SHIZUKU -> "Shizuku"
+                    Tier.SETTINGS_UI -> "You, in system Settings"
+                },
+                confidence = c.confidence.name.lowercase().replaceFirstChar { it.uppercase() },
+                sources = c.sources,
+                settingsAction = intent?.action ?: if (intent != null) Settings.ACTION_SETTINGS else null,
+            )
+        }
+    }
+}
+
+@Composable
+fun ControlDetailRoute(controlId: String, nav: Navigator) {
+    val audit = appContainer().audit
+    val vm = viewModel { ControlDetailViewModel(audit, controlId) }
+    val state by vm.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    AppScaffold(title = (state as? ControlDetailUiState.Content)?.control?.title ?: "Setting", nav = nav) { padding ->
+        ControlDetailScreen(state, padding, onOpenSettings = { openSystemSettings(context, it) }, onRetry = vm::retry)
+    }
+}
+
+@Composable
+fun ControlDetailScreen(
+    state: ControlDetailUiState,
+    contentPadding: PaddingValues,
+    onOpenSettings: (String) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val spacing = LocalSpacing.current
+    when (state) {
+        ControlDetailUiState.Loading -> LoadingState(modifier.padding(contentPadding))
+        is ControlDetailUiState.Error -> ErrorState(state.message, onRetry, modifier.padding(contentPadding))
+        ControlDetailUiState.Missing -> EmptyState(
+            "Not available here",
+            "This setting doesn't apply to this device.",
+            modifier.padding(contentPadding),
+        )
+        is ControlDetailUiState.Content -> {
+            val c = state.control
+            Column(modifier.padding(contentPadding).verticalScroll(rememberScrollState())) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.s)) {
+                    StatusLabel(c.status)
+                    Text(c.summary, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.m))
+                    if (c.settingsAction != null) {
+                        Button(onClick = { onOpenSettings(c.settingsAction) }, modifier = Modifier.padding(top = spacing.m)) {
+                            Text("Open in Settings")
+                        }
+                    }
+                }
+                SectionHeader("Current state")
+                DetailRow("Result", c.reason)
+                c.currentValue?.let { DetailRow("Value on this device", it) }
+                c.hardenedValue?.let { DetailRow("Hardened value", it) }
+                SectionHeader("Before you change it")
+                DetailRow("Risk", c.risk)
+                DetailRow("May break", c.breaks ?: "Nothing known")
+                SectionHeader("Details")
+                DetailRow("Access needed", c.access)
+                DetailRow("Confidence", c.confidence)
+                if (c.sources.isNotEmpty()) DetailRow("Sources", c.sources.joinToString("\n"))
+            }
+        }
+    }
+}
+
+/** Opens only system Settings actions; anything else falls back to the main Settings screen. */
+private fun openSystemSettings(context: Context, action: String) {
+    val safe = action.takeIf { it.startsWith("android.settings.") || it.startsWith("android.app.action.") } ?: Settings.ACTION_SETTINGS
+    try {
+        context.startActivity(Intent(safe))
+    } catch (_: ActivityNotFoundException) {
+        context.startActivity(Intent(Settings.ACTION_SETTINGS))
+    } catch (_: SecurityException) {
+        context.startActivity(Intent(Settings.ACTION_SETTINGS))
+    }
+}
+
+@Preview(name = "Control light")
+@Preview(name = "Control dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun ControlPreview() = AppTheme {
+    ControlDetailScreen(
+        state = ControlDetailUiState.Content(
+            ControlDetailUi(
+                title = "USB debugging", summary = "USB debugging is on. Anyone with physical access can install apps.",
+                status = Status.FAIL, reason = "Expected 0", currentValue = "1", hardenedValue = "0", risk = "Low",
+                breaks = "Android Studio and adb stop working until you turn it back on.", access = "Secure settings access (one-time computer setup)",
+                confidence = "Verified", sources = listOf("developer.android.com"), settingsAction = "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
+            ),
+        ),
+        contentPadding = PaddingValues(), onOpenSettings = {}, onRetry = {},
+    )
+}
