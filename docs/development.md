@@ -70,7 +70,7 @@ On-device checks are in the [test plans](test-plans/) and the [on-device runbook
 
 ## Brands (white-label)
 
-Each file in `catalogue/brands/` becomes a Gradle product flavor. Adding a brand needs no code change ([ADR 0008](decisions/0008-white-labelling.md)).
+Each file in `catalogue/brands/` becomes a Gradle product flavor. The repo ships only `default`; the file below is an example of a second brand. Adding one needs no code change ([ADR 0008](decisions/0008-white-labelling.md)).
 
 ```json
 {
@@ -100,9 +100,10 @@ The build fails if a suffix is malformed or two brands share one.
 
 Releases are built by CI, never by hand ([ADR 0013](decisions/0013-distribution-and-updates.md)).
 
-1. Push a SemVer tag, for example `v1.0.0` or `v1.0.0-rc1`.
-2. CI builds a signed APK for every brand, runs the tests, and checks the v2 and v3 signatures.
-3. CI creates a **draft** GitHub release. The owner reviews it and publishes it.
+1. Move the `Unreleased` notes in [CHANGELOG.md](../CHANGELOG.md) under the new version and date, and merge that to `main`.
+2. Push a SemVer tag, for example `v1.0.0` or `v1.0.0-rc1`.
+3. CI builds a signed APK for every brand, runs the tests, and checks the v2 and v3 signatures.
+4. CI creates a **draft** GitHub release. The owner reviews it and publishes it.
 
 Assets per brand:
 

@@ -7,7 +7,7 @@ An offline Android app that checks your phone's security and privacy settings an
 
 <!-- PLACEHOLDER: screenshots. Add 2–4 phone screenshots (Overview, a control page, a bundle preview, Setup) under docs/images/ and show them here. -->
 
-> **Status: in development. No release has been published yet.** Built and tested first on a Samsung Galaxy S24 FE (One UI 8.5, Android 16). Other Android 11+ phones work, but Samsung-specific checks only apply to Samsung phones. iOS is planned, not started.
+> **Status: 1.0.0, the first stable release.** See the [changelog](CHANGELOG.md). Built and tested first on a Samsung Galaxy S24 FE (One UI 8.5, Android 16). Other Android 11+ phones work, but Samsung-specific checks only apply to Samsung phones. iOS is planned, not started.
 
 ## What it does
 
@@ -28,23 +28,20 @@ What it covers: lock screen, debugging and installs, app permissions, preinstall
 
 ## Install
 
-> No release has been published yet. These steps apply from the first release.
-
-1. Download `app-default-release-<version>.apk` and `SHA256SUMS.txt` from [GitHub Releases](../../releases).
+1. Download `app-default-release-v1.0.0.apk` (or the latest version) and `SHA256SUMS.txt` from [GitHub Releases](../../releases).
 2. Check the file:
    ```bash
    sha256sum -c SHA256SUMS.txt --ignore-missing
    ```
 3. Check who signed it. The certificate SHA-256 must match the table below. On the phone, [AppVerifier](https://github.com/soupslurpr/AppVerifier) does the same check.
    ```bash
-   apksigner verify --print-certs app-default-release-<version>.apk
+   apksigner verify --print-certs app-default-release-v1.0.0.apk
    ```
 4. Open the APK on the phone and allow installs from your browser. On Samsung, Auto Blocker stops installs from outside the Galaxy Store: turn it off for the install and back on afterwards.
 
 | App | Package | Signing certificate SHA-256 |
 |-----|---------|-----------------------------|
-| Hardening | `org.hardening.app` | _PLACEHOLDER: published with the first release_ |
-| Device Guard (sample brand) | `org.hardening.app.sample` | _PLACEHOLDER: published with the first release_ |
+| Hardening | `org.hardening.app` | _PLACEHOLDER: fill in from the `.cert.txt` asset of the v1.0.0 release_ |
 
 ## Update
 

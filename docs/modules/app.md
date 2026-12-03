@@ -34,7 +34,7 @@ Package `hardening.app`.
 - `security/Biometrics`, `work/BackgroundCheckWorker` (unique periodic job, reads only), `work/Notifier`.
 
 ## Brand flavors
-At configuration time the Gradle file reads every `catalogue/brands/*.json` and creates a flavor named after its `id` (dimension `brand`). It checks the id, `appName` and `applicationIdSuffix`, and fails if two brands share a suffix. Build one brand with, for example, `:android:app:assembleSampleRelease`.
+At configuration time the Gradle file reads every `catalogue/brands/*.json` and creates a flavor named after its `id` (dimension `brand`). It checks the id, `appName` and `applicationIdSuffix`, and fails if two brands share a suffix. Build one brand with, for example, `:android:app:assembleDefaultRelease`.
 
 ## How to test
 ```sh
