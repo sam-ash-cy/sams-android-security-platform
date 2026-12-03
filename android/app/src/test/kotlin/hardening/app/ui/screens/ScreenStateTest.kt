@@ -96,6 +96,27 @@ class ScreenStateTest {
         assertEquals("Read-only", ui.access)
     }
 
+    @Test fun appLockRowsFollowTheLockAndScreenLock() {
+        val off = AppSettings.keys.mapValues { it.value.default }
+        val noScreenLock = SettingsMapper.toUi(off, { false }, { false }, "Device Guard", Tier.NONE, 36, "1.0", lockReady = false)
+        assertTrue(!noScreenLock.lock.single().enabled) // can't turn it on without a screen lock
+        assertNull(noScreenLock.lockAfter)
+
+        val on = off + (AppSettings.LOCK_APP to "true")
+        val ui = SettingsMapper.toUi(on, { false }, { false }, "Device Guard", Tier.NONE, 36, "1.0", lockReady = true)
+        assertEquals(listOf(AppSettings.LOCK_APP, AppSettings.ASK_BEFORE_CHANGES), ui.lock.map { it.key })
+        assertEquals("1", ui.lockAfter)
+        // Lock on but the screen lock was removed: the switch still turns it off.
+        assertTrue(SettingsMapper.toUi(on, { false }, { false }, "Device Guard", Tier.NONE, 36, "1.0", lockReady = false).lock.first().enabled)
+    }
+
+    @Test fun loweringAProtectionIsDetected() {
+        assertTrue(SettingsMapper.lowers(AppSettings.LOCK_APP, false))
+        assertTrue(SettingsMapper.lowers(AppSettings.HIDE_IN_RECENTS, false))
+        assertTrue(!SettingsMapper.lowers(AppSettings.LOCK_APP, true))
+        assertTrue(!SettingsMapper.lowers(AppSettings.SHOW_EXPERIMENTAL, true))
+    }
+
     @Test fun loadingAndFailurePassThrough() {
         assertEquals(OverviewUiState.Loading, OverviewViewModel.toUi(AuditLoad.Loading))
         assertEquals(OverviewUiState.Error("x"), OverviewViewModel.toUi(AuditLoad.Failed("x")))

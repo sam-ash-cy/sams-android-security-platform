@@ -1,5 +1,9 @@
 package hardening.app.ui.screens.control
 
+import hardening.app.ui.components.ChangeGateDialog
+import hardening.app.ui.components.ConfirmText
+import hardening.app.ui.components.Reauth
+import hardening.app.ui.components.rememberChangeGate
 import hardening.app.ui.components.PrimaryButton
 import hardening.app.ui.components.SecondaryButton
 import android.content.ActivityNotFoundException
@@ -219,14 +223,28 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
             vm.retry()
         }
     }
+    val gate = rememberChangeGate()
+    ChangeGateDialog(gate)
+    val applyText = ConfirmText(
+        "Apply this change?",
+        "\"${control?.title.orEmpty()}\" will be changed on your phone. You can undo it here or from the Audit log.",
+        "Apply",
+    )
     AppScaffold(title = (state as? ControlDetailUiState.Content)?.control?.title ?: "Setting", nav = nav) { padding ->
         ControlDetailScreen(
             state, padding,
-            onOpenSettings = { if (!openSystemSettings(context, it)) container.report(LogLevel.WARNING, "Couldn't open Settings", it, controlId) },
+            onOpenSettings = { container.startTrip(); if (!openSystemSettings(context, it)) container.report(LogLevel.WARNING, "Couldn't open Settings", it, controlId) },
             onRetry = vm::retry,
             write = write?.copy(message = message),
-            onApply = { control?.let { c -> change { container.changes.apply(c, app, choice) } } },
-            onUndo = { change { container.changes.revert(undoId) } },
+            // Hardening one setting only confirms; undoing makes the phone less safe, so it can ask again (ADR 0018).
+            onApply = {
+                control?.let { c ->
+                    // A picked value other than the hardened one weakens the phone, so it asks again like undo.
+                    val weaker = choice != null && c.hardened?.let { h -> !Evaluator.matches(h, choice!!) } != false
+                    gate.run(applyText, if (weaker) Reauth.CHANGES else Reauth.NONE) { change { container.changes.apply(c, app, choice) } }
+                }
+            },
+            onUndo = { gate.run(reauth = Reauth.CHANGES) { change { container.changes.revert(undoId) } } },
             app = app,
             onAppChange = { app = it; message = null },
             choice = choice,

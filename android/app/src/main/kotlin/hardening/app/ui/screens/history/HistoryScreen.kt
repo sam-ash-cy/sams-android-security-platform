@@ -1,5 +1,7 @@
 package hardening.app.ui.screens.history
 
+import hardening.app.ui.components.Reauth
+import hardening.app.ui.components.rememberChangeGate
 import hardening.app.ui.components.LinkButton
 import hardening.app.ui.components.PrimaryButton
 import hardening.app.ui.components.SecondaryButton
@@ -52,6 +54,8 @@ fun HistoryScreen(nav: Navigator) {
     val pending = remember(version) { container.changes.pending() }
     fun finish(text: String) { message = text; version++; container.audit.refresh() }
     var confirm by remember { mutableStateOf<Snapshot?>(null) }
+    // Undo and restore make the phone less safe, so with the lock on they can ask again (ADR 0018).
+    val gate = rememberChangeGate()
     confirm?.let { point ->
         AlertDialog(
             onDismissRequest = { confirm = null },
@@ -60,7 +64,7 @@ fun HistoryScreen(nav: Navigator) {
             confirmButton = {
                 LinkButton("Restore", onClick = {
                     confirm = null
-                    scope.launch {
+                    gate.run(reauth = Reauth.CHANGES) { scope.launch {
                         val results = withContext(Dispatchers.IO) { container.changes.restoreTo(point).values }
                         val failed = results.count { it !is ChangeResult.Verified }
                         finish(
@@ -70,7 +74,7 @@ fun HistoryScreen(nav: Navigator) {
                                 else -> "Restored ${results.size - failed} of ${results.size}. See the App log for the rest"
                             },
                         )
-                    }
+                    } }
                 })
             },
             dismissButton = { LinkButton("Cancel", { confirm = null }) },
@@ -103,18 +107,18 @@ fun HistoryScreen(nav: Navigator) {
                 }
             },
             onUndoAll = {
-                scope.launch {
+                gate.run(reauth = Reauth.CHANGES) { scope.launch {
                     val results = withContext(Dispatchers.IO) { container.changes.revertAll().values }
                     val failed = results.count { it !is ChangeResult.Verified }
                     finish("Undid ${results.size - failed} of ${results.size}" + if (failed > 0) " ($failed could not be undone)" else "")
-                }
+                } }
             },
             isUndoable = { s -> pending[s.controlId] == s },
             onUndo = { s ->
-                scope.launch {
+                gate.run(reauth = Reauth.CHANGES) { scope.launch {
                     val r = withContext(Dispatchers.IO) { container.changes.revert(s.controlId) }
                     finish(if (r is ChangeResult.Verified) "Undone, put back as it was" else "Couldn't undo it: ${(r as? ChangeResult.Failed)?.reason ?: "Android kept another value"}")
-                }
+                } }
             },
         )
     }

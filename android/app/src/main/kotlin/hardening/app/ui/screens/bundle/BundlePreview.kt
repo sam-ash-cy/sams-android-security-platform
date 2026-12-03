@@ -1,5 +1,9 @@
 package hardening.app.ui.screens.bundle
 
+import hardening.app.ui.components.ChangeGateDialog
+import hardening.app.ui.components.ConfirmText
+import hardening.app.ui.components.Reauth
+import hardening.app.ui.components.rememberChangeGate
 import hardening.app.ui.components.PrimaryButton
 import hardening.app.ui.components.SecondaryButton
 import androidx.compose.foundation.layout.Arrangement
@@ -219,12 +223,21 @@ fun BundlePreviewRoute(bundleId: String, nav: Navigator) {
         )
     }
     val state by vm.uiState.collectAsStateWithLifecycle()
+    val gate = rememberChangeGate()
+    ChangeGateDialog(gate)
+    val count = (state as? BundlePreviewUiState.Content)?.bundle?.toApply?.size ?: 0
+    val applyText = ConfirmText(
+        if (count == 1) "Apply 1 change?" else "Apply $count changes?",
+        (if (container.settings.isOn(AppSettings.AUTO_RESTORE_POINT)) "A restore point is saved first. " else "") +
+            "You can undo the changes here or from the Audit log.",
+        "Apply",
+    )
     AppScaffold(title = (state as? BundlePreviewUiState.Content)?.bundle?.title ?: "Bundle", nav = nav) { padding ->
         BundlePreviewScreen(
             state = state,
             contentPadding = padding,
-            onApply = vm::apply,
-            onUndo = vm::undo,
+            onApply = { gate.run(applyText, Reauth.CHANGES, vm::apply) },
+            onUndo = { gate.run(reauth = Reauth.CHANGES, action = vm::undo) },
             onRetry = vm::retry,
             onOpenControl = { nav.open(Route.ControlDetail(it)) },
             onOpenList = { nav.open(Route.DomainList(it)) },

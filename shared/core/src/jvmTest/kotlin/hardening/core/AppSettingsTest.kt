@@ -33,4 +33,13 @@ class AppSettingsTest {
         assertEquals("true", AppSettings.effective("block_screenshots", "false", brand)) // locked wins
         assertEquals("system", AppSettings.effective("theme", "garbage", null))
     }
+
+    @Test fun brandMayForceTheLockOnButNeverOff() {
+        val forced = BrandSettings(defaults = mapOf("lock_app" to "true"), locked = listOf("lock_app"))
+        assertTrue(AppSettings.violations(forced).isEmpty())
+        assertTrue(AppSettings.violations(BrandSettings(locked = listOf("lock_app"))).isNotEmpty())
+        assertTrue(AppSettings.violations(BrandSettings(defaults = mapOf("ask_before_changes" to "false"))).isNotEmpty())
+        assertTrue(AppSettings.violations(BrandSettings(defaults = mapOf("lock_after" to "60"))).isNotEmpty())
+        assertEquals("1", AppSettings.effective("lock_after", null, null))
+    }
 }

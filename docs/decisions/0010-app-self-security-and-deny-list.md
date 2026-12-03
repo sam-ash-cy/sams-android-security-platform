@@ -49,3 +49,6 @@ A unit test asserts that no catalogue entry or bundle in any brand touches an it
 ## Update (P1 fixes, 2026-12-03)
 - `dumpsys` is allowlisted for `sensor_privacy` only, the one service the app parses. The earlier `^[a-z_]{2,40}$` pattern would have allowed `dumpsys account` or `notification`. A new service name needs its own entry and parser.
 - New permission `QUERY_ADVANCED_PROTECTION_MODE` (normal, granted at install), declared in `android/executors`' manifest, where it is used, and merged into the app. It lets the app read whether Android 16 Advanced Protection is on through `AdvancedProtectionManager`, and nothing else. `android.advanced-protection` is now an `info` control with a Settings fallback; on Android 15 and earlier the read returns nothing and the control is hidden by `minOs` anyway.
+
+## Update (M3b app lock, 2026-12-03)
+`androidx.biometric` merges two normal permissions, both granted at install: `USE_BIOMETRIC` and `USE_FINGERPRINT` (the deprecated pre-Android 9 name, declared by the library). It adds no components. Both permissions are used only for the optional app lock (ADR 0018).

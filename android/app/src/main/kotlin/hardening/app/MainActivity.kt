@@ -12,9 +12,14 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.remember
+import hardening.app.security.Biometrics
+import hardening.app.ui.screens.lock.LockScreen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import hardening.app.ui.navigation.AppNavDisplay
@@ -22,7 +27,8 @@ import hardening.app.ui.navigation.DeepLinks
 import hardening.app.ui.navigation.Route
 import hardening.app.ui.theme.AppTheme
 
-class MainActivity : ComponentActivity() {
+/** A FragmentActivity because BiometricPrompt needs one for the app lock (ADR 0018). */
+class MainActivity : FragmentActivity() {
     private val container get() = (application as HardeningApplication).container
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,12 +38,41 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) offerSetupOnce()
         // Window protections follow the Settings page (ADR 0018) for as long as the activity lives.
         container.settings.values.onEach(::applyWindowSettings).launchIn(lifecycleScope)
+        container.refreshLock()
         setContent {
             val theme = container.settings.values.collectAsStateWithLifecycle().value[AppSettings.THEME]
             val dark = when (theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
-            // A new link resets the stack; rotation keeps the same key, so the saved stack is restored.
-            AppTheme(darkTheme = dark, accent = container.brand.accent) { key(start) { AppNavDisplay(start) } }
+            // Not lifecycle-aware: onStop may lock, and the first frame back must already be the lock screen.
+            val locked = container.locked.collectAsState().value
+            // Keeps the back stack's saved state while the app is locked and its screens aren't composed.
+            val saved = rememberSaveableStateHolder()
+            AppTheme(darkTheme = dark, accent = container.brand.accent) {
+                if (locked) {
+                    var message by remember { mutableStateOf<String?>(null) }
+                    val method = remember { Biometrics.method(this) }
+                    LockScreen(container.brand.appName, method, message) {
+                        container.authenticate(this, "Unlock ${container.brand.appName}", null) { r ->
+                            message = (r as? Biometrics.Result.Error)?.message
+                        }
+                    }
+                } else {
+                    // A new link resets the stack; rotation keeps the same key, so the saved stack is restored.
+                    saved.SaveableStateProvider("app") { key(start) { AppNavDisplay(start) } }
+                }
+            }
         }
+    }
+
+    /** The lock times from when the app leaves the screen (ADR 0018). */
+    override fun onStart() {
+        super.onStart()
+        container.onAppShown()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // A rotation stops and starts the activity; it isn't leaving the app.
+        if (!isChangingConfigurations) container.onAppHidden()
     }
 
     /**
@@ -45,7 +80,8 @@ class MainActivity : ComponentActivity() {
      * screenshots. Overlay hiding needs Android 12 and the normal HIDE_OVERLAY_WINDOWS permission.
      */
     private fun applyWindowSettings(values: Map<String, String>) {
-        val hideRecents = values[AppSettings.HIDE_IN_RECENTS] == "true"
+        // With the lock on, Recents never shows a screen the lock is there to hide.
+        val hideRecents = values[AppSettings.HIDE_IN_RECENTS] == "true" || values[AppSettings.LOCK_APP] == "true"
         val noScreenshots = values[AppSettings.BLOCK_SCREENSHOTS] == "true"
         val secure = noScreenshots || (hideRecents && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
         if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)

@@ -23,3 +23,28 @@ Until now the app stored one preference (`setup_offered`) and had no Settings pa
 - ADR 0010's "no exported components except the launcher" now has one recorded exception (WorkManager, from M3c). Any other exported component needs its own ADR.
 - Settings keys are part of the brand schema and the future export format, so renaming one is a breaking change.
 - Deferred to later milestones: Show advanced controls (M7, which adds the "Caution" packages), Clear log and the other Data rows, and Export/Import (M6).
+
+## Update (M3b, 2026-12-03)
+**App lock, as built.**
+- New settings keys, with these defaults:
+  - `lock_app` (off, recommended)
+  - `lock_after` (minutes: `0|1|5|15`, default `1`)
+  - `ask_before_changes` (on)
+  - `confirm_before_applying` (on)
+
+  A brand may turn the lock on and lock it, but can't lock it off. The existing `AppSettings.violations` rules cover this.
+- **Dependency:** `androidx.biometric` 1.4.0. `MainActivity` is now a `FragmentActivity`. The library merges two normal permissions, `USE_BIOMETRIC` and `USE_FINGERPRINT`, and no components. See the ADR 0010 Update.
+- **Prompt:** `BIOMETRIC_STRONG or DEVICE_CREDENTIAL` with no `CryptoObject` (`security/Biometrics.kt`). The copy says "fingerprint or screen lock" only when a strong biometric is enrolled.
+- **Turning the lock on:** needs one successful prompt first. Without a screen lock the switch is disabled. A lock that is on (for example, forced by a brand) stays inactive until a screen lock exists, so it can never lock the user out.
+- **State:** lives in memory only (`core/AppLock.kt`), so a new process always starts locked.
+  - A rotation doesn't count as leaving the app.
+  - "Immediately" locks as the app leaves the screen, so the first frame back is the lock screen.
+  - The PIN fallback screen doesn't re-lock the app while a prompt is open.
+  - A prompt with no result stops counting after 2 minutes.
+  - A trip the app starts itself (Shizuku's permission dialog, a Settings page) gets 60 seconds once.
+- **While locked:** the app's screens aren't composed. A `SaveableStateHolder` keeps the back stack's state. With the lock on, Recents hides the app's screen even when Hide in Recents is off.
+- **Asking again (`ui/components/ChangeGate.kt`):**
+  - With "Ask again before changes" on, the app asks again before a bundle apply, a bundle undo, a single undo, Undo all, Restore, and applying a picked value that isn't the hardened one. One unlock covers the next 60 seconds.
+  - Lowering the app's own protections always asks again while the lock is on: turning any security setting off, changing Lock after, and Reset.
+  - Applying a single hardened value only shows the "Confirm before applying" dialog.
+- **Security review:** done before merge (appsec review plus code review). Findings and fixes are in the M3b test plan.

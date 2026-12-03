@@ -24,6 +24,13 @@ object AppSettings {
     const val SHOW_EXPERIMENTAL = "show_experimental"
     const val AUTO_RESTORE_POINT = "auto_restore_point"
     const val THEME = "theme"
+    const val LOCK_APP = "lock_app"
+    const val LOCK_AFTER = "lock_after"
+    const val ASK_BEFORE_CHANGES = "ask_before_changes"
+    const val CONFIRM_BEFORE_APPLYING = "confirm_before_applying"
+
+    /** [LOCK_AFTER] values, in minutes. "0" locks as soon as the app leaves the screen. */
+    val LOCK_AFTER_MINUTES = listOf("0", "1", "5", "15")
 
     /** [secure] is the hardened value for security settings; a brand can't make one weaker than the app's default. */
     data class Key(val default: String, val values: Set<String>, val secure: String? = null)
@@ -37,6 +44,11 @@ object AppSettings {
         SHOW_EXPERIMENTAL to Key("false", BOOL),
         AUTO_RESTORE_POINT to Key("true", BOOL, secure = "true"),
         THEME to Key("system", setOf("system", "light", "dark")),
+        // Off by default: a lock is recommended, never forced (ADR 0018). A brand may turn it on and lock it.
+        LOCK_APP to Key("false", BOOL, secure = "true"),
+        LOCK_AFTER to Key("1", LOCK_AFTER_MINUTES.toSet()),
+        ASK_BEFORE_CHANGES to Key("true", BOOL, secure = "true"),
+        CONFIRM_BEFORE_APPLYING to Key("true", BOOL, secure = "true"),
     )
 
     /** Rows that are not settings; a brand may hide [CLEAR_LOG] but never the [alwaysShown] ones. */

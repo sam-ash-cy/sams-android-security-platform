@@ -107,6 +107,7 @@ fun SetupRoute(nav: Navigator) {
     LaunchedEffect(state.shizuku) {
         if (state.shizuku == ShizukuState.PERMISSION_NEEDED && !asked) {
             asked = true
+            container.startTrip() // Shizuku's dialog is another app's screen
             container.shizuku.requestPermission()
         }
     }
@@ -119,6 +120,7 @@ fun SetupRoute(nav: Navigator) {
             },
             onAllowShizuku = {
                 vm.chose()
+                container.startTrip()
                 container.shizuku.requestPermission()
             },
             onGrantWithShizuku = {

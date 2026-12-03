@@ -25,6 +25,9 @@ import hardening.core.Confirmation
 import hardening.core.Confirmations
 import hardening.core.AppSettings
 import hardening.app.data.SettingsRepository
+import hardening.app.security.Biometrics
+import hardening.core.AppLock
+import androidx.fragment.app.FragmentActivity
 import hardening.core.StateSource
 import hardening.privilege.ShizukuState
 import kotlinx.coroutines.flow.drop
@@ -94,6 +97,51 @@ class AppContainer(context: Context) {
         val problems = block?.let(AppSettings::violations).orEmpty()
         if (problems.isNotEmpty()) report(LogLevel.WARNING, "Brand settings ignored", problems.joinToString("; "))
         SettingsRepository(appContext.getSharedPreferences("settings", Context.MODE_PRIVATE), block.takeIf { problems.isEmpty() })
+    }
+
+    /** App lock state (ADR 0018). In memory only, so a new process starts locked. */
+    val lock = AppLock(System::currentTimeMillis)
+
+    /**
+     * The lock is on and the phone has a screen lock to check against. Without one the lock stays off, so a
+     * brand that forces it on can't lock the user out of the app.
+     */
+    fun lockActive(): Boolean =
+        settings.isOn(AppSettings.LOCK_APP) && Biometrics.availability(appContext) == Biometrics.Availability.READY
+
+    fun lockAfterMinutes(): Int = settings.get(AppSettings.LOCK_AFTER).toIntOrNull() ?: 0
+
+    private val lockedFlow = MutableStateFlow(true)
+
+    /** Whether the lock screen shows instead of the app. Starts true; [onAppShown] settles it before the first frame. */
+    val locked: StateFlow<Boolean> = lockedFlow.asStateFlow()
+
+    /** Re-reads [locked] after the lock settings change. */
+    fun refreshLock() {
+        lockedFlow.value = lock.mustUnlock(lockActive())
+    }
+
+    fun onAppHidden() {
+        lock.hidden(lockAfterMinutes())
+        refreshLock()
+    }
+
+    /** Call just before sending the user to another app's screen, so the return doesn't ask to unlock at once. */
+    fun startTrip() = lock.tripStarted()
+
+    fun onAppShown() {
+        lock.shown(lockAfterMinutes())
+        refreshLock()
+    }
+
+    /** Every lock prompt goes through here, so the lock state and [locked] stay in step with it. */
+    fun authenticate(activity: FragmentActivity, title: String, subtitle: String?, onResult: (Biometrics.Result) -> Unit) {
+        lock.promptStarted()
+        Biometrics.prompt(activity, title, subtitle) { result ->
+            lock.promptEnded(result == Biometrics.Result.Success, lockAfterMinutes())
+            refreshLock()
+            onResult(result)
+        }
     }
 
     @Volatile private var visibleCache: Pair<Boolean, List<Control>>? = null
