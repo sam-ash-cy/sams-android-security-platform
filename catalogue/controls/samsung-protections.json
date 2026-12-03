@@ -542,6 +542,74 @@
         "reports/Android security toggle catalogue.md",
         "deep link unconfirmed: check with tools/settings-activities verify on One UI 8 (ADR 0011)"
       ]
+    },
+    {
+      "id": "samsung.theft.failed-auth-lock",
+      "title": "Failed authentication lock",
+      "summary": "Locks the screen after too many failed unlock attempts.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.theftprotection.TheftProtectionSettingsActivity"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "breaks": "Brief lockouts after your own failed attempts.",
+      "details": "One UI 8.5 can lock the phone after repeated failed fingerprint, face or PIN attempts, including inside apps. Turn it on in Settings, Theft protection.",
+      "pros": [
+        "Slows a thief guessing your PIN."
+      ],
+      "cons": [
+        "You may be locked out briefly after your own mistakes."
+      ],
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "One UI 8.5 release notes (TechRadar, GSMArena)",
+        "reports/Platform coverage and missed features.md",
+        "key unknown and deep link unconfirmed: check with tools/settings-activities verify on One UI 8.5 (ADR 0011)"
+      ]
+    },
+    {
+      "id": "samsung.theft.security-delay",
+      "title": "Security delay",
+      "summary": "Makes you wait an hour before changing key security settings away from trusted places.",
+      "category": "samsung-protections",
+      "mechanism": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS",
+        "component": "com.android.settings/com.samsung.android.settings.theftprotection.TheftProtectionSettingsActivity"
+      },
+      "tier": "settings_ui",
+      "risk": "medium",
+      "breaks": "Delays your own security changes away from trusted places.",
+      "details": "One UI 8.5 adds a one-hour wait, then a second biometric check, before key security changes away from trusted places. Turn it on in Settings, Theft protection.",
+      "pros": [
+        "A thief who knows your PIN can't quickly turn off protections."
+      ],
+      "cons": [
+        "Your own changes away from trusted places wait an hour."
+      ],
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "One UI 8.5 release notes (TechRadar, GSMArena)",
+        "reports/Platform coverage and missed features.md",
+        "key unknown and deep link unconfirmed: check with tools/settings-activities verify on One UI 8.5 (ADR 0011)"
+      ]
     }
   ]
 }

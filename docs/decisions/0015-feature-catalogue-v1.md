@@ -104,3 +104,22 @@ Tier key: **N** = none, **W** = WRITE_SECURE_SETTINGS, **S** = Shizuku, **UI** =
 - v1 ships about 110 catalogue entries, of which about 40 are directly toggleable.
 - Controls marked `unverified` in the report ship hidden until the device check (ADR 0014) verifies them.
 - New controls go through the data flow in ADR 0005, with no further ADR needed.
+
+## Update (platform coverage M7, 2026-12-03)
+Added (16 controls, JSON only):
+- §7: `privacy.clipboard-access-notice` (`clipboard_show_access_notifications` on).
+- Developer integrity: `dev.gpu-debug-app-unset`, `dev.global-proxy-host-unset`, and `adb.disconnect-on-revoke` (unverified, Android 16+; its copy warns that revoking also stops Shizuku).
+- Radios: `radio.captive-portal-https-default`, `radio.captive-portal-http-default`, `radio.captive-portal-https`; `radio.wifi-direct-name` and `radio.airplane-toggleable` are audit-only (`info`).
+- Lock screen: `lock.otp-redaction-wifi` (unverified, Android 16+, namespace not confirmed).
+- One UI 8.5 Theft protection: `samsung.theft.failed-auth-lock` and `samsung.theft.security-delay`, deep link plus self-report until their keys are found (ADR 0011).
+- §10 Caution packages: `pkg.caution.dqagent`, `.aware`, `.mcfserver`, `.wellbeing`, with `risk: high`. A `package` control with `risk: high` is "advanced": it is listed only with the new **Show advanced controls** setting on (`show_advanced`, off by default, ADR 0018), and `Catalogue.validate` rejects a bundle that includes one. No schema change.
+
+Left out on purpose:
+- `com.samsung.android.scpm`: already on the deny list (crash loop when disabled).
+- `com.samsung.klmsagent`: Knox licensing. Disabling it breaks Secure Folder, Samsung Pass and Health, which a hardening app shouldn't trade away.
+- Changing `captive_portal_mode`: turning detection off breaks hotel and café Wi-Fi sign-in. Only a changed address is fixed.
+- Limiting `airplane_mode_toggleable_radios` and renaming the Wi-Fi Direct device: shown, not written, because the safe value depends on the user.
+- Wi-Fi and Bluetooth radio off through `cmd`, UWB, and the `pm list packages -s` filter: each needs a new shell verb (M8+). Whether the S24 FE has UWB is still unconfirmed.
+- The "Proximity" debloat group: rated Safe but removes SmartThings and continuity, so it waits for a device check.
+- `mandatory_biometrics`, `advanced_protection_mode`, `aapm_*` and the Private Space lock: they mirror state owned by a system service, so writing them changes nothing. Advanced Protection is already read through its API (Update M1b in ADR 0007).
+- STIG KNOX IDs on the detail screen: moved to the backlog by ADR 0016.

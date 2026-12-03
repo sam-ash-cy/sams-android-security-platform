@@ -101,17 +101,19 @@ class AppContainer(context: Context) {
     /** The app lock (ADR 0018). */
     val lock = LockController(appContext) { settings }
 
-    @Volatile private var visibleCache: Pair<Boolean, List<Control>>? = null
+    @Volatile private var visibleCache: Pair<Pair<Boolean, Boolean>, List<Control>>? = null
 
     /**
      * Controls that apply to this device's OS version and maker, minus any the brand hides. Unverified
-     * controls show only with "Show experimental controls" on.
+     * controls show only with "Show experimental controls" on, Caution packages only with "Show advanced controls".
      */
     val visibleControls: List<Control> get() {
-        val experimental = settings.isOn(AppSettings.SHOW_EXPERIMENTAL)
-        visibleCache?.let { (exp, list) -> if (exp == experimental) return list }
-        return catalogue.visible("android", Build.VERSION.SDK_INT, Build.MANUFACTURER, brand = brand, showExperimental = experimental)
-            .also { visibleCache = experimental to it }
+        val flags = settings.isOn(AppSettings.SHOW_EXPERIMENTAL) to settings.isOn(AppSettings.SHOW_ADVANCED)
+        visibleCache?.let { (cached, list) -> if (cached == flags) return list }
+        return catalogue.visible(
+            "android", Build.VERSION.SDK_INT, Build.MANUFACTURER, brand = brand,
+            showExperimental = flags.first, showAdvanced = flags.second,
+        ).also { visibleCache = flags to it }
     }
 
     /** Shizuku-tier snapshot, write, read back and undo; also answers the audit's read-only shell reads. */

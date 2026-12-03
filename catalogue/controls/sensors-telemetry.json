@@ -518,6 +518,38 @@
       "sources": [
         "reports/Android security toggle catalogue.md"
       ]
+    },
+    {
+      "id": "privacy.clipboard-access-notice",
+      "title": "Clipboard access alerts",
+      "summary": "Shows a message when an app reads your clipboard.",
+      "category": "sensors-telemetry",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "clipboard_show_access_notifications"
+      },
+      "hardened": "1",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "details": "Android shows a short message when an app reads something you copied. Hardening keeps it on.",
+      "pros": [
+        "You see when an app reads a password or code you copied."
+      ],
+      "cons": [
+        "The messages can appear often with some keyboards."
+      ],
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.PRIVACY_SETTINGS"
+      },
+      "sources": [
+        "AOSP Settings.Secure.CLIPBOARD_SHOW_ACCESS_NOTIFICATIONS",
+        "ADR 0015 §7",
+        "reports/Platform coverage and missed features.md"
+      ]
     }
   ]
 }

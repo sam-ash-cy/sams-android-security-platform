@@ -11,6 +11,7 @@ import hardening.core.DomainListFile
 import hardening.core.DomainRules
 import hardening.core.Evaluator
 import hardening.core.Mechanism
+import hardening.core.Risk
 
 /** Parsed, validated catalogue. Callers supply file contents, so this stays platform-free. */
 class Catalogue(val files: List<ControlFile>, val bundles: List<Bundle>, val lists: List<DomainListFile> = emptyList()) {
@@ -30,15 +31,23 @@ class Catalogue(val files: List<ControlFile>, val bundles: List<Bundle>, val lis
         oem: String,
         brand: Brand? = null,
         showExperimental: Boolean = false,
+        showAdvanced: Boolean = false,
     ): List<Control> = controls.filter { c ->
         platform in c.platforms &&
             sdk >= c.minOs && sdk <= (c.maxOs ?: Int.MAX_VALUE) &&
             ("any" in c.oem || oem.lowercase() in c.oem) &&
             (showExperimental || c.confidence != Confidence.UNVERIFIED) &&
+            (showAdvanced || !isAdvanced(c)) &&
             (brand == null || (c.category !in brand.hiddenCategories && c.id !in brand.hiddenControls))
     }
 
     companion object {
+        /**
+         * A "Caution" package (ADR 0015 §10): disabling it has documented crashes or feature loss, so it shows
+         * only with "Show advanced controls" on and no bundle may include it.
+         */
+        fun isAdvanced(c: Control): Boolean = c.mechanism is Mechanism.Package && c.risk == Risk.HIGH
+
         val json = Json { ignoreUnknownKeys = false; classDiscriminator = "type" }
         private val ID = Regex("^[a-z0-9]+([.-][a-z0-9]+)*$")
 
@@ -73,6 +82,7 @@ class Catalogue(val files: List<ControlFile>, val bundles: List<Bundle>, val lis
             b.controls.filter { it !in byId }.forEach { add("bundle ${b.id} references unknown $it") }
             // A one-tap preset only carries controls someone has checked on a device.
             b.controls.mapNotNull { byId[it] }.filter { it.confidence == Confidence.UNVERIFIED }.forEach { add("bundle ${b.id} includes unverified ${it.id}") }
+            b.controls.mapNotNull { byId[it] }.filter(::isAdvanced).forEach { add("bundle ${b.id} includes advanced ${it.id}") }
         }
         lists.groupBy { it.id }.filter { it.value.size > 1 }.keys.forEach { add("duplicate list $it") }
         lists.forEach { addAll(DomainRules.validate(it)) }

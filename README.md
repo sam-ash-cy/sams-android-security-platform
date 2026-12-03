@@ -11,7 +11,7 @@ An offline Android app that checks your phone's security and privacy settings an
 
 ## What it does
 
-- **Checks your phone.** It reads 164 settings and shows which are hardened, which are not, and which you need to check yourself.
+- **Checks your phone.** It reads 180 settings and shows which are hardened, which are not, and which you need to check yourself.
 - **Fixes them with one switch.** If the app has the access, it makes the change and reads it back to confirm. If only Android's Settings app can change it, the switch opens the right Settings page.
 - **Bundles.** Apply a preset in one go: Recommended, Maximum, Privacy, Debloat (safe) or Stop background scanning. You see every change before anything happens.
 - **Undo.** Every change is saved first. Undo one change, undo a whole bundle, undo all, or go back to a restore point.

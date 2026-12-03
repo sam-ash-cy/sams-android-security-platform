@@ -486,6 +486,37 @@
       "sources": [
         "reports/Android security toggle catalogue.md"
       ]
+    },
+    {
+      "id": "lock.otp-redaction-wifi",
+      "title": "Hide one-time codes on Wi-Fi",
+      "summary": "Hides one-time codes in notifications on the lock screen, even on trusted Wi-Fi.",
+      "category": "lock-screen",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "secure",
+        "key": "redact_otp_on_wifi"
+      },
+      "hardened": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "details": "Android 16 can hide one-time codes in notifications while the phone is locked. This makes it do so on Wi-Fi as well.",
+      "pros": [
+        "Someone holding your locked phone can't read a login code."
+      ],
+      "cons": [
+        "You unlock to see codes."
+      ],
+      "confidence": "unverified",
+      "minOs": 36,
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.LOCK_SCREEN_SETTINGS"
+      },
+      "sources": [
+        "AOSP Settings.java android16-qpr2-release (namespace unconfirmed; not @Readable)",
+        "reports/Platform coverage and missed features.md"
+      ]
     }
   ]
 }

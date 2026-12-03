@@ -31,6 +31,7 @@ On Android 12 and older, Hide in Recents also blocks screenshots. With the app l
 | Setting | Default | What it does |
 |---|---|---|
 | Confirm before applying | On | Asks before a change or bundle is applied. |
+| Show advanced controls | Off | Also lists preinstalled apps that are risky to turn off. Some features or apps may stop working. The app checks your phone again when you change this. |
 | Show experimental controls | Off | Also lists checks not yet confirmed on real phones. They may not work on yours. The app checks your phone again when you change this. |
 | Restore point before a bundle | On | Saves a restore point before a bundle changes anything. |
 

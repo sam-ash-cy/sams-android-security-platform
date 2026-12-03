@@ -180,7 +180,10 @@
         "key": "use_open_wifi_package"
       },
       "hardened": "",
-      "labels": { "": "Off", "com.google.android.gms": "On (Google Play services)" },
+      "labels": {
+        "": "Off",
+        "com.google.android.gms": "On (Google Play services)"
+      },
       "tier": "write_secure_settings",
       "risk": "low",
       "details": "This is \"Connect to public networks\" in Wi-Fi preferences. When it's on, a network rating app (usually Google Play services) joins open networks it rates as good. Hardening turns it off. The older network_recommendations_enabled key isn't used because Android resets it straight away.",
@@ -482,6 +485,155 @@
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "radio.wifi-direct-name",
+      "title": "Wi-Fi Direct name",
+      "summary": "Shows the name nearby devices see over Wi-Fi Direct.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "info",
+        "source": "setting:global:wifi_p2p_device_name"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "details": "Nearby phones and printers see this name. Check it doesn't include your full name.",
+      "pros": [
+        "Nearby strangers can't learn your name from it."
+      ],
+      "cons": [
+        "None."
+      ],
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIFI_SETTINGS"
+      },
+      "sources": [
+        "AOSP Settings.Global.WIFI_P2P_DEVICE_NAME",
+        "reports/Platform coverage and missed features.md"
+      ]
+    },
+    {
+      "id": "radio.airplane-toggleable",
+      "title": "Radios allowed in airplane mode",
+      "summary": "Shows which radios you can turn back on in airplane mode.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "info",
+        "source": "setting:global:airplane_mode_toggleable_radios"
+      },
+      "tier": "settings_ui",
+      "risk": "low",
+      "details": "Lists the radios, such as Wi-Fi or Bluetooth, that you can turn back on while airplane mode is on. The app only shows it, because limiting it stops in-flight Wi-Fi.",
+      "pros": [
+        "You know what airplane mode really turns off."
+      ],
+      "cons": [
+        "None."
+      ],
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.AIRPLANE_MODE_SETTINGS"
+      },
+      "sources": [
+        "AOSP Settings.Global.AIRPLANE_MODE_TOGGLEABLE_RADIOS",
+        "reports/Platform coverage and missed features.md"
+      ]
+    },
+    {
+      "id": "radio.captive-portal-https-default",
+      "title": "Default sign-in check address",
+      "summary": "Checks Wi-Fi sign-in detection uses the phone's built-in address.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "captive_portal_https_url"
+      },
+      "hardened": "",
+      "default": "",
+      "tier": "write_secure_settings",
+      "risk": "medium",
+      "details": "When you join Wi-Fi, the phone visits a fixed address to see whether the network needs a sign-in page. A changed address lets whoever runs it see when and where you connect. Hardening clears it, so the built-in address is used.",
+      "pros": [
+        "Your connection checks go only to the phone maker's address."
+      ],
+      "cons": [
+        "Undoes a custom address you set on purpose."
+      ],
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIFI_SETTINGS"
+      },
+      "sources": [
+        "AOSP Settings.Global.CAPTIVE_PORTAL_HTTPS_URL; NetworkMonitor uses the default when empty",
+        "reports/Platform coverage and missed features.md"
+      ]
+    },
+    {
+      "id": "radio.captive-portal-http-default",
+      "title": "Default sign-in check address (HTTP)",
+      "summary": "Checks the plain-HTTP sign-in check uses the built-in address.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "captive_portal_http_url"
+      },
+      "hardened": "",
+      "default": "",
+      "tier": "write_secure_settings",
+      "risk": "medium",
+      "details": "The same check as above over plain HTTP, used as a backup. Hardening clears a changed address.",
+      "pros": [
+        "Your connection checks go only to the phone maker's address."
+      ],
+      "cons": [
+        "Undoes a custom address you set on purpose."
+      ],
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIFI_SETTINGS"
+      },
+      "sources": [
+        "AOSP Settings.Global.CAPTIVE_PORTAL_HTTP_URL",
+        "reports/Platform coverage and missed features.md"
+      ]
+    },
+    {
+      "id": "radio.captive-portal-https",
+      "title": "Sign-in check over HTTPS",
+      "summary": "Checks Wi-Fi sign-in detection uses HTTPS.",
+      "category": "radios-wifi",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "captive_portal_use_https"
+      },
+      "hardened": "1",
+      "default": "1",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "details": "The Wi-Fi sign-in check can use HTTPS, so the network can't fake or read it. Hardening keeps it on.",
+      "pros": [
+        "A network can't spoof the check."
+      ],
+      "cons": [
+        "None expected."
+      ],
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIFI_SETTINGS"
+      },
+      "sources": [
+        "AOSP Settings.Global.CAPTIVE_PORTAL_USE_HTTPS",
+        "reports/Platform coverage and missed features.md"
       ]
     }
   ]

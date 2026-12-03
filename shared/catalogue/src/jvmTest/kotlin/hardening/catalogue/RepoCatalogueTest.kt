@@ -104,6 +104,30 @@ class RepoCatalogueTest {
         assertTrue(safe.size <= all.size)
     }
 
+    /** M7: Caution packages are listed only with "Show advanced controls" on, and no bundle may include one. */
+    @Test fun cautionPackagesNeedShowAdvanced() {
+        val caution = catalogue.controls.filter(Catalogue::isAdvanced).map { it.id }.toSet()
+        assertTrue(caution.isNotEmpty())
+        assertTrue(caution.all { it.startsWith("pkg.caution.") }, "only Caution packages should be advanced: $caution")
+        assertTrue(catalogue.visible("android", 36, "samsung").none { it.id in caution })
+        assertEquals(caution, catalogue.visible("android", 36, "samsung", showAdvanced = true).map { it.id }.filter { it in caution }.toSet())
+        val bad = hardening.core.Bundle("x", "X", "S", listOf("pkg.caution.dqagent"))
+        assertTrue(Catalogue(catalogue.files, listOf(bad)).validate().any { "includes advanced pkg.caution.dqagent" in it })
+    }
+
+    /** M7: the cheap keys from the platform coverage report exist, Android 16-only ones are hidden until checked. */
+    @Test fun platformCoverageKeysExist() {
+        listOf("privacy.clipboard-access-notice", "dev.gpu-debug-app-unset", "dev.global-proxy-host-unset", "radio.wifi-direct-name",
+            "radio.airplane-toggleable", "radio.captive-portal-https-default", "radio.captive-portal-http-default", "radio.captive-portal-https",
+            "lock.otp-redaction-wifi", "adb.disconnect-on-revoke", "samsung.theft.failed-auth-lock", "samsung.theft.security-delay",
+        ).forEach { assertTrue(catalogue[it] != null, "missing $it") }
+        // Keys that aren't @Readable and whose namespace isn't confirmed stay experimental and Android 16+.
+        listOf("lock.otp-redaction-wifi", "adb.disconnect-on-revoke").forEach {
+            assertEquals(hardening.core.Confidence.UNVERIFIED, catalogue[it]!!.confidence)
+            assertEquals(36, catalogue[it]!!.minOs)
+        }
+    }
+
     /** M5: the ADR 0015 bundles exist, and every list a control names ships with the APK. */
     @Test fun bundlesAndListsShip() {
         assertEquals(setOf("recommended", "maximum", "privacy", "debloat-safe", "radios-off"), catalogue.bundles.map { it.id }.toSet())

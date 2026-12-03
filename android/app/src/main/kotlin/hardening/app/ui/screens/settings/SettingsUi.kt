@@ -85,6 +85,7 @@ object SettingsMapper {
             ),
             changes = listOfNotNull(
                 switch(AppSettings.CONFIRM_BEFORE_APPLYING, "Confirm before applying", "Asks before a change or bundle is applied."),
+                switch(AppSettings.SHOW_ADVANCED, "Show advanced controls", "Also lists preinstalled apps that are risky to turn off. Some features or apps may stop working."),
                 switch(AppSettings.SHOW_EXPERIMENTAL, "Show experimental controls", "Also lists checks not yet confirmed on real phones. They may not work on yours."),
                 switch(AppSettings.AUTO_RESTORE_POINT, "Restore point before a bundle", "Saves a restore point before a bundle changes anything."),
             ),

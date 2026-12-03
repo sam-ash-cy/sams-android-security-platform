@@ -24,7 +24,7 @@ The app checks again each time you return to it, so a change you made in Android
 | For your information | Shown for information only. It doesn't count towards the score. |
 | Unknown | The app couldn't read it, usually because it needs more access (for example "Not checked: Shizuku not running"). |
 
-The catalogue has 164 checks. Only those that apply to your Android version and phone maker are shown. 7 checks are not yet confirmed on real phones. They stay hidden unless you turn on **Show experimental controls** in [Settings](settings.md).
+The catalogue has 180 checks. Only those that apply to your Android version and phone maker are shown. 9 checks are not yet confirmed on real phones. They stay hidden unless you turn on **Show experimental controls** in [Settings](settings.md). 4 preinstalled apps are risky to turn off (features or apps may stop working). They stay hidden unless you turn on **Show advanced controls**, and no bundle includes them.
 
 ## A check's page
 

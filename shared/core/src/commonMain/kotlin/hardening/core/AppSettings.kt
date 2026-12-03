@@ -22,6 +22,7 @@ object AppSettings {
     const val BLOCK_SCREENSHOTS = "block_screenshots"
     const val BLOCK_OVERLAYS = "block_overlays"
     const val SHOW_EXPERIMENTAL = "show_experimental"
+    const val SHOW_ADVANCED = "show_advanced"
     const val AUTO_RESTORE_POINT = "auto_restore_point"
     const val THEME = "theme"
     const val LOCK_APP = "lock_app"
@@ -51,6 +52,7 @@ object AppSettings {
         BLOCK_SCREENSHOTS to Key("false", BOOL, secure = "true"),
         BLOCK_OVERLAYS to Key("true", BOOL, secure = "true"),
         SHOW_EXPERIMENTAL to Key("false", BOOL),
+        SHOW_ADVANCED to Key("false", BOOL),
         AUTO_RESTORE_POINT to Key("true", BOOL, secure = "true"),
         THEME to Key("system", setOf("system", "light", "dark")),
         // Off by default: a lock is recommended, never forced (ADR 0018). A brand may turn it on and lock it.

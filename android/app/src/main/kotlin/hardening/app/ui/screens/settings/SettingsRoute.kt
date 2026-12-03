@@ -75,8 +75,8 @@ fun SettingsRoute(nav: Navigator) {
     fun set(key: String, value: String) {
         container.settings.set(key, value)
         container.lock.refreshLock()
-        // Experimental changes which controls are listed, so the audit runs again.
-        if (key == AppSettings.SHOW_EXPERIMENTAL) container.audit.refresh()
+        // Experimental and advanced change which controls are listed, so the audit runs again.
+        if (key == AppSettings.SHOW_EXPERIMENTAL || key == AppSettings.SHOW_ADVANCED) container.audit.refresh()
     }
     ChangeGateDialog(gate)
     var confirmReset by remember { mutableStateOf(false) }

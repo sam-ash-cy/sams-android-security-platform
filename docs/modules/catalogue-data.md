@@ -37,9 +37,10 @@ Required: `id`, `title`, `summary`, `category`, `mechanism`, `tier`, `risk`, `co
 | `sources`, `revert` | Where the facts came from; revert strategy (default `snapshot`). |
 
 ## Counts (checked with a script on 2026-12-03)
-- 164 controls in 10 categories: accounts 8, android-protections 8, app-permissions 30, debloat 21, debug-install 17, dns-vpn-time 9, lock-screen 17, radios-wifi 18, samsung-protections 17, sensors-telemetry 19.
-- By tier: `settings_ui` 62, `shizuku` 52, `write_secure_settings` 34, `none` 16.
-- By confidence: `verified` 94, `partial` 63, `unverified` 7. Unverified controls are hidden unless the user turns on "Show experimental controls" in Settings.
+- 180 controls in 10 categories: accounts 8, android-protections 8, app-permissions 30, debloat 25, debug-install 20, dns-vpn-time 9, lock-screen 18, radios-wifi 23, samsung-protections 19, sensors-telemetry 20.
+- By tier: `settings_ui` 66, `shizuku` 56, `write_secure_settings` 42, `none` 16.
+- By confidence: `verified` 94, `partial` 77, `unverified` 9. Unverified controls are hidden unless the user turns on "Show experimental controls" in Settings.
+- 4 "advanced" controls: a `package` control with `risk: high` (the Caution debloat packages). They are hidden unless the user turns on "Show advanced controls", and no bundle may include one.
 - 5 bundles: `recommended` 22, `maximum` 56, `privacy` 17, `debloat-safe` 21, `radios-off` 12.
 - 1 domain list: `samsung-native-pro-tif`.
 - 2 brands: `default` and `sample`.
