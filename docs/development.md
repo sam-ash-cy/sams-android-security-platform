@@ -123,12 +123,12 @@ Assets per brand:
 - `app-<brand>-release-<tag>.cert.txt` (the `apksigner` certificate output)
 - `SHA256SUMS.txt` for all APKs
 
-Secrets per brand, where `<BRAND>` is the brand `id` in upper case:
+Each brand's signing secrets live in a GitHub Environment named after the brand `id` (for example `default`), so a release job only receives its own brand's secrets:
 
-- `<BRAND>_KEYSTORE_BASE64`
-- `<BRAND>_KEYSTORE_PASSWORD`
-- `<BRAND>_KEY_ALIAS`
-- `<BRAND>_KEY_PASSWORD`
+- `KEYSTORE_BASE64`
+- `KEYSTORE_PASSWORD`
+- `KEY_ALIAS`
+- `KEY_PASSWORD`
 
 CI deletes the keystore at the end of the job.
 
