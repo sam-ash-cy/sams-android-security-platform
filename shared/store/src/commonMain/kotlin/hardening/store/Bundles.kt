@@ -12,8 +12,8 @@ import hardening.core.Tier
 sealed interface BundleStep {
     val control: Control
 
-    /** Will be written through [ChangeManager] (snapshot, write, read back). */
-    data class Apply(override val control: Control) : BundleStep
+    /** Will be written through [ChangeManager] (snapshot, write, read back); [choice] is one of its `options`. */
+    data class Apply(override val control: Control, val choice: String? = null) : BundleStep
     /** Already at its hardened value; nothing to do. */
     data class Done(override val control: Control) : BundleStep
     /** Left alone, with the reason shown to the user. */
@@ -43,9 +43,11 @@ object BundlePlanner {
         // Settings writes need the app's own grant even at tier `shizuku` (ADR 0006).
         canWriteSettings: Boolean = tier == Tier.WRITE_SECURE_SETTINGS,
         unset: Set<String> = emptySet(),
+        /** Options picked for some controls, e.g. by an imported profile; checked again when written. */
+        choices: Map<String, String> = emptyMap(),
     ): List<BundleStep> = controls.map { c ->
         skipReason(c, tier, canWriteSettings, available, passing, unset)?.let { BundleStep.Skip(c, it) }
-            ?: if (c.id in passing) BundleStep.Done(c) else BundleStep.Apply(c)
+            ?: if (c.id in passing) BundleStep.Done(c) else BundleStep.Apply(c, choices[c.id])
     }
 
     /**
@@ -90,7 +92,7 @@ class BundleRunner(private val changes: ChangeManager) {
     fun apply(steps: List<BundleStep>, title: String? = null): List<Pair<Control, ChangeResult>> {
         val writes = steps.filterIsInstance<BundleStep.Apply>()
         if (title != null && writes.isNotEmpty()) changes.createRestorePoint("Before $title")
-        return writes.map { it.control to changes.apply(it.control, null) }
+        return writes.map { it.control to changes.apply(it.control, null, it.choice) }
     }
 
     /** Restores every pending change to [controlIds], newest first, like "Undo all" limited to one bundle. */

@@ -8,7 +8,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import hardening.app.ui.components.InfoBanner
 import androidx.compose.ui.tooling.preview.Preview
@@ -37,6 +42,12 @@ fun SettingsScreen(
     onOpenSetup: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
     onReset: () -> Unit = {},
+    /** Result of the last export, import or report, read out when it changes. */
+    dataMessage: String? = null,
+    showProfiles: Boolean = true,
+    onExport: () -> Unit = {},
+    onImport: () -> Unit = {},
+    onSaveReport: () -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
     Column(modifier.padding(contentPadding).verticalScroll(rememberScrollState())) {
@@ -77,6 +88,20 @@ fun SettingsScreen(
         if (ui.theme != null) {
             SectionHeader("Appearance")
             ChoiceRows(SettingsMapper.THEMES, ui.theme, ui.themeLockedBy, onTheme)
+        }
+
+        SectionHeader("Data")
+        if (showProfiles) {
+            NavRow("Export profile", onExport, supporting = "Saves which settings are hardened, to set up another phone the same way")
+            NavRow("Import profile", onImport, supporting = "Previews a saved profile's changes before anything changes")
+        }
+        NavRow("Save audit report", onSaveReport, supporting = "A Markdown file listing each check and its status, without values")
+        dataMessage?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s).semantics { liveRegion = LiveRegionMode.Polite },
+            )
         }
 
         SectionHeader("About")

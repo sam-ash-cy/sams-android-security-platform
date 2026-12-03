@@ -42,17 +42,21 @@ import hardening.core.Bundle
 import hardening.core.Status
 import hardening.store.BundlePlanner
 import hardening.core.AppSettings
+import hardening.core.Profiles
 import hardening.store.LogLevel
 
 @Composable
 fun BundlePreviewRoute(bundleId: String, nav: Navigator) {
     val container = appContainer()
     val vm = viewModel(key = "bundle-$bundleId") {
-        val bundle = container.visibleBundles.find { it.id == bundleId }
+        // An imported profile previews like a bundle, with the options the file picked.
+        val imported = container.importedProfile?.takeIf { bundleId == Profiles.BUNDLE_ID }
+        val bundle = imported?.bundle ?: container.visibleBundles.find { it.id == bundleId }
         BundlePreviewViewModel(
             container.audit, bundle, bundle?.let(container.catalogue::controlsOf).orEmpty(), container.bundles, container::canWriteSettings,
             onError = { why -> container.log.report(LogLevel.ERROR, "Bundle stopped", "${bundle?.title.orEmpty()}: $why") },
             autoRestorePoint = { container.settings.isOn(AppSettings.AUTO_RESTORE_POINT) },
+            choices = imported?.choices.orEmpty(),
         )
     }
     val state by vm.uiState.collectAsStateWithLifecycle()

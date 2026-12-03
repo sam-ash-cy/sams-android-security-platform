@@ -108,3 +108,6 @@ The notification switches appear only while the check is on, because the check i
 
 ## Update (platform coverage M7, 2026-12-03)
 - "Show advanced controls" (`show_advanced`, off) joins Changes, above "Show experimental controls". It lists the Caution debloat packages (ADR 0015 Update M7). A brand may set, lock or hide it.
+
+## Update (platform coverage M6, 2026-12-03)
+- Settings gains a **Data** section: Export profile, Import profile (a brand may hide both with the `profiles` row) and Save audit report. ADR 0010 Update M6 records the import rules. "Clear app log" is still not built.

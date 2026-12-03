@@ -22,7 +22,7 @@ class AppSettingsTest {
         AppSettings.alwaysShown.forEach { assertTrue(AppSettings.violations(BrandSettings(hidden = listOf(it))).isNotEmpty(), it) }
         assertTrue(AppSettings.violations(BrandSettings(defaults = mapOf("nope" to "true"))).isNotEmpty())
         assertTrue(AppSettings.violations(BrandSettings(defaults = mapOf("theme" to "purple"))).isNotEmpty())
-        assertTrue(AppSettings.violations(BrandSettings(hidden = listOf("show_experimental", "clear_log", "theme"))).isEmpty())
+        assertTrue(AppSettings.violations(BrandSettings(hidden = listOf("show_experimental", "clear_log", "theme", "profiles"))).isEmpty())
     }
 
     @Test fun effectiveValueOrder() {

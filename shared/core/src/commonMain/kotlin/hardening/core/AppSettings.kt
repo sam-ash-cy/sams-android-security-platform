@@ -76,6 +76,8 @@ object AppSettings {
     /** "Notifications are off" with a link to the phone's settings; shown only when it applies. */
     const val ROW_NOTIFICATION_PERMISSION = "notification_permission"
     const val CLEAR_LOG = "clear_log"
+    /** "Export profile" and "Import profile"; a managed brand may hide both. */
+    const val ROW_PROFILES = "profiles"
     val alwaysShown = setOf(ROW_VERSION, ROW_NO_TELEMETRY, ROW_RESET, ROW_ACCESS, ROW_NOTIFICATION_PERMISSION)
 
     /** Problems with a brand's block; the app ignores a block that has any, and CI rejects it. */
@@ -89,7 +91,7 @@ object AppSettings {
             }
         }
         s.locked.filter { it !in keys }.forEach { add("unknown locked setting $it") }
-        s.hidden.filter { it !in keys && it != CLEAR_LOG && it !in alwaysShown }.forEach { add("unknown hidden row $it") }
+        s.hidden.filter { it !in keys && it != CLEAR_LOG && it != ROW_PROFILES && it !in alwaysShown }.forEach { add("unknown hidden row $it") }
         s.hidden.filter { it in alwaysShown }.forEach { add("row $it can't be hidden") }
         // Locked or hidden, the user can't turn it on, so a security setting must then be on.
         (s.locked + s.hidden).toSet().forEach { k ->

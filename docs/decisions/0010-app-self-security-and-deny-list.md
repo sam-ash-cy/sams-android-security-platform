@@ -55,3 +55,9 @@ A unit test asserts that no catalogue entry or bundle in any brand touches an it
 
 ## Update (M3c background check, 2026-12-03)
 New permission: `POST_NOTIFICATIONS`. It is a runtime permission on Android 13+, requested only when the user turns on a notification (ADR 0018). WorkManager is the recorded exception in ADR 0018, which lists the four permissions and two permission-guarded exported components it merges. Every other "no exported components" rule here still applies. There is still no `INTERNET` permission.
+
+## Update (M6 export and import, 2026-12-03)
+- Files go through the Storage Access Framework (`CreateDocument`, `OpenDocument`). No storage permission and no new components. The picker is another app's screen, so the lock gets its grace first.
+- **Import is a new input boundary.** `Profiles.import` (`:shared:core`) refuses a file over 256 KB (read capped, never loaded whole), any unknown field (strict JSON), another `format`, a newer `version`, or more than 1000 controls. Each entry must name a control shown on this phone that the app itself can write, outside the deny list. A `value` must be one of that control's `options`, and `ChangeManager` checks it again when writing. Invalid ids and setting names are never echoed back.
+- **A profile can only strengthen.** Controls are previewed as a bundle ("Imported profile") and applied only from there, through the usual gate. App settings come from a fixed list (no lock, lock time, background check or notifications), can't turn a protection off, and can't change a brand-locked or brand-hidden setting. A brand may hide Export and Import (`profiles` row).
+- The import is kept in memory only, and the Markdown audit report lists checks and statuses, never values read from the phone.

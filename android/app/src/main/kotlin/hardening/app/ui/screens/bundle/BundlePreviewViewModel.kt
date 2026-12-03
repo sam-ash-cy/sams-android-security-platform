@@ -66,11 +66,13 @@ class BundlePreviewViewModel(
     private val onError: (String) -> Unit = {},
     /** "Auto restore point before a bundle" (ADR 0018); on by default. */
     private val autoRestorePoint: () -> Boolean = { true },
+    /** Options an imported profile picked (ADR 0010 Update M6). */
+    private val choices: Map<String, String> = emptyMap(),
 ) : ViewModel() {
     private val runState = MutableStateFlow(RunState())
 
     val uiState: StateFlow<BundlePreviewUiState> = combine(audit.state, runState) { load, act ->
-        when (val s = toUi(load, bundle, controls, undoable = runner.undoable(controls.map { it.id }), canWriteSettings = canWriteSettings())) {
+        when (val s = toUi(load, bundle, controls, undoable = runner.undoable(controls.map { it.id }), canWriteSettings = canWriteSettings(), choices = choices)) {
             is BundlePreviewUiState.Content -> s.copy(bundle = s.bundle.copy(busy = act.busy, message = act.message))
             else -> s
         }
@@ -81,7 +83,7 @@ class BundlePreviewViewModel(
 
     /** Applies the plan built from the latest audit, so the preview and the writes always agree. */
     fun applyBundle() = launchChange { snapshot ->
-        val steps = plan(snapshot, controls, canWriteSettings())
+        val steps = plan(snapshot, controls, canWriteSettings(), choices)
         ChangeMessages.bundleApplied(runner.apply(steps, bundle?.title?.takeIf { autoRestorePoint() }), skipped = steps.count { it is BundleStep.Skip })
     }
 
@@ -107,7 +109,7 @@ class BundlePreviewViewModel(
     }
 
     companion object {
-        fun plan(s: AuditSnapshot, controls: List<Control>, canWriteSettings: Boolean): List<BundleStep> = BundlePlanner.plan(
+        fun plan(s: AuditSnapshot, controls: List<Control>, canWriteSettings: Boolean, choices: Map<String, String> = emptyMap()): List<BundleStep> = BundlePlanner.plan(
             controls,
             s.tier,
             // Controls for hardware this phone lacks are "Not on this device", not something to apply.
@@ -115,15 +117,19 @@ class BundlePreviewViewModel(
             passing = s.findings.filter { it.status == Status.PASS }.map { it.control.id }.toSet(),
             canWriteSettings = canWriteSettings,
             unset = s.findings.filter { it.value == null && it.status != Status.UNKNOWN }.map { it.control.id }.toSet(),
+            choices = choices,
         )
 
-        fun toUi(load: AuditLoad, bundle: Bundle?, controls: List<Control>, undoable: Int, canWriteSettings: Boolean): BundlePreviewUiState = when {
+        fun toUi(
+            load: AuditLoad, bundle: Bundle?, controls: List<Control>, undoable: Int, canWriteSettings: Boolean,
+            choices: Map<String, String> = emptyMap(),
+        ): BundlePreviewUiState = when {
             bundle == null -> BundlePreviewUiState.Missing
             load is AuditLoad.Loading -> BundlePreviewUiState.Loading
             load is AuditLoad.Failed -> BundlePreviewUiState.Error(load.message)
             else -> {
                 val s = (load as AuditLoad.Ready).snapshot
-                val steps = plan(s, controls, canWriteSettings)
+                val steps = plan(s, controls, canWriteSettings, choices)
                 fun row(step: BundleStep, note: String?) = BundleRowUi(
                     id = step.control.id,
                     title = step.control.title,

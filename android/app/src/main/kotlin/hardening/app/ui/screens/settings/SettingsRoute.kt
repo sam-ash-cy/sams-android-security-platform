@@ -79,6 +79,7 @@ fun SettingsRoute(nav: Navigator) {
         if (key == AppSettings.SHOW_EXPERIMENTAL || key == AppSettings.SHOW_ADVANCED) container.audit.refresh()
     }
     ChangeGateDialog(gate)
+    val data = rememberDataActions(container, nav, gate)
     var confirmReset by remember { mutableStateOf(false) }
     if (confirmReset) {
         ConfirmDialog(
@@ -145,6 +146,11 @@ fun SettingsRoute(nav: Navigator) {
             onOpenSetup = { nav.open(Route.Setup) },
             onOpenAbout = { nav.open(Route.About) },
             onReset = { confirmReset = true },
+            dataMessage = data.message,
+            showProfiles = !container.settings.hidden(AppSettings.ROW_PROFILES),
+            onExport = data.export,
+            onImport = data.import,
+            onSaveReport = data.saveReport,
         )
     }
 }

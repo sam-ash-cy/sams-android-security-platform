@@ -5,6 +5,7 @@ import android.os.Build
 import hardening.app.BuildConfig
 import hardening.core.Brand
 import hardening.core.Bundle
+import hardening.core.ImportedProfile
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import hardening.app.HardeningApplication
@@ -86,6 +87,12 @@ class AppContainer(context: Context) {
             })
         }.filter { it.controls.isNotEmpty() }
     }
+
+    /**
+     * The last checked import, previewed as a bundle before anything changes (ADR 0010 Update M6). Memory only:
+     * an import isn't kept once the app's process ends.
+     */
+    @Volatile var importedProfile: ImportedProfile? = null
 
     /**
      * The app's own settings (ADR 0018). A brand `settings` block that breaks the rules (lowers a security

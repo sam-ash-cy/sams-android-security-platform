@@ -57,6 +57,16 @@ The interval, notification and **Battery** rows appear only while the background
 
 Choose **Same as the phone**, **Light** or **Dark**. It changes straight away.
 
+## Data
+
+Files are saved and opened with Android's file picker, so you choose where they go. The app needs no storage permission and sends nothing anywhere.
+
+- **Export profile** saves a `.json` file listing the phone settings this phone has hardened (that the app can change) and some of the app's own settings. Use it to set up another phone the same way.
+- **Import profile** opens a saved profile. The app checks the file first and tells you how many phone settings will be previewed, how many app settings change now, and how many entries were left out (the App log lists them). After **Import**, the phone settings open as an "Imported profile" preview, like a bundle. Nothing on the phone changes until you tap **Apply** there.
+- **Save audit report** saves a Markdown (`.md`) file with the date, phone model, Android version, security update, access, and each check with its status. It never includes the values the app read.
+
+A profile can only make things safer. It can't turn off one of the app's protections, can't change a setting your organisation set or hid, and can't apply a value that isn't one of a check's own choices. The app lock, lock time, background check and notifications aren't in profiles: turn them on here. Your organisation's version of the app may hide Export and Import.
+
 ## About
 
 - **Version** of the app.

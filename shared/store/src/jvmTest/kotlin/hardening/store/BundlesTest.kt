@@ -109,4 +109,18 @@ class BundlesTest {
         assertEquals(null, dev.values["global:key_b"], "an unset key is deleted again")
         assertEquals(setOf(outside.id), changes.pending().keys)
     }
+
+    /** M6: an imported profile's picked option is what gets written, and a value outside the options never is. */
+    @Test fun choicesFromAProfileAreWritten() {
+        val timeout = setting("screen_off_timeout", hardened = "<=60000").copy(options = listOf("30000", "60000"))
+        val dev = FakeDevice(mutableMapOf("global:screen_off_timeout" to "600000"))
+        val runner = BundleRunner(ChangeManager(InMemorySnapshotStore(), dev, "fp", clock = { 0L }))
+        val plan = BundlePlanner.plan(listOf(timeout), Tier.WRITE_SECURE_SETTINGS, setOf(timeout.id), emptySet(), choices = mapOf(timeout.id to "30000"))
+        assertEquals(BundleStep.Apply(timeout, "30000"), plan.single())
+        assertIs<ChangeResult.Verified>(runner.apply(plan).single().second)
+        assertEquals("30000", dev.values["global:screen_off_timeout"])
+
+        val bad = BundlePlanner.plan(listOf(timeout), Tier.WRITE_SECURE_SETTINGS, setOf(timeout.id), emptySet(), choices = mapOf(timeout.id to "999999"))
+        assertIs<ChangeResult.Failed>(runner.apply(bad).single().second)
+    }
 }

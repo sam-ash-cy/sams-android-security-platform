@@ -30,6 +30,7 @@ Package `hardening.core`.
 - `ShellCommands`: targets (`ShellTarget`, `ShellKind`), read and write argv, and output parsers for package, app-op, permission, netpolicy and sensor controls.
 - `AppSettings.violations(brandSettings)`: a brand may raise a security default, never lower it.
 - `AppLock`: in-memory lock state, so a new process always starts locked.
+- `Profiles.export` / `encode` / `import`: the profile file (`format` `hardening-profile`, `version` 1). Import checks an untrusted file and returns an `ImportedProfile` (a bundle, picked options, app settings, rejected entries); it can only strengthen (ADR 0010 Update M6).
 
 ## How to test
 ```sh

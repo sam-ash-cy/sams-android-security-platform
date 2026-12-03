@@ -30,6 +30,7 @@ Package `hardening.app`.
 - `ui/screens/setup`: `SetupFlow` (pure: which wizard step to show from live access state, Overview's access banner, Shizuku status text), `SetupWizardScreen` (`Route.SetupWizard(needsShizuku, welcome)`, first run and every "Set up access" button) and `SetupScreen` (`Route.Setup`, the access status page). Both share `SetupViewModel` and `SetupLinks`, which opens Shizuku, Play or Settings after giving the lock its grace.
 - `ui/catalogue`: `ItemUi` (sealed, one case per mechanism), `CatalogueMapper` and `CatalogueItemRow`. A new mechanism won't compile until the row handles it.
 - `ui/components`: shared rows and `StatusDefaults`; `ChangeGate` asks again before changes when the lock is on.
+- `data/AuditReport`: the Markdown report (statuses, no values). `ui/screens/settings/DataActions`: export, import and report through the system file picker; an import is held in `AppContainer.importedProfile` and previewed as `Route.BundlePreview("imported-profile")`.
 - `security/Biometrics`, `work/BackgroundCheckWorker` (unique periodic job, reads only), `work/Notifier`.
 
 ## Brand flavors
