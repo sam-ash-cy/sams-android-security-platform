@@ -7,6 +7,7 @@ import hardening.core.Risk
 import hardening.core.ShellAllowlist
 import hardening.core.ShellOutput
 import hardening.core.ShellRunner
+import hardening.core.ShellState
 import hardening.core.Tier
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -131,6 +132,16 @@ class ShellChangeManagerTest {
     }
 
     @Test
+    fun `hibernation keeps auto-revoke allowed, never ignore`() {
+        // AUTO_REVOKE_PERMISSIONS_IF_UNUSED is protective when allowed; `ignore` would turn it off.
+        val c = control("perm.hibernation", Mechanism.AppOp("AUTO_REVOKE_PERMISSIONS_IF_UNUSED")).copy(hardened = "allow")
+        phone.appops["com.example.app|AUTO_REVOKE_PERMISSIONS_IF_UNUSED"] = "ignore"
+        assertEquals(ChangeResult.Verified("allow"), changes.apply(c, "com.example.app"))
+        assertEquals("allow", phone.appops["com.example.app|AUTO_REVOKE_PERMISSIONS_IF_UNUSED"])
+        assertEquals(ChangeResult.Verified("ignore"), changes.revert("perm.hibernation@com.example.app"))
+    }
+
+    @Test
     fun `permission revoke and regrant`() {
         val c = control("perm.camera", Mechanism.Permission("android.permission.CAMERA"))
         assertEquals(ChangeResult.Verified("revoked"), changes.apply(c, "com.example.app"))
@@ -186,5 +197,39 @@ class ShellChangeManagerTest {
         val r = broken.apply(control("pkg.rubin", Mechanism.Package("com.samsung.android.rubin.app")), null)
         assertEquals(ChangeResult.Failed("Shizuku isn't available"), r)
         assertTrue(store.history().isEmpty())
+    }
+
+    @Test
+    fun `audit read reports package state without writing`() {
+        val rubin = control("pkg.rubin", Mechanism.Package("com.samsung.android.rubin.app"))
+        assertEquals(ShellState.Current("enabled"), shell.state(rubin))
+        assertEquals(ShellState.NotInstalled, shell.state(control("pkg.gone", Mechanism.Package("com.example.gone"))))
+        assertTrue(phone.runs.none { ShellAllowlist.isWrite(ShellAllowlist.parse(it)) })
+    }
+
+    @Test
+    fun `audit read leaves per-app controls unchecked and reports Shizuku down`() {
+        assertEquals(ShellState.NotChecked, shell.state(control("perm.camera", Mechanism.Permission("android.permission.CAMERA"))))
+        val down = ShellChangeManager(store, { error("no binder") }, "fp", { 1L })
+        assertEquals(ShellState.NotChecked, down.state(control("pkg.rubin", Mechanism.Package("com.samsung.android.rubin.app"))))
+    }
+
+    @Test
+    fun `drift check covers Shizuku changes`() {
+        val log = InMemoryEventLog()
+        val m = ChangeManager(store, NoSettings, "fp", shell, log) { 1L }
+        m.apply(control("pkg.rubin", Mechanism.Package("com.samsung.android.rubin.app")), null)
+        assertEquals(0, m.checkDrift())
+        phone.disabled.clear() // the user turned the app back on outside this app
+        assertEquals(1, m.checkDrift())
+        assertEquals(1, log.entries().count { it.title == ChangeManager.DRIFT_TITLE && it.controlId == "pkg.rubin" })
+    }
+
+    @Test
+    fun `drift check skips Shizuku changes while Shizuku is down`() {
+        changes.apply(control("pkg.rubin", Mechanism.Package("com.samsung.android.rubin.app")), null)
+        val down = ChangeManager(store, NoSettings, "fp", ShellChangeManager(store, { error("no binder") }, "fp", { 1L })) { 1L }
+        phone.disabled.clear()
+        assertEquals(0, down.checkDrift())
     }
 }

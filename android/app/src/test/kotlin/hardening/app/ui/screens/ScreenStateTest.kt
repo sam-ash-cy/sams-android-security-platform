@@ -5,11 +5,13 @@ import hardening.app.data.AuditSnapshot
 import hardening.app.ui.catalogue.ItemUi
 import hardening.app.ui.screens.category.CategoryListUiState
 import hardening.app.ui.screens.category.CategoryListViewModel
+import hardening.app.ui.screens.control.ConfirmUi
 import hardening.app.ui.screens.control.ControlDetailUiState
 import hardening.app.ui.screens.control.ControlDetailViewModel
 import hardening.app.ui.screens.overview.OverviewUiState
 import hardening.app.ui.screens.overview.OverviewViewModel
 import hardening.core.Confidence
+import hardening.core.Confirmations
 import hardening.core.Control
 import hardening.core.ControlFile
 import hardening.core.Finding
@@ -65,6 +67,18 @@ class ScreenStateTest {
         val c = (ControlDetailViewModel.toUi(ready, "c") as ControlDetailUiState.Content).control
         assertEquals("android.settings.SETTINGS", c.settingsAction)
         assertEquals(ControlDetailUiState.Missing, ControlDetailViewModel.toUi(ready, "zzz"))
+    }
+
+    @Test fun settingsOnlyControlOffersConfirmation() {
+        fun confirm(reason: String): ConfirmUi {
+            val f = Finding(control("c", Mechanism.Intent(action = "android.settings.SETTINGS")), Status.MANUAL, null, reason)
+            val load = AuditLoad.Ready(AuditSnapshot(Tier.NONE, listOf(ControlFile("cat", "Category", listOf(f.control))), listOf(f)))
+            return (ControlDetailViewModel.toUi(load, "c") as ControlDetailUiState.Content).control.confirm
+        }
+        assertEquals(ConfirmUi.UNCONFIRMED, confirm("Check"))
+        assertEquals(ConfirmUi.CONFIRMED, confirm(Confirmations.CONFIRMED))
+        assertEquals(ConfirmUi.CONFIRM_AGAIN, confirm(Confirmations.CONFIRM_AGAIN))
+        assertEquals(ConfirmUi.NOT_CONFIRMABLE, (ControlDetailViewModel.toUi(ready, "b") as ControlDetailUiState.Content).control.confirm)
     }
 
     @Test fun loadingAndFailurePassThrough() {

@@ -45,3 +45,7 @@ A unit test asserts that no catalogue entry or bundle in any brand touches an it
 - The app is safe by construction, and a malicious or broken catalogue PR fails CI.
 - Some aggressive debloating is deliberately impossible.
 - Every PR runs `/security-review`.
+
+## Update (P1 fixes, 2026-12-03)
+- `dumpsys` is allowlisted for `sensor_privacy` only, the one service the app parses. The earlier `^[a-z_]{2,40}$` pattern would have allowed `dumpsys account` or `notification`. A new service name needs its own entry and parser.
+- New permission `QUERY_ADVANCED_PROTECTION_MODE` (normal, granted at install), declared in `android/executors`' manifest, where it is used, and merged into the app. It lets the app read whether Android 16 Advanced Protection is on through `AdvancedProtectionManager`, and nothing else. `android.advanced-protection` is now an `info` control with a Settings fallback; on Android 15 and earlier the read returns nothing and the control is hidden by `minOs` anyway.

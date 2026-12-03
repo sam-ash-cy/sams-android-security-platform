@@ -20,6 +20,11 @@ import hardening.core.Mechanism
 import hardening.core.ShellAllowlist
 import hardening.executors.ShellExecutor
 import hardening.store.ShellChangeManager
+import hardening.core.ShellState
+import hardening.core.Confirmation
+import hardening.core.Confirmations
+import hardening.core.StateSource
+import hardening.privilege.ShizukuState
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -83,23 +88,69 @@ class AppContainer(context: Context) {
         catalogue.visible("android", Build.VERSION.SDK_INT, Build.MANUFACTURER, brand = brand)
     }
 
+    /** Shizuku-tier snapshot, write, read back and undo; also answers the audit's read-only shell reads. */
+    private val shellChanges: ShellChangeManager by lazy {
+        ShellChangeManager(snapshotStore, shell, Build.FINGERPRINT, System::currentTimeMillis)
+    }
+    private val snapshotStore by lazy { FileSnapshotStore(File(appContext.filesDir, "snapshots.json")) }
+
+    /**
+     * Public reads, plus Shizuku reads of packages and kill switches while Shizuku is ready (ADR 0007).
+     * When it isn't, those controls show "Not checked" rather than a guess.
+     */
+    private val stateSource = object : StateSource by AndroidStateSource(appContext) {
+        override fun shellState(c: Control): ShellState =
+            if (shizuku.state.value == ShizukuState.READY) shellChanges.state(c) else ShellState.NotChecked
+    }
+
     val audit = AuditRepository(
         files = { catalogue.files },
         visibleControls = { visibleControls },
-        stateSource = AndroidStateSource(appContext),
+        stateSource = stateSource,
         tier = { tiers.current() },
         scope = appScope,
         dispatcher = Dispatchers.Default,
+        confirmations = ::confirmations,
+        fingerprint = Build.FINGERPRINT,
     )
+
+    private val confirmPrefs by lazy { appContext.getSharedPreferences("confirmations", Context.MODE_PRIVATE) }
+
+    /** Settings-only controls the user said they changed, by control id (ADR 0007). */
+    fun confirmations(): Map<String, Confirmation> =
+        confirmPrefs.all.mapNotNull { (id, v) -> (v as? String)?.let(Confirmations::decode)?.let { id to it } }.toMap()
+
+    /** Records that the user changed [controlId] in Settings on this build, or clears it. Re-runs the audit. */
+    fun setConfirmed(controlId: String, confirmed: Boolean) {
+        confirmPrefs.edit().apply {
+            if (confirmed) putString(controlId, Confirmations.encode(Confirmation(System.currentTimeMillis(), Build.FINGERPRINT)))
+            else remove(controlId)
+        }.apply()
+        audit.refresh()
+    }
+
+    /**
+     * Stores this build's fingerprint and logs the first start after an OS update. The audit runs on every
+     * start anyway; the log entry gives a reset setting context. Confirmations compare fingerprints themselves.
+     */
+    private fun noteOsUpdate() {
+        val last = prefs.getString(BUILD_FINGERPRINT, null)
+        if (last == Build.FINGERPRINT) return
+        prefs.edit().putString(BUILD_FINGERPRINT, Build.FINGERPRINT).apply()
+        if (last != null) {
+            appScope.launch(Dispatchers.IO) {
+                runCatching { events.add(LogEntry(System.currentTimeMillis(), LogLevel.INFO, OS_UPDATED, "Settings were checked again. Confirm Settings-only items again.")) }
+            }
+        }
+    }
 
     /** Snapshot, write, read back, undo (ADR 0007). Snapshots stay in app-internal storage (ADR 0010). */
     val changes: ChangeManager by lazy {
-        val store = FileSnapshotStore(File(appContext.filesDir, "snapshots.json"))
         ChangeManager(
-            store,
+            snapshotStore,
             SettingsWriter(appContext.contentResolver),
             Build.FINGERPRINT,
-            shell = ShellChangeManager(store, shell, Build.FINGERPRINT, System::currentTimeMillis),
+            shell = shellChanges,
             log = events,
             clock = System::currentTimeMillis,
         )
@@ -138,14 +189,29 @@ class AppContainer(context: Context) {
         problemsFlow.value = 0
     }
 
+    /**
+     * True once the user has made a choice on the first-run Setup page. Set on a choice, never when the
+     * page opens, so backing out by accident offers Setup again on the next launch.
+     */
+    val setupOffered: Boolean get() = prefs.getBoolean(SETUP_OFFERED, false)
+
+    fun markSetupOffered() {
+        prefs.edit().putBoolean(SETUP_OFFERED, true).apply()
+    }
+
     private companion object {
         const val LOG_SEEN_AT = "log_seen_at"
+        // Key name is stable: it predates this class and existing installs already hold it.
+        const val SETUP_OFFERED = "setup_offered"
+        const val BUILD_FINGERPRINT = "build_fingerprint"
+        const val OS_UPDATED = "Android was updated"
     }
 
     /** Bundle apply and undo, one control at a time through [changes]. */
     val bundles: BundleRunner by lazy { BundleRunner(changes) }
 
     init {
+        noteOsUpdate()
         shizuku.start()
         // Re-run the audit when Shizuku starts, stops or is allowed, so the tier shown stays true.
         shizuku.state.drop(1).onEach { audit.refresh() }.launchIn(appScope)
@@ -167,22 +233,23 @@ class AppContainer(context: Context) {
 
     fun canWriteSettings(): Boolean = tiers.canWriteSettings()
 
-    /** Uses Shizuku to give this app secure settings access, so Setup needs no computer step. */
-    fun grantSettingsWithShizuku(): Boolean {
+    /**
+     * Uses Shizuku to give this app secure settings access, so Setup needs no computer step.
+     * Returns null on success, else the reason, which Setup shows and the app log keeps.
+     */
+    fun grantSettingsWithShizuku(): String? {
         val argv = ShellAllowlist.argv(
             Mechanism.Shell("pm.grant", listOf(appContext.packageName, "android.permission.WRITE_SECURE_SETTINGS")),
         )
         val out = runCatching { shell.run(argv) }
-        val ok = out.getOrNull()?.exitCode == 0 && canWriteSettings()
-        if (!ok) {
-            val why = out.exceptionOrNull()?.let { it.message ?: it::class.simpleName }
-                ?: out.getOrNull()?.let { r ->
-                    if (r.exitCode == 0) "The command ran, but Android still reports no access"
-                    else r.stderr.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: "Exit code ${r.exitCode}"
-                }
-                ?: "Unknown reason"
-            report(LogLevel.ERROR, "Shizuku couldn't grant secure settings access", why)
-        }
-        return ok
+        if (out.getOrNull()?.exitCode == 0 && canWriteSettings()) return null
+        val why = out.exceptionOrNull()?.let { it.message ?: it::class.simpleName }
+            ?: out.getOrNull()?.let { r ->
+                if (r.exitCode == 0) "The command ran, but Android still reports no access"
+                else r.stderr.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: "Exit code ${r.exitCode}"
+            }
+            ?: "Unknown reason"
+        report(LogLevel.ERROR, "Shizuku couldn't grant secure settings access", why)
+        return why
     }
 }

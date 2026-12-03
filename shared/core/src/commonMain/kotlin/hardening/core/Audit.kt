@@ -22,13 +22,33 @@ interface StateSource {
 
     /** Whether the device has hardware [name] (an Android feature); null when the platform can't tell. */
     fun hasFeature(name: String): Boolean? = null
+
+    /**
+     * The current state of a Shizuku-tier control with a fixed target (a package or a kill switch), in
+     * [ShellCommands] words. [ShellState.NotChecked] by default: the platform has no shell, or Shizuku isn't running.
+     */
+    fun shellState(c: Control): ShellState = ShellState.NotChecked
+}
+
+/** A read of a Shizuku-tier control (ADR 0007). Reads only; the audit never writes. */
+sealed interface ShellState {
+    data object NotChecked : ShellState
+    data object NotInstalled : ShellState
+    data class Unreadable(val reason: String) : ShellState
+    data class Current(val state: String) : ShellState
 }
 
 object Evaluator {
     private val INFO_SETTING = Regex("^setting:(global|secure|system):([a-z][a-z0-9_.]{0,80})$")
 
     /** Facts a platform [StateSource] must answer; catalogue validation rejects any other `info.source`. */
-    val knownFacts: Set<String> = setOf("keyguard:secure", "build:security_patch_age_days", "webview:package")
+    val knownFacts: Set<String> = setOf(
+        "keyguard:secure", "build:security_patch_age_days", "webview:package",
+        // NfcAdapter.isEnabled and DevicePolicyManager.getActiveAdmins: public reads, no permission.
+        "nfc:enabled", "device_admin:packages",
+        // AdvancedProtectionManager (Android 16): needs the normal QUERY_ADVANCED_PROTECTION_MODE permission.
+        "advanced_protection:enabled",
+    )
 
     fun isKnownInfoSource(source: String): Boolean = INFO_SETTING.matches(source) || source in knownFacts
 
@@ -56,10 +76,37 @@ object Evaluator {
             }
         }
         is Mechanism.Intent -> Finding(c, Status.MANUAL, null, "Check and change this in Settings")
-        is Mechanism.Package -> Finding(c, Status.MANUAL, null, "Check whether this app is installed, then disable it with Shizuku")
-        is Mechanism.Shell -> Finding(c, Status.MANUAL, null, "Turn this on with Shizuku when you need it")
+        is Mechanism.Package -> shell(c, source)
+        is Mechanism.Shell -> if (ShellCommands.handles(c)) shell(c, source) else Finding(c, Status.MANUAL, null, "Turn this on with Shizuku when you need it")
         is Mechanism.DomainList -> Finding(c, Status.MANUAL, null, "Open the list and add it to your DNS or firewall app")
-        else -> Finding(c, Status.MANUAL, null, "Set per app: enter an app's package name to change it")
+        is Mechanism.AppOp, is Mechanism.Permission, is Mechanism.NetPolicy ->
+            if (ShellCommands.needsApp(c)) Finding(c, Status.MANUAL, null, "Set per app: enter an app's package name to change it")
+            else shell(c, source)
+    }
+
+    /** Reason shown for Shizuku-tier controls when Shizuku isn't running; the score leaves them out. */
+    const val SHIZUKU_DOWN = "Not checked: Shizuku not running"
+
+    /**
+     * Scores a Shizuku-tier control from [StateSource.shellState]. A package that isn't installed passes.
+     * Kill switches are on-demand, so their state is reported, never scored.
+     */
+    private fun shell(c: Control, source: StateSource): Finding {
+        val t = try { ShellCommands.target(c, null) } catch (e: Exception) {
+            return Finding(c, Status.UNKNOWN, null, e.message ?: "Can't be checked")
+        }
+        return when (val r = try { source.shellState(c) } catch (_: Exception) { ShellState.Unreadable("Couldn't read the current state") }) {
+            ShellState.NotChecked -> Finding(c, Status.MANUAL, null, SHIZUKU_DOWN)
+            is ShellState.Unreadable -> Finding(c, Status.UNKNOWN, null, r.reason)
+            ShellState.NotInstalled ->
+                if (t.kind == ShellKind.PACKAGE) Finding(c, Status.PASS, null, "Not installed")
+                else Finding(c, Status.INFO, null, "The app isn't installed")
+            is ShellState.Current -> when {
+                t.kind == ShellKind.SENSOR -> Finding(c, Status.INFO, r.state, if (r.state == ShellCommands.BLOCKED) "Blocked now" else "Allowed now")
+                r.state == ShellCommands.hardenedState(c, t) -> Finding(c, Status.PASS, r.state, "Matches ${r.state}")
+                else -> Finding(c, Status.FAIL, r.state, "Expected ${ShellCommands.hardenedState(c, t)}")
+            }
+        }
     }
 
     /**

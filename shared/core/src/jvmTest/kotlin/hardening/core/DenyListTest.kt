@@ -65,6 +65,9 @@ class DenyListTest {
         assertNotNull(ShellAllowlist.violation(Mechanism.Shell("settings.put", listOf("global", "wifi_on", "0"))))
         assertNotNull(ShellAllowlist.violation(Mechanism.Shell("pm.disable-user", listOf("com.android.systemui"))))
         assertNotNull(ShellAllowlist.violation(Mechanism.Shell("dumpsys", listOf("a b"))))
+        // Only services the app parses; account or notification dumps would leak personal data.
+        assertNotNull(ShellAllowlist.violation(Mechanism.Shell("dumpsys", listOf("account"))))
+        assertEquals(null, ShellAllowlist.violation(Mechanism.Shell("dumpsys", listOf("sensor_privacy"))))
         assertFailsWith<DeniedException> { DenyList.check(ctl(Mechanism.Shell("pm.disable-user", listOf("com.android.vending")))) }
     }
 

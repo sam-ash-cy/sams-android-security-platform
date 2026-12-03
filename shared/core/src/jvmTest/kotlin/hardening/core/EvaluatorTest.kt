@@ -106,4 +106,37 @@ class EvaluatorTest {
         assertEquals(50, s.percent); assertEquals(1, s.unknown)
         assertNull(Evaluator.score(emptyList()).percent)
     }
+
+    private fun shellSource(state: ShellState) = object : StateSource {
+        override fun setting(namespace: Namespace, key: String): String? = null
+        override fun fact(name: String): String? = null
+        override fun shellState(c: Control) = state
+    }
+
+    private val rubin = control(Mechanism.Package("com.samsung.android.rubin.app"), hardened = null)
+
+    @Test fun packageScoredFromShizukuRead() {
+        assertEquals(Status.PASS, Evaluator.evaluate(rubin, shellSource(ShellState.Current("disabled"))).status)
+        assertEquals(Status.FAIL, Evaluator.evaluate(rubin, shellSource(ShellState.Current("enabled"))).status)
+        assertEquals(Status.PASS, Evaluator.evaluate(rubin, shellSource(ShellState.NotInstalled)).status)
+        assertEquals(Status.UNKNOWN, Evaluator.evaluate(rubin, shellSource(ShellState.Unreadable("x"))).status)
+    }
+
+    @Test fun shizukuDownIsNotCheckedNotScored() {
+        val f = Evaluator.evaluate(rubin, Fake())
+        assertEquals(Status.MANUAL, f.status)
+        assertEquals(Evaluator.SHIZUKU_DOWN, f.reason)
+    }
+
+    @Test fun killSwitchIsReportedNotScored() {
+        val cam = control(Mechanism.Shell("sensor_privacy.camera", emptyList()), hardened = null)
+        val f = Evaluator.evaluate(cam, shellSource(ShellState.Current("allowed")))
+        assertEquals(Status.INFO, f.status); assertEquals("allowed", f.value)
+    }
+
+    @Test fun perAppControlNeverAsksTheShell() {
+        val c = control(Mechanism.Permission("android.permission.CAMERA"), hardened = null)
+        val f = Evaluator.evaluate(c, shellSource(ShellState.Current("granted")))
+        assertEquals(Status.MANUAL, f.status); assertTrue("package name" in f.reason)
+    }
 }

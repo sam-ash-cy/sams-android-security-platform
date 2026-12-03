@@ -1,6 +1,7 @@
 package hardening.app.ui.screens.setup
 
 import hardening.app.ui.components.PrimaryButton
+import hardening.app.ui.components.SecondaryButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -53,20 +54,32 @@ data class SetupUiState(
     val shizuku: ShizukuState = ShizukuState.NOT_INSTALLED,
     val canWriteSettings: Boolean = false,
     val message: String? = null,
+    /** False until the user makes a choice on first run; shows the read-only way out. */
+    val setupOffered: Boolean = true,
 )
 
 class SetupViewModel(
     audit: AuditRepository,
     shizuku: StateFlow<ShizukuState>,
     private val canWriteSettings: () -> Boolean,
+    private val setupOffered: () -> Boolean,
+    private val markSetupOffered: () -> Unit,
 ) : ViewModel() {
     private val message = MutableStateFlow<String?>(null)
+    private val offered = MutableStateFlow(setupOffered())
 
-    val uiState: StateFlow<SetupUiState> = combine(audit.state, shizuku, message) { load, sh, msg ->
-        SetupUiState((load as? AuditLoad.Ready)?.snapshot?.tier, sh, canWriteSettings(), msg)
+    val uiState: StateFlow<SetupUiState> = combine(audit.state, shizuku, message, offered) { load, sh, msg, off ->
+        SetupUiState((load as? AuditLoad.Ready)?.snapshot?.tier, sh, canWriteSettings(), msg, off)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SetupUiState(null))
 
     fun show(text: String) { message.value = text }
+
+    /** Any choice on Setup counts: the read-only exit, allowing Shizuku, or a grant. */
+    fun chose() {
+        if (offered.value) return
+        markSetupOffered()
+        offered.value = true
+    }
 }
 
 /** Uses the installed package, since each brand flavour has its own application id. */
@@ -75,7 +88,12 @@ fun grantCommand(packageName: String) = "adb shell pm grant $packageName android
 @Composable
 fun SetupRoute(nav: Navigator) {
     val container = appContainer()
-    val vm = viewModel { SetupViewModel(container.audit, container.shizuku.state, container::canWriteSettings) }
+    val vm = viewModel {
+        SetupViewModel(
+            container.audit, container.shizuku.state, container::canWriteSettings,
+            { container.setupOffered }, container::markSetupOffered,
+        )
+    }
     val state by vm.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
@@ -95,11 +113,22 @@ fun SetupRoute(nav: Navigator) {
     AppScaffold(title = "Setup", nav = nav) { padding ->
         SetupScreen(
             state, padding,
-            onAllowShizuku = { container.shizuku.requestPermission() },
+            onCheckOnly = {
+                vm.chose()
+                nav.back()
+            },
+            onAllowShizuku = {
+                vm.chose()
+                container.shizuku.requestPermission()
+            },
             onGrantWithShizuku = {
+                vm.chose()
                 scope.launch {
-                    val ok = withContext(Dispatchers.IO) { container.grantSettingsWithShizuku() }
-                    vm.show(if (ok) "Secure settings access granted." else "Shizuku couldn't grant secure settings access.")
+                    val why = withContext(Dispatchers.IO) { container.grantSettingsWithShizuku() }
+                    vm.show(
+                        if (why == null) "Secure settings access granted."
+                        else "Shizuku couldn't grant secure settings access: $why. The app log has the details.",
+                    )
                     container.audit.refresh()
                 }
             },
@@ -112,6 +141,7 @@ fun SetupScreen(
     state: SetupUiState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    onCheckOnly: () -> Unit = {},
     onAllowShizuku: () -> Unit = {},
     onGrantWithShizuku: () -> Unit = {},
 ) {
@@ -122,14 +152,21 @@ fun SetupScreen(
                 "below. Android doesn't offer these as a normal permission pop-up, so they're set up once here. " +
                 "The app never asks for internet, location, contacts, camera or other personal data.",
         )
+        if (!state.setupOffered) {
+            SecondaryButton(
+                "Check my phone only",
+                onCheckOnly,
+                Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s),
+            )
+        }
         DetailRow(
             "Current access",
             when (state.tier) {
                 null -> "Checking…"
-                Tier.NONE -> "Read-only"
+                // SETTINGS_UI is a control tier, never a detected one (TierDetector), so it reads as read-only.
+                Tier.NONE, Tier.SETTINGS_UI -> "Read-only"
                 Tier.WRITE_SECURE_SETTINGS -> "Secure settings"
                 Tier.SHIZUKU -> if (state.canWriteSettings) "Shizuku and secure settings" else "Shizuku"
-                Tier.SETTINGS_UI -> "System Settings only"
             },
         )
         SectionHeader("Secure settings access")

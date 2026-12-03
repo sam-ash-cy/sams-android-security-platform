@@ -231,9 +231,15 @@ class ChangeManager(
         history.forEach { if (it.kind == SnapshotKind.APPLY || it.kind == SnapshotKind.RESTORE) latest[it.controlId] = it }
         val drifted = store.pending().keys.mapNotNull { id ->
             val s = latest[id] ?: return@mapNotNull null
-            val ns = Namespace.entries.firstOrNull { it.wire == s.namespace } ?: return@mapNotNull null
-            val key = s.key ?: return@mapNotNull null
-            val now = try { access.read(ns, key) } catch (_: SecurityException) { return@mapNotNull null }
+            val ns = Namespace.entries.firstOrNull { it.wire == s.namespace }
+            val now = if (ns == null) {
+                // A Shizuku change: checked only while Shizuku runs; unreadable means not checked, never drifted.
+                if (ShellKind.fromWire(s.namespace) == null) return@mapNotNull null
+                shell?.stateNow(s) ?: return@mapNotNull null
+            } else {
+                val key = s.key ?: return@mapNotNull null
+                try { access.read(ns, key) } catch (_: SecurityException) { return@mapNotNull null }
+            }
             if (now == s.after) null else Triple(s, now, id)
         }
         val logged = log?.entries().orEmpty()

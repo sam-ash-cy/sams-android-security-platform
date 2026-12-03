@@ -44,19 +44,13 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * First launch without write access opens Setup over Overview, once. The app needs no runtime
-     * permission dialogs: write access comes from adb or Shizuku, which Setup walks through.
+     * First launch without write access opens Setup over Overview until the user makes a choice there
+     * (Setup marks it). The app needs no runtime permission dialogs: write access comes from adb or
+     * Shizuku, which Setup walks through.
      */
     private fun offerSetupOnce() {
-        if (start != listOf(Route.Overview) || container.canWriteSettings()) return
-        val prefs = getSharedPreferences("app", MODE_PRIVATE)
-        if (prefs.getBoolean(SETUP_OFFERED, false)) return
-        prefs.edit().putBoolean(SETUP_OFFERED, true).apply()
+        if (start != listOf(Route.Overview) || container.canWriteSettings() || container.setupOffered) return
         start = listOf(Route.Overview, Route.Setup)
-    }
-
-    private companion object {
-        const val SETUP_OFFERED = "setup_offered"
     }
 
     /** A validated deep link becomes the starting stack; anything else starts at Overview. */

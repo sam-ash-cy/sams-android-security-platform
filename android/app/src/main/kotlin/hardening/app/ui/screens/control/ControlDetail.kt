@@ -65,6 +65,7 @@ import hardening.app.ui.navigation.Route
 import hardening.app.ui.theme.AppTheme
 import hardening.app.ui.theme.LocalSpacing
 import hardening.core.Confidence
+import hardening.core.Confirmations
 import hardening.core.Evaluator
 import hardening.core.Finding
 import hardening.core.Mechanism
@@ -105,7 +106,11 @@ data class ControlDetailUi(
     val reportOnly: Boolean = false,
     /** The phone lacks the hardware this needs: nothing to change, so no switch and no Settings button. */
     val unavailable: Boolean = false,
+    /** Settings-only: whether the user has said they changed it (ADR 0007). */
+    val confirm: ConfirmUi = ConfirmUi.NOT_CONFIRMABLE,
 )
+
+enum class ConfirmUi { NOT_CONFIRMABLE, UNCONFIRMED, CONFIRMED, CONFIRM_AGAIN }
 
 sealed interface ControlDetailUiState {
     data object Loading : ControlDetailUiState
@@ -158,6 +163,12 @@ class ControlDetailViewModel(private val audit: AuditRepository, private val con
                 currentRaw = f.value,
                 reportOnly = c.tier == Tier.NONE && c.hardened == null && c.mechanism !is Mechanism.DomainList,
                 unavailable = f.reason == Evaluator.NO_HARDWARE,
+                confirm = when {
+                    !Confirmations.confirmable(f) -> ConfirmUi.NOT_CONFIRMABLE
+                    f.reason == Confirmations.CONFIRMED -> ConfirmUi.CONFIRMED
+                    f.reason == Confirmations.CONFIRM_AGAIN -> ConfirmUi.CONFIRM_AGAIN
+                    else -> ConfirmUi.UNCONFIRMED
+                },
             )
         }
     }
@@ -221,6 +232,7 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
             choice = choice,
             onChoice = { choice = it; message = null },
             onOpenList = { nav.open(Route.DomainList(it)) },
+            onConfirm = { container.setConfirmed(controlId, it) },
         )
     }
 }
@@ -258,6 +270,7 @@ fun ControlDetailScreen(
     onOpenList: (String) -> Unit = {},
     choice: String? = null,
     onChoice: (String) -> Unit = {},
+    onConfirm: (Boolean) -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
     when (state) {
@@ -298,6 +311,14 @@ fun ControlDetailScreen(
                             SecondaryButton("Change in Settings", { onOpenSettings(c.settingsAction) }, Modifier.padding(top = spacing.s))
                         } else {
                             PrimaryButton("Change in Settings", { onOpenSettings(c.settingsAction) }, Modifier.padding(top = spacing.s))
+                        }
+                    }
+                    if (inSettings) {
+                        when (c.confirm) {
+                            ConfirmUi.UNCONFIRMED -> SecondaryButton("I've changed it in Settings", { onConfirm(true) }, Modifier.padding(top = spacing.s))
+                            ConfirmUi.CONFIRM_AGAIN -> SecondaryButton("Confirm again", { onConfirm(true) }, Modifier.padding(top = spacing.s))
+                            ConfirmUi.CONFIRMED -> SecondaryButton("Not changed after all", { onConfirm(false) }, Modifier.padding(top = spacing.s))
+                            ConfirmUi.NOT_CONFIRMABLE -> Unit
                         }
                     }
                     if (c.listId != null) {

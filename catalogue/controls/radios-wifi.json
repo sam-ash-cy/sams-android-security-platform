@@ -338,10 +338,11 @@
       "category": "radios-wifi",
       "requires": "android.hardware.nfc",
       "mechanism": {
-        "type": "intent",
-        "action": "android.settings.NFC_SETTINGS"
+        "type": "info",
+        "source": "nfc:enabled"
       },
-      "tier": "shizuku",
+      "hardened": "false",
+      "tier": "settings_ui",
       "risk": "low",
       "breaks": "Tap to pay.",
       "details": "NFC is used for tap to pay and pairing. Hardening means turning it off when you're not paying, in Settings.",
@@ -352,6 +353,10 @@
         "Tap to pay needs NFC on."
       ],
       "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.NFC_SETTINGS"
+      },
       "sources": [
         "reports/Android security toggle catalogue.md"
       ]

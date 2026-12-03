@@ -403,6 +403,7 @@
         "type": "appop",
         "op": "AUTO_REVOKE_PERMISSIONS_IF_UNUSED"
       },
+      "hardened": "allow",
       "tier": "shizuku",
       "risk": "low",
       "breaks": "Rarely used apps lose permissions.",

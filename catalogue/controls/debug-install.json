@@ -436,18 +436,23 @@
       "summary": "Only Find My Mobile and Google should be device admins.",
       "category": "debug-install",
       "mechanism": {
-        "type": "info"
+        "type": "info",
+        "source": "device_admin:packages"
       },
-      "tier": "shizuku",
+      "tier": "settings_ui",
       "risk": "medium",
-      "details": "Device admin apps can lock or wipe the phone and enforce policies. Only Find My Mobile, Google and your work apps should be listed. Check this in Settings. Not confirmed on every phone.",
+      "details": "Device admin apps can lock or wipe the phone and enforce policies. Only Find My Mobile, Google and your work apps should be listed. The list comes from Android's device policy service. Remove an admin in Settings.",
       "pros": [
         "Spots apps holding powerful admin rights."
       ],
       "cons": [
         "Removing an admin app can break remote lock or work access."
       ],
-      "confidence": "unverified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "sources": [
         "reports/Android security toggle catalogue.md"
       ]

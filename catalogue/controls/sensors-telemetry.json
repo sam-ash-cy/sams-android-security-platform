@@ -70,7 +70,7 @@
         "namespace": "secure",
         "key": "location_mode"
       },
-      "tier": "shizuku",
+      "tier": "settings_ui",
       "risk": "medium",
       "breaks": "Maps, Find My and trusted places.",
       "details": "Shows whether location services are on. Hardening means turning location off when you don't need it.",

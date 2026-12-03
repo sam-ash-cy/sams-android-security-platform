@@ -92,13 +92,17 @@ object ShellCommands {
     /** Snapshot id: the control id, plus the app when the control applies to any app. */
     fun snapshotId(c: Control, t: ShellTarget): String = if (needsApp(c)) "${c.id}@${t.pkg}" else c.id
 
-    /** The hardened state for [t]. An app-op control may name its mode in `hardened`, else `ignore`. */
+    /**
+     * The hardened state for [t]. An app-op control may name its mode in `hardened`, else `ignore`.
+     * `allow` must be named explicitly: some ops are protective when allowed, such as
+     * AUTO_REVOKE_PERMISSIONS_IF_UNUSED, where `ignore` would switch the protection off.
+     */
     fun hardenedState(c: Control, t: ShellTarget): String = when (t.kind) {
         ShellKind.PACKAGE -> DISABLED
         ShellKind.PERMISSION -> REVOKED
         ShellKind.NETPOLICY -> RESTRICTED
         ShellKind.SENSOR -> BLOCKED
-        ShellKind.APPOP -> c.hardened?.takeIf { it in MODES && it != "allow" } ?: "ignore"
+        ShellKind.APPOP -> c.hardened?.takeIf { it in MODES } ?: "ignore"
     }
 
     /** Lists [pkg] with its uid; empty output means it is not installed for user 0. */

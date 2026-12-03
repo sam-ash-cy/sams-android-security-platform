@@ -44,7 +44,7 @@
         "key": "lock_screen_show_notifications"
       },
       "default": "1",
-      "tier": "write_secure_settings",
+      "tier": "none",
       "risk": "low",
       "details": "Shows whether notifications appear on the lock screen at all. Nothing to change here.",
       "pros": [

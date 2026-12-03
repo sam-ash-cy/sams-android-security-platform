@@ -64,6 +64,26 @@ class RepoCatalogueTest {
         assertEquals(emptyList(), bad)
     }
 
+    /** Controls ADR 0015 names by behaviour. Add an id here when a promised control lands (M7 adds more). */
+    @Test fun adr0015NamedControlsExist() {
+        val named = listOf(
+            "android.advanced-protection", "install.device-admins", "perm.background-data", "perm.clipboard-read",
+            "perm.hibernation", "sensor.camera-kill", "sensor.mic-kill", "radio.2g-off", "radio.nfc-off",
+        )
+        assertEquals(emptyList(), named.filter { catalogue[it] == null })
+    }
+
+    /** Auto-revoke protects when allowed; without an explicit `allow` the app would write `ignore` (turning it off). */
+    @Test fun hibernationHardensToAllow() = assertEquals("allow", catalogue["perm.hibernation"]?.hardened)
+
+    /** Tier `shizuku` must mean the app changes it with Shizuku, so Settings-only mechanisms can't claim it. */
+    @Test fun shizukuTierMatchesMechanism() {
+        val bad = catalogue.controls.filter { it.tier == hardening.core.Tier.SHIZUKU }
+            .filter { it.mechanism is hardening.core.Mechanism.Intent || it.mechanism is hardening.core.Mechanism.Info }
+            .map { it.id }
+        assertEquals(emptyList(), bad)
+    }
+
     @Test fun catalogueCoversV1Categories() {
         assertTrue(catalogue.controls.size >= 110, "expected the ADR 0015 v1 catalogue, got ${catalogue.controls.size}")
         assertEquals(10, catalogue.files.size)

@@ -6,6 +6,7 @@ import hardening.core.DenyList
 import hardening.core.ShellCommands
 import hardening.core.ShellKind
 import hardening.core.ShellRunner
+import hardening.core.ShellState
 import hardening.core.ShellTarget
 
 /**
@@ -94,21 +95,50 @@ class ShellChangeManager(
         return ChangeResult.Verified(back)
     }
 
+    /**
+     * Read-only state of [c] for the audit, for controls with a fixed target. Runs only read verbs;
+     * per-app controls are [ShellState.NotChecked] because no app has been chosen.
+     */
+    fun state(c: Control): ShellState {
+        if (ShellCommands.needsApp(c)) return ShellState.NotChecked
+        val t = try { ShellCommands.target(c, null) } catch (e: Exception) {
+            return ShellState.Unreadable(e.message ?: "Can't be checked")
+        }
+        return when (val r = read(t)) {
+            is Read.Ok -> ShellState.Current(r.current.state)
+            is Read.Fail -> when {
+                r.notInstalled -> ShellState.NotInstalled
+                r.noShell -> ShellState.NotChecked
+                else -> ShellState.Unreadable(r.reason)
+            }
+        }
+    }
+
+    /**
+     * The state now for the target a snapshot recorded, or null when it can't be read (Shizuku off,
+     * app gone, not a Shizuku snapshot). Used by [ChangeManager.checkDrift].
+     */
+    fun stateNow(s: Snapshot): String? {
+        val kind = ShellKind.fromWire(s.namespace) ?: return null
+        val t = runCatching { ShellTarget.fromKey(kind, s.key ?: return null) }.getOrNull() ?: return null
+        return (read(t) as? Read.Ok)?.current?.state
+    }
+
     private sealed interface Read {
         data class Ok(val current: Current) : Read
-        data class Fail(val reason: String) : Read
+        data class Fail(val reason: String, val notInstalled: Boolean = false, val noShell: Boolean = false) : Read
     }
 
     private fun read(t: ShellTarget): Read {
         if (t.kind == ShellKind.SENSOR) {
             // Device-wide switch: no app to look up.
-            val out = run(ShellCommands.readArgv(t)) ?: return Read.Fail("Shizuku isn't available")
+            val out = run(ShellCommands.readArgv(t)) ?: return Read.Fail(NO_SHELL, noShell = true)
             val state = ShellCommands.sensorState(out.stdout, t.pkg) ?: return Read.Fail("Couldn't read the current state")
             return Read.Ok(Current(state, null))
         }
-        val listed = run(ShellCommands.installed(t.pkg)) ?: return Read.Fail("Shizuku isn't available")
-        val uid = ShellCommands.uid(listed.stdout, t.pkg) ?: return Read.Fail("${t.pkg} isn't installed for this user")
-        val out = run(ShellCommands.readArgv(t)) ?: return Read.Fail("Shizuku isn't available")
+        val listed = run(ShellCommands.installed(t.pkg)) ?: return Read.Fail(NO_SHELL, noShell = true)
+        val uid = ShellCommands.uid(listed.stdout, t.pkg) ?: return Read.Fail("${t.pkg} isn't installed for this user", notInstalled = true)
+        val out = run(ShellCommands.readArgv(t)) ?: return Read.Fail(NO_SHELL, noShell = true)
         if (out.exitCode != 0) return Read.Fail(out.stderr.ifBlank { "Couldn't read the current state" }.trim())
         val state = ShellCommands.parseState(t, out.stdout, uid)
             ?: return Read.Fail(if (t.kind == ShellKind.PERMISSION) "${t.pkg} doesn't use this permission" else "Couldn't read the current state")
@@ -124,6 +154,10 @@ class ShellChangeManager(
     }
 
     private fun run(argv: List<String>) = try { runner.run(argv) } catch (_: Exception) { null }
+
+    private companion object {
+        const val NO_SHELL = "Shizuku isn't available"
+    }
 
     private fun snapshot(id: String, t: ShellTarget, before: String?, after: String?, kind: SnapshotKind) =
         Snapshot(id, before, after, clock(), t.kind.wire, t.key, buildFingerprint, kind)
