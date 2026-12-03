@@ -1,5 +1,10 @@
 package hardening.app.ui.screens.review
 
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
+import hardening.app.ui.UiText
+import hardening.app.ui.resolve
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,7 +39,7 @@ import kotlinx.coroutines.flow.stateIn
 
 /** One group on the Review page, e.g. "Not hardened" with its items from every category. */
 @Immutable
-data class ReviewSection(val title: String, val items: List<ItemUi>)
+data class ReviewSection(val title: UiText, val items: List<ItemUi>)
 
 sealed interface ReviewUiState {
     data object Loading : ReviewUiState
@@ -58,16 +63,16 @@ class ReviewViewModel(private val audit: AuditRepository) : ViewModel() {
             is AuditLoad.Ready -> {
                 // Keep the category order of the Overview within each group.
                 val order = load.snapshot.files.map { it.category }
-                fun group(status: Status, title: String) = load.snapshot.findings
+                fun group(status: Status, @StringRes title: Int) = load.snapshot.findings
                     .filter { it.status == status }
                     .sortedBy { order.indexOf(it.control.category) }
                     .map(CatalogueMapper::toItem)
                     .takeIf { it.isNotEmpty() }
-                    ?.let { ReviewSection("$title (${it.size})", it) }
+                    ?.let { ReviewSection(UiText.res(title, it.size), it) }
                 ReviewUiState.Content(
                     listOfNotNull(
-                        group(Status.FAIL, "Not hardened yet"),
-                        group(Status.MANUAL, "Check these yourself"),
+                        group(Status.FAIL, R.string.review_section_not_hardened),
+                        group(Status.MANUAL, R.string.review_section_check_yourself),
                     ),
                 )
             }
@@ -80,7 +85,7 @@ fun ReviewRoute(nav: Navigator) {
     val audit = appContainer().audit
     val vm = viewModel { ReviewViewModel(audit) }
     val state by vm.uiState.collectAsStateWithLifecycle()
-    AppScaffold(title = "Review", nav = nav) { padding ->
+    AppScaffold(title = stringResource(R.string.review_title), nav = nav) { padding ->
         ReviewScreen(state, padding, onOpenControl = { nav.open(Route.ControlDetail(it)) }, onRetry = vm::retry)
     }
 }
@@ -97,11 +102,12 @@ fun ReviewScreen(
         ReviewUiState.Loading -> LoadingState(modifier.padding(contentPadding))
         is ReviewUiState.Error -> ErrorState(state.message, onRetry, modifier.padding(contentPadding))
         is ReviewUiState.Content -> if (state.sections.isEmpty()) {
-            EmptyState("Nothing to review", "Every setting is hardened or doesn't apply to this phone.", modifier.padding(contentPadding))
+            EmptyState(stringResource(R.string.review_empty_title), stringResource(R.string.review_empty_body), modifier.padding(contentPadding))
         } else {
             LazyColumn(modifier, contentPadding = contentPadding) {
-                state.sections.forEach { section ->
-                    item(key = "header-" + section.title) { SectionHeader(section.title) }
+                // Lazy keys must be saveable, so the header is keyed by its position, not its UiText title.
+                state.sections.forEachIndexed { index, section ->
+                    item(key = "header-$index") { SectionHeader(section.title.resolve()) }
                     items(section.items, key = { it.id }) { item ->
                         CatalogueItemRow(item, onOpen = onOpenControl)
                         RowDivider()

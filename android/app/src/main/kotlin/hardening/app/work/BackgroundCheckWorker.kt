@@ -1,5 +1,6 @@
 package hardening.app.work
 
+import hardening.app.R
 import android.content.Context
 import android.os.Build
 import androidx.work.Constraints
@@ -28,9 +29,10 @@ class BackgroundCheckWorker(context: Context, params: WorkerParameters) : Corout
         container.shizuku.refresh()
         val shizukuReady = withTimeoutOrNull(SHIZUKU_WAIT_MS) { container.shizuku.state.first { it == ShizukuState.READY } } != null
         runCatching { container.changes.checkDrift() }
+        val unknown = applicationContext.getString(R.string.background_check_unknown_setting)
         val drift = container.log.events.entries()
             .filter { it.title == ChangeManager.DRIFT_TITLE }
-            .map { e -> e.atEpochMs to (e.controlId?.let { id -> container.catalogue[id.substringBefore('@')]?.title ?: id } ?: "A setting") }
+            .map { e -> e.atEpochMs to (e.controlId?.let { id -> container.catalogue[id.substringBefore('@')]?.title ?: id } ?: unknown) }
         val s = container.settings
         val notify = buildSet {
             if (s.isOn(AppSettings.NOTIFY_DRIFT)) add(BackgroundChecks.Kind.DRIFT)

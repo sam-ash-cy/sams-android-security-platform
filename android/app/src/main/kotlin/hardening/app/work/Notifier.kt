@@ -1,5 +1,6 @@
 package hardening.app.work
 
+import hardening.app.R
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -36,7 +37,7 @@ object Notifier {
         val public = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_warning)
             .setContentTitle(appName)
-            .setContentText("Open the app to see what was found.")
+            .setContentText(context.getString(R.string.notification_public_text))
             .build()
         val n = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(android.R.drawable.stat_sys_warning)
@@ -60,8 +61,8 @@ object Notifier {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL) != null) return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Settings checks", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Settings changed back, Shizuku stopped, or an old security update"
+            NotificationChannel(CHANNEL, context.getString(R.string.notification_channel_name), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.notification_channel_description)
             },
         )
     }

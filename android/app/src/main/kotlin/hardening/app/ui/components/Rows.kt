@@ -1,5 +1,7 @@
 package hardening.app.ui.components
 
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Row
@@ -67,7 +69,7 @@ fun StatusRow(
         colors = rowColors(enabled),
         modifier = modifier
             .heightIn(min = LocalSpacing.current.minRow)
-            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClickLabel = "Open details", onClick = onClick) else Modifier),
+            .then(if (onClick != null) Modifier.clickable(enabled = enabled, onClickLabel = stringResource(R.string.row_open_details), onClick = onClick) else Modifier),
     )
 }
 

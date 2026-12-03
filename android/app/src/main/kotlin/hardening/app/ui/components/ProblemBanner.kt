@@ -1,5 +1,8 @@
 package hardening.app.ui.components
 
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -32,11 +35,11 @@ fun ProblemBanner(count: Int, onOpen: () -> Unit) {
         ) {
             Icon(Icons.Filled.Warning, contentDescription = null)
             Text(
-                if (count == 1) "1 problem logged" else "$count problems logged",
+                pluralStringResource(R.plurals.problem_banner_count, count, count),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f).padding(start = spacing.s),
             )
-            LinkButton("View", onOpen)
+            LinkButton(stringResource(R.string.problem_banner_view), onOpen)
         }
     }
 }

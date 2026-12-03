@@ -1,5 +1,7 @@
 package hardening.app.ui.screens.category
 
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -72,7 +74,7 @@ fun CategoryListRoute(categoryId: String, nav: Navigator) {
     val audit = appContainer().audit
     val vm = viewModel { CategoryListViewModel(audit, categoryId) }
     val state by vm.uiState.collectAsStateWithLifecycle()
-    AppScaffold(title = (state as? CategoryListUiState.Content)?.title ?: "Category", nav = nav) { padding ->
+    AppScaffold(title = (state as? CategoryListUiState.Content)?.title ?: stringResource(R.string.category_fallback_title), nav = nav) { padding ->
         CategoryListScreen(state, padding, onOpenControl = { nav.open(Route.ControlDetail(it)) }, onRetry = vm::retry)
     }
 }
@@ -89,8 +91,8 @@ fun CategoryListScreen(
         CategoryListUiState.Loading -> LoadingState(modifier.padding(contentPadding))
         is CategoryListUiState.Error -> ErrorState(state.message, onRetry, modifier.padding(contentPadding))
         CategoryListUiState.Missing -> EmptyState(
-            "Not available here",
-            "None of this category's settings apply to this device.",
+            stringResource(R.string.category_missing_title),
+            stringResource(R.string.category_missing_body),
             modifier.padding(contentPadding),
         )
         is CategoryListUiState.Content -> LazyColumn(modifier, contentPadding = contentPadding) {

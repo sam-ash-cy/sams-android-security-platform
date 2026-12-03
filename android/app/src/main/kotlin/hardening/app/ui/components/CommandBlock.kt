@@ -1,5 +1,7 @@
 package hardening.app.ui.components
 
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import android.content.ClipData
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,20 +47,21 @@ fun CommandBlock(command: String, modifier: Modifier = Modifier) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 if (copied) {
                     Text(
-                        "Copied",
+                        stringResource(R.string.command_copied),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
                 }
+                val copyDescription = stringResource(R.string.command_copy_description)
                 LinkButton(
-                    "Copy",
+                    stringResource(R.string.command_copy),
                     onClick = {
                         scope.launch {
                             clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("command", command)))
                             copied = true
                         }
                     },
-                    modifier = Modifier.semantics { contentDescription = "Copy command" },
+                    modifier = Modifier.semantics { contentDescription = copyDescription },
                 )
             }
         }

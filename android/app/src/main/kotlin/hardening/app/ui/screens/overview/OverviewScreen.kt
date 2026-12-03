@@ -71,7 +71,7 @@ fun OverviewScreen(
                     hardened = state.hardened,
                     scored = state.scored,
                     caption = state.caption.ifEmpty { null },
-                    actionLabel = if (state.attention > 0) "Review all ${state.attention}" else null,
+                    actionLabel = if (state.attention > 0) stringResource(R.string.overview_review_all, state.attention) else null,
                     onAction = if (state.attention > 0) onOpenReview else null,
                 )
             }
@@ -82,13 +82,13 @@ fun OverviewScreen(
                 }
             }
             if (state.bundles.isNotEmpty()) {
-                item(key = "bundles-header") { SectionHeader("Apply a bundle") }
+                item(key = "bundles-header") { SectionHeader(stringResource(R.string.overview_bundles_header)) }
                 items(state.bundles, key = { "bundle-" + it.id }) { b ->
                     NavRow(headline = b.title, supporting = b.summary, trailing = "${b.size}", onClick = { onOpenBundle(b.id) })
                     RowDivider()
                 }
             }
-            item(key = "categories-header") { SectionHeader("Categories") }
+            item(key = "categories-header") { SectionHeader(stringResource(R.string.overview_categories_header)) }
             items(state.categories, key = { it.id }) { c ->
                 NavRow(
                     headline = c.title,

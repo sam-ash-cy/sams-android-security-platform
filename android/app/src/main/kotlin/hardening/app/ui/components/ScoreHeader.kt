@@ -1,5 +1,7 @@
 package hardening.app.ui.components
 
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,10 +29,10 @@ fun ScoreHeader(
     val spacing = LocalSpacing.current
     Column(modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.m)) {
         if (scored == 0) {
-            Text("Nothing scored yet", style = MaterialTheme.typography.headlineSmall)
+            Text(stringResource(R.string.score_nothing_scored), style = MaterialTheme.typography.headlineSmall)
         } else {
-            Text("$hardened of $scored", style = MaterialTheme.typography.displaySmall)
-            Text("settings hardened", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.score_count, hardened, scored), style = MaterialTheme.typography.displaySmall)
+            Text(stringResource(R.string.score_settings_hardened), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             LinearProgressIndicator(
                 progress = { hardened.toFloat() / scored },
                 modifier = Modifier.fillMaxWidth().padding(top = spacing.m),

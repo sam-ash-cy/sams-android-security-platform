@@ -1,5 +1,7 @@
 package hardening.app.ui.screens.about
 
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -17,15 +19,15 @@ import hardening.app.ui.components.NavRow
 /** Static page; no ViewModel. */
 @Composable
 fun AboutScreen(nav: Navigator) {
-    AppScaffold(title = "About", nav = nav) { padding ->
+    AppScaffold(title = stringResource(R.string.about_title), nav = nav) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
-            DetailRow("Version", BuildConfig.VERSION_NAME)
-            NavRow("App settings", { nav.open(Route.Settings) })
-            SectionHeader("Privacy")
-            DetailRow("Network", "This app has no internet permission. Nothing it reads leaves the phone.")
-            DetailRow("Telemetry", "None. No analytics, crash reporting or ads.")
-            SectionHeader("Licences")
-            DetailRow("Open source", "Built with AndroidX, Jetpack Compose and Kotlin, under the Apache License 2.0.")
+            DetailRow(stringResource(R.string.about_version), BuildConfig.VERSION_NAME)
+            NavRow(stringResource(R.string.about_app_settings), { nav.open(Route.Settings) })
+            SectionHeader(stringResource(R.string.about_privacy))
+            DetailRow(stringResource(R.string.about_network), stringResource(R.string.about_network_body))
+            DetailRow(stringResource(R.string.about_telemetry), stringResource(R.string.about_telemetry_body))
+            SectionHeader(stringResource(R.string.about_licences))
+            DetailRow(stringResource(R.string.about_open_source), stringResource(R.string.about_open_source_body))
         }
     }
 }

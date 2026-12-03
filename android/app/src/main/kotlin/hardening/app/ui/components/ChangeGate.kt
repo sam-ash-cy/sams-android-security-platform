@@ -1,5 +1,6 @@
 package hardening.app.ui.components
 
+import hardening.app.R
 import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -54,7 +55,7 @@ class ChangeGate internal constructor(private val container: AppContainer, priva
         if (!container.lock.appLock.needsReauth(container.lock.isLockEnabled(), ask)) return action()
         // No activity to show the prompt from: refuse rather than skip the check.
         val host = activity ?: return container.log.report(LogLevel.WARNING, "Couldn't confirm it's you", "No screen to show the prompt on")
-        container.lock.authenticate(host, "Confirm it's you", "Needed before this change") { result ->
+        container.lock.authenticate(host, host.getString(R.string.change_gate_prompt_title), host.getString(R.string.change_gate_prompt_subtitle)) { result ->
             when (result) {
                 Biometrics.Result.Success -> action()
                 Biometrics.Result.Cancelled -> Unit

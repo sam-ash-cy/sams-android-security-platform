@@ -1,5 +1,7 @@
 package hardening.app.ui.components
 
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import androidx.compose.runtime.Composable
 
 /**
@@ -21,9 +23,9 @@ fun ChoiceRows(
             headline = headline(label),
             checked = checked,
             onCheckedChange = { if (it) onPick(value) },
-            supporting = if (checked) lockedBy?.let { "Set by $it" } else null,
+            supporting = if (checked) lockedBy?.let { stringResource(R.string.choice_set_by, it) } else null,
             enabled = lockedBy == null && !checked,
-            stateLabel = if (checked) "Selected" else "Not selected",
+            stateLabel = stringResource(if (checked) R.string.choice_selected else R.string.choice_not_selected),
         )
     }
 }

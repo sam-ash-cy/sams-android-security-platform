@@ -10,6 +10,10 @@ import hardening.app.ui.screens.control.ControlDetailUiState
 import hardening.app.ui.screens.control.ControlDetailViewModel
 import hardening.app.ui.screens.overview.OverviewUiState
 import hardening.app.ui.screens.overview.OverviewViewModel
+import hardening.app.ui.screens.review.ReviewUiState
+import hardening.app.ui.screens.review.ReviewViewModel
+import hardening.app.R
+import hardening.app.ui.UiText
 import hardening.core.Confidence
 import hardening.core.AppSettings
 import hardening.app.ui.screens.settings.SettingsMapper
@@ -59,6 +63,15 @@ class ScreenStateTest {
         assertTrue(ui.items[1] is ItemUi.SystemScreen)
         assertEquals(CategoryListUiState.Missing, CategoryListViewModel.toUi(ready, "empty"))
         assertEquals(CategoryListUiState.Missing, CategoryListViewModel.toUi(ready, "nope"))
+    }
+
+    @Test fun reviewGroupsFailedThenManualWithCounts() {
+        val ui = ReviewViewModel.toUi(ready) as ReviewUiState.Content
+        assertEquals(
+            listOf(UiText.res(R.string.review_section_not_hardened, 1), UiText.res(R.string.review_section_check_yourself, 1)),
+            ui.sections.map { it.title },
+        )
+        assertEquals(listOf(listOf("b"), listOf("c")), ui.sections.map { s -> s.items.map { it.id } })
     }
 
     @Test fun controlDetail() {

@@ -1,5 +1,7 @@
 package hardening.app.ui.screens.lock
 
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,12 +41,12 @@ fun LockScreen(appName: String, method: String, message: String?, onUnlock: () -
             verticalArrangement = Arrangement.spacedBy(spacing.m, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("$appName is locked", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
-            Text("Unlock with $method.", style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.lock_title, appName), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
+            Text(stringResource(R.string.lock_unlock_with, method), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
             message?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
             }
-            PrimaryButton("Unlock", onUnlock)
+            PrimaryButton(stringResource(R.string.lock_unlock), onUnlock)
         }
     }
 }

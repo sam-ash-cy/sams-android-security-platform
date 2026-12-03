@@ -1,5 +1,7 @@
 package hardening.app.ui.components
 
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -26,7 +28,7 @@ fun ValuePicker(
     onPick: (String) -> Unit,
     onSet: () -> Unit,
 ) {
-    DetailCard("Choose a value", Modifier.padding(top = LocalSpacing.current.s)) {
+    DetailCard(stringResource(R.string.value_picker_title), Modifier.padding(top = LocalSpacing.current.s)) {
         Column(Modifier.selectableGroup()) {
             options.forEach { (raw, label) ->
                 Row(
@@ -39,6 +41,6 @@ fun ValuePicker(
                 }
             }
         }
-        PrimaryButton("Set to ${options.firstOrNull { it.first == picked }?.second ?: picked}", onSet, enabled = enabled)
+        PrimaryButton(stringResource(R.string.value_picker_set, options.firstOrNull { it.first == picked }?.second ?: picked), onSet, enabled = enabled)
     }
 }
