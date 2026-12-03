@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "hardening.privilege"
+    namespace = "sams.security.privilege"
     compileSdk = 36
     defaultConfig { minSdk = 30 }
     compileOptions {

@@ -1,4 +1,4 @@
-# Hardening
+# Sams Android Security
 
 An offline Android app that checks your phone's security and privacy settings and lets you fix each one with a switch. Every change can be undone.
 
@@ -41,7 +41,7 @@ What it covers: lock screen, debugging and installs, app permissions, preinstall
 
 | App | Package | Signing certificate SHA-256 |
 |-----|---------|-----------------------------|
-| Hardening | `org.hardening.app` | _PLACEHOLDER: fill in from the `.cert.txt` asset of the v1.0.0 release_ |
+| Sams Android Security | `com.sams.androidsecurity` | _PLACEHOLDER: fill in from the `.cert.txt` asset of the v1.0.0 release_ |
 
 ## Update
 
@@ -63,7 +63,7 @@ Without setup the app is **read-only**: it checks settings and opens Settings pa
 The one-time command (the app shows it with your package name filled in):
 
 ```bash
-adb shell pm grant org.hardening.app android.permission.WRITE_SECURE_SETTINGS
+adb shell pm grant com.sams.androidsecurity android.permission.WRITE_SECURE_SETTINGS
 ```
 
 Step by step: [Getting access](docs/user-guides/access-and-shizuku.md).

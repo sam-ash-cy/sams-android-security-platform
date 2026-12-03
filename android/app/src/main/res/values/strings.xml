@@ -24,8 +24,6 @@
 
     <!-- Choice rows -->
     <string name="choice_set_by">Set by %1$s</string>
-    <string name="choice_selected">Selected</string>
-    <string name="choice_not_selected">Not selected</string>
 
     <!-- Top bar -->
     <string name="top_bar_back">Back</string>
@@ -191,7 +189,9 @@
     <string name="settings_app_lock_header">App lock</string>
     <string name="settings_security_header">Security</string>
     <string name="settings_changes_header">Changes</string>
-    <string name="settings_background_header">Background and notifications</string>
+    <string name="settings_background_header">Background check</string>
+    <string name="settings_check_every_header">How often</string>
+    <string name="settings_notify_header">Notify me</string>
     <string name="settings_notifications_off">Notifications are off for this app, so nothing will be shown.</string>
     <string name="settings_open_notification_settings">Open notification settings</string>
     <string name="settings_battery">Battery</string>
@@ -224,9 +224,6 @@
     <string name="settings_save_report">Save audit report</string>
     <string name="settings_save_report_supporting">A Markdown file listing each check and its status, without values</string>
     <string name="settings_about_header">About</string>
-    <string name="settings_version">Version</string>
-    <string name="settings_telemetry">Telemetry</string>
-    <string name="settings_telemetry_body">None. This app has no internet permission. Nothing it reads leaves the phone.</string>
     <string name="settings_about_app">About this app</string>
     <string name="settings_reset">Reset app settings</string>
     <string name="settings_reset_supporting">Doesn\'t undo changes made to your phone</string>
@@ -261,11 +258,11 @@
     <string name="settings_auto_restore_point_supporting">Saves a restore point before a bundle changes anything.</string>
     <string name="settings_background_check">Check in the background</string>
     <string name="settings_background_check_supporting">Checks the settings this app changed while the battery isn\'t low. Nothing leaves the phone.</string>
-    <string name="settings_notify_drift">Notify when a setting is changed back</string>
+    <string name="settings_notify_drift">When a setting is changed back</string>
     <string name="settings_notify_drift_supporting">Names the settings, never their values.</string>
-    <string name="settings_notify_shizuku">Notify when Shizuku stops</string>
+    <string name="settings_notify_shizuku">When Shizuku stops</string>
     <string name="settings_notify_shizuku_supporting">Changes made with Shizuku aren\'t checked while it\'s stopped.</string>
-    <string name="settings_notify_old_patch">Notify when the security update is old</string>
+    <string name="settings_notify_old_patch">When the security update is old</string>
     <plurals name="settings_notify_old_patch_supporting">
         <item quantity="one">Over %1$d day old.</item>
         <item quantity="other">Over %1$d days old.</item>

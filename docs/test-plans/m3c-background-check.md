@@ -23,7 +23,7 @@ Branch `feat/platform-coverage`. ADR 0018 (Update M3c), ADR 0010 (Update M3c bac
 
 ## Manual (Galaxy S24 FE, One UI 8.5)
 
-1. **Defaults.** On a fresh install, Settings, "Background and notifications" shows only "Check in the background", which is off. No notification channel exists (Settings, Apps, this app, Notifications).
+1. **Defaults.** On a fresh install, Settings, "Background check" shows only "Check in the background", which is off. No notification channel exists (Settings, Apps, this app, Notifications).
 2. **Schedule.** Turn the check on. Run `adb shell dumpsys jobscheduler | grep -A3 <package>`: one job, with battery-not-low and no network constraint. Choose "Every week": still one job. Turn the check off: the job is gone.
 3. **Permission on demand.** Turn on "Notify when a setting is changed back". Android's notification dialog appears now and not before. Deny it: the switch stays off and the "Notifications are off" banner appears. Its button opens the app's notification settings.
 4. **Drift notification.** Allow notifications. Apply a control (e.g. USB debugging off), turn it back on in Settings, then run `adb shell cmd jobscheduler run -f <package> <jobId>`. You get "1 setting was changed back", naming the control without its value. Run it again: no second notification.

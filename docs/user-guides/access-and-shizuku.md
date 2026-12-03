@@ -68,7 +68,7 @@ You need a Windows, Mac or Linux computer and a USB cable.
 5. **Run the grant command.** Copy it from the Setup page, because it has your app's exact package name. For the standard app it is:
 
    ```
-   adb shell pm grant org.hardening.app android.permission.WRITE_SECURE_SETTINGS
+   adb shell pm grant com.sams.androidsecurity android.permission.WRITE_SECURE_SETTINGS
    ```
 
 6. **Go back to the app.** Setup should now say Hidden settings: On, even after a restart. The access stays until you uninstall the app.

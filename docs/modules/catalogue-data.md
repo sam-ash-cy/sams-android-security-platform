@@ -58,7 +58,7 @@ A new mechanism type, verb or fact does need Kotlin in `:shared:core` and the ap
 For Samsung keys and Settings screens, follow [tools/on-device-runbook.md](../../tools/on-device-runbook.md). New finds go in as `confidence: partial`.
 
 ## Brands
-`brands/<id>.json` fields: `id` (must match the file name), `appName`, `applicationIdSuffix` (appended to `org.hardening.app`), `hiddenCategories`, `hiddenControls`, `defaultBundle`, `accent` (`light` and `dark` `#RRGGBB`), `settings` (`defaults`, `locked`, `hidden`). The app's Gradle file turns each into a flavor, so adding a brand needs no code. `RepoCatalogueTest.everyBrandIsValid` checks every brand.
+`brands/<id>.json` fields: `id` (must match the file name), `appName`, `applicationIdSuffix` (appended to `com.sams.androidsecurity`), `hiddenCategories`, `hiddenControls`, `defaultBundle`, `accent` (`light` and `dark` `#RRGGBB`), `settings` (`defaults`, `locked`, `hidden`). The app's Gradle file turns each into a flavor, so adding a brand needs no code. `RepoCatalogueTest.everyBrandIsValid` checks every brand.
 
 ## Related ADRs
 - [0005 Control catalogue as data](../decisions/0005-control-catalogue-as-data.md)
