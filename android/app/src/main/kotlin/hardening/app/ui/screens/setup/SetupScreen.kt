@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +28,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import hardening.app.R
 import hardening.app.data.AuditLoad
 import hardening.app.data.AuditRepository
 import hardening.app.di.AppContainer
@@ -41,6 +43,8 @@ import hardening.app.ui.components.SectionHeader
 import hardening.app.ui.navigation.AppScaffold
 import hardening.app.ui.navigation.Navigator
 import hardening.app.ui.navigation.Route
+import hardening.app.ui.UiText
+import hardening.app.ui.resolve
 import hardening.app.ui.startFirst
 import hardening.app.ui.theme.AppTheme
 import hardening.app.ui.theme.LocalSpacing
@@ -63,13 +67,13 @@ data class SetupUiState(
     val canWriteSettings: Boolean = false,
     val shizuku: ShizukuState = ShizukuState.NOT_INSTALLED,
     val wirelessDebuggingOn: Boolean = false,
-    val message: String? = null,
+    val message: UiText? = null,
     /** The last Shizuku grant failed: the wizard offers "Try again" and the app log. */
     val grantFailed: Boolean = false,
     val granting: Boolean = false,
 )
 
-private data class GrantResult(val message: String? = null, val failed: Boolean = false, val running: Boolean = false)
+private data class GrantResult(val message: UiText? = null, val failed: Boolean = false, val running: Boolean = false)
 
 /** Shared by the status page and the wizard, which each get their own copy per back-stack entry. */
 class SetupViewModel(
@@ -94,9 +98,9 @@ class SetupViewModel(
         viewModelScope.launch {
             val why = withContext(Dispatchers.IO) { grantWithShizuku() }
             grant.value = if (why == null) {
-                GrantResult("Hidden settings access granted.")
+                GrantResult(UiText.res(R.string.setup_grant_done))
             } else {
-                GrantResult("Shizuku couldn't grant access: $why.", failed = true)
+                GrantResult(UiText.res(R.string.setup_grant_failed, why), failed = true) // why is Shizuku's own text
             }
             refresh()
         }
@@ -160,7 +164,7 @@ fun SetupRoute(nav: Navigator) {
     val state by vm.uiState.collectAsStateWithLifecycle()
     val links = rememberSetupLinks(container)
     RefreshOnResume(container)
-    AppScaffold(title = "Setup", nav = nav) { padding ->
+    AppScaffold(title = stringResource(R.string.setup_title), nav = nav) { padding ->
         SetupScreen(
             state, padding,
             onSetUp = { nav.open(Route.SetupWizard(needsShizuku = state.canWriteSettings)) },
@@ -181,24 +185,24 @@ fun SetupScreen(
 ) {
     val spacing = LocalSpacing.current
     Column(modifier.padding(contentPadding).verticalScroll(rememberScrollState())) {
-        Step("The app checks your settings without any permissions. To change them it needs the access below. It never asks for internet, location, contacts, camera or other personal data.")
-        SectionHeader("Access")
+        Step(stringResource(R.string.setup_intro))
+        SectionHeader(stringResource(R.string.setup_access_header))
         Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-            DetailRow("Hidden settings", if (state.canWriteSettings) "On, even after a restart" else "Not set up")
-            DetailRow("Apps and permissions (Shizuku)", SetupFlow.shizukuStatus(state.shizuku))
+            HiddenSettingsRow(state)
+            DetailRow(stringResource(R.string.setup_apps_permissions_shizuku), SetupFlow.shizukuStatus(state.shizuku).resolve())
         }
         // One next action per state; starting Shizuku after a restart is one tap, unlike first-time pairing.
         when {
             state.shizuku == ShizukuState.NOT_RUNNING && state.canWriteSettings -> {
-                Step("Shizuku stops when the phone restarts. Open it and tap Start to change apps and permissions again.")
-                ActionButton("Start Shizuku again", onOpenShizuku)
+                Step(stringResource(R.string.setup_restart_stops_shizuku))
+                ActionButton(stringResource(R.string.setup_start_shizuku_again), onOpenShizuku)
             }
-            state.shizuku == ShizukuState.PERMISSION_NEEDED -> ActionButton("Allow Shizuku access", onAllowShizuku)
+            state.shizuku == ShizukuState.PERMISSION_NEEDED -> ActionButton(stringResource(R.string.setup_allow_shizuku), onAllowShizuku)
             state.shizuku == ShizukuState.PERMISSION_DENIED -> {
-                Step("Android won't ask again. In Shizuku, open Authorized applications and turn this app on.")
-                ActionButton("Open Shizuku", onOpenShizuku)
+                Step(stringResource(R.string.setup_denied_status))
+                ActionButton(stringResource(R.string.setup_open_shizuku), onOpenShizuku)
             }
-            !state.canWriteSettings || state.shizuku != ShizukuState.READY -> ActionButton("Set up access", onSetUp)
+            !state.canWriteSettings || state.shizuku != ShizukuState.READY -> ActionButton(stringResource(R.string.setup_set_up_access), onSetUp)
             else -> Unit
         }
         if (!state.canWriteSettings) ComputerRoute()
@@ -212,19 +216,26 @@ internal fun ComputerRoute() {
     val spacing = LocalSpacing.current
     var open by rememberSaveable { mutableStateOf(false) }
     LinkButton(
-        if (open) "Hide the computer steps" else "No Shizuku? Use a computer instead",
+        stringResource(if (open) R.string.setup_computer_hide else R.string.setup_computer_show),
         { open = !open },
         Modifier.padding(horizontal = spacing.gutter),
     )
     if (open) {
-        Step("1. On the phone, turn on Developer options and USB debugging.")
-        Step("2. Connect the phone to a computer with Android platform tools installed.")
-        Step("3. On the computer, run this command once. Access stays until the app is uninstalled.")
+        Step(stringResource(R.string.setup_computer_step_1))
+        Step(stringResource(R.string.setup_computer_step_2))
+        Step(stringResource(R.string.setup_computer_step_3))
         CommandBlock(grantCommand(LocalContext.current.packageName))
-        Step("If the command is refused, Auto Blocker may be on. Turn it off in Settings, Security and privacy, Auto Blocker, then try again.")
-        Step("4. Turn USB debugging off again when you're done.")
+        Step(stringResource(R.string.setup_computer_refused))
+        Step(stringResource(R.string.setup_computer_step_4))
     }
 }
+
+/** Shared by the status page and the wizard's last page. */
+@Composable
+internal fun HiddenSettingsRow(state: SetupUiState) = DetailRow(
+    stringResource(R.string.setup_hidden_settings),
+    stringResource(if (state.canWriteSettings) R.string.setup_hidden_settings_on else R.string.setup_not_set_up),
+)
 
 @Composable
 internal fun ActionButton(label: String, onClick: () -> Unit, primary: Boolean = true) {

@@ -1,5 +1,7 @@
 package hardening.app.ui.screens
 
+import hardening.app.R
+import hardening.app.ui.UiText
 import hardening.app.ui.screens.setup.SetupFlow
 import hardening.app.ui.screens.setup.SetupStep
 import hardening.privilege.ShizukuState
@@ -44,11 +46,11 @@ class SetupFlowTest {
     @Test fun overviewNagsAboutShizukuOnlyOnceItIsInstalled() {
         assertEquals(false, SetupFlow.overviewNote(false, ShizukuState.READY)?.needsShizuku)
         // With Shizuku running the app isn't read-only, so the banner says what's left instead.
-        assertEquals("Finish setup", SetupFlow.overviewNote(false, ShizukuState.READY)?.action)
-        assertEquals("Set up access", SetupFlow.overviewNote(false, ShizukuState.NOT_INSTALLED)?.action)
+        assertEquals(UiText.res(R.string.setup_finish), SetupFlow.overviewNote(false, ShizukuState.READY)?.action)
+        assertEquals(UiText.res(R.string.setup_set_up_access), SetupFlow.overviewNote(false, ShizukuState.NOT_INSTALLED)?.action)
         assertNull(SetupFlow.overviewNote(true, ShizukuState.NOT_INSTALLED))
         assertNull(SetupFlow.overviewNote(true, ShizukuState.READY))
         assertEquals(true, SetupFlow.overviewNote(true, ShizukuState.NOT_RUNNING)?.needsShizuku)
-        assertEquals("Start Shizuku", SetupFlow.overviewNote(true, ShizukuState.PERMISSION_DENIED)?.action)
+        assertEquals(UiText.res(R.string.setup_start_shizuku), SetupFlow.overviewNote(true, ShizukuState.PERMISSION_DENIED)?.action)
     }
 }

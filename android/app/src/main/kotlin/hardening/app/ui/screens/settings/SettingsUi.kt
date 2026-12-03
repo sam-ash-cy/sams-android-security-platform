@@ -2,7 +2,9 @@ package hardening.app.ui.screens.settings
 
 import android.os.Build
 import android.provider.Settings
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import hardening.app.R
 import hardening.core.AppSettings
 import hardening.core.BackgroundChecks
 import hardening.core.Tier
@@ -11,7 +13,7 @@ import hardening.app.ui.components.accessLabel
 
 /** One switch on the page. [lockedBy] names the brand when the user can't change it. */
 @Immutable
-data class SwitchUi(val key: String, val title: String, val supporting: String, val on: Boolean, val lockedBy: String? = null, val enabled: Boolean = true)
+data class SwitchUi(val key: String, val title: UiText, val supporting: UiText, val on: Boolean, val lockedBy: String? = null, val enabled: Boolean = true)
 
 @Immutable
 data class SettingsUi(
@@ -30,7 +32,7 @@ data class SettingsUi(
     /** A notification is on (or was just refused) but the phone blocks this app's notifications. */
     val notificationsBlocked: Boolean,
     /** Battery row text while the check is on; null otherwise. */
-    val battery: String?,
+    val battery: UiText?,
     val theme: String?,
     val themeLockedBy: String?,
     val access: UiText,
@@ -48,61 +50,67 @@ object SettingsMapper {
         sdk: Int,
         version: String,
         lockReady: Boolean = true,
-        lockMethod: String = "your screen lock",
+        lockMethod: UiText = UiText.res(R.string.settings_lock_method_default),
         notificationsAllowed: Boolean = true,
         notificationsRefused: Boolean = false,
         batteryUnrestricted: Boolean = true,
     ): SettingsUi {
-        fun switch(key: String, title: String, supporting: String, enabled: Boolean = true) =
-            SwitchUi(key, title, supporting, values[key] == "true", appName.takeIf { locked(key) }, enabled)
+        fun switch(key: String, @StringRes title: Int, supporting: UiText, enabled: Boolean = true) =
+            SwitchUi(key, UiText.res(title), supporting, values[key] == "true", appName.takeIf { locked(key) }, enabled)
                 .takeUnless { hidden(key) }
+        fun switch(key: String, @StringRes title: Int, @StringRes supporting: Int) = switch(key, title, UiText.res(supporting))
         val lockOn = values[AppSettings.LOCK_APP] == "true"
         val checkOn = values[AppSettings.BACKGROUND_CHECK] == "true" && !hidden(AppSettings.BACKGROUND_CHECK)
         return SettingsUi(
             lock = listOfNotNull(
                 switch(
-                    AppSettings.LOCK_APP, "Lock app",
+                    AppSettings.LOCK_APP, R.string.settings_lock_app,
                     when {
-                        !lockReady && lockOn -> "Off until the phone has a screen lock again."
-                        !lockReady -> "Set a screen lock in the phone's Settings first."
-                        else -> "Recommended. Asks for $lockMethod when you open the app."
+                        !lockReady && lockOn -> UiText.res(R.string.settings_lock_off_until_screen_lock)
+                        !lockReady -> UiText.res(R.string.settings_lock_needs_screen_lock)
+                        else -> UiText.res(R.string.settings_lock_recommended, lockMethod)
                     },
                     // Turning it off still works without a screen lock; turning it on needs one.
                     enabled = lockReady || lockOn,
                 ),
-                if (lockOn) switch(AppSettings.ASK_BEFORE_CHANGES, "Ask again before changes", "Asks again before a bundle, undo or restore, at most once a minute.") else null,
+                if (lockOn) switch(AppSettings.ASK_BEFORE_CHANGES, R.string.settings_ask_before_changes, R.string.settings_ask_before_changes_supporting) else null,
             ),
             lockAfter = values[AppSettings.LOCK_AFTER].takeIf { lockOn && !hidden(AppSettings.LOCK_AFTER) && !hidden(AppSettings.LOCK_APP) },
             lockAfterLockedBy = appName.takeIf { locked(AppSettings.LOCK_AFTER) },
             security = listOfNotNull(
-                switch(AppSettings.HIDE_IN_RECENTS, "Hide in Recents", "Recent apps shows a blank card instead of this app's screen."),
-                switch(AppSettings.BLOCK_SCREENSHOTS, "Block screenshots", "Stops screenshots and screen recording of this app."),
+                switch(AppSettings.HIDE_IN_RECENTS, R.string.settings_hide_in_recents, R.string.settings_hide_in_recents_supporting),
+                switch(AppSettings.BLOCK_SCREENSHOTS, R.string.settings_block_screenshots, R.string.settings_block_screenshots_supporting),
                 switch(
-                    AppSettings.BLOCK_OVERLAYS, "Block other apps' overlays",
-                    if (sdk >= Build.VERSION_CODES.S) "Hides other apps' floating windows while this app is open, so they can't cover a button."
-                    else "Needs Android 12 or later.",
+                    AppSettings.BLOCK_OVERLAYS, R.string.settings_block_overlays,
+                    if (sdk >= Build.VERSION_CODES.S) UiText.res(R.string.settings_block_overlays_supporting)
+                    else UiText.res(R.string.settings_block_overlays_needs_12),
                     enabled = sdk >= Build.VERSION_CODES.S,
                 ),
             ),
             changes = listOfNotNull(
-                switch(AppSettings.CONFIRM_BEFORE_APPLYING, "Confirm before applying", "Asks before a change or bundle is applied."),
-                switch(AppSettings.SHOW_ADVANCED, "Show advanced controls", "Also lists preinstalled apps that are risky to turn off. Some features or apps may stop working."),
-                switch(AppSettings.SHOW_EXPERIMENTAL, "Show experimental controls", "Also lists checks not yet confirmed on real phones. They may not work on yours."),
-                switch(AppSettings.AUTO_RESTORE_POINT, "Restore point before a bundle", "Saves a restore point before a bundle changes anything."),
+                switch(AppSettings.CONFIRM_BEFORE_APPLYING, R.string.settings_confirm_before_applying, R.string.settings_confirm_before_applying_supporting),
+                switch(AppSettings.SHOW_ADVANCED, R.string.settings_show_advanced, R.string.settings_show_advanced_supporting),
+                switch(AppSettings.SHOW_EXPERIMENTAL, R.string.settings_show_experimental, R.string.settings_show_experimental_supporting),
+                switch(AppSettings.AUTO_RESTORE_POINT, R.string.settings_auto_restore_point, R.string.settings_auto_restore_point_supporting),
             ),
             background = listOfNotNull(
-                switch(AppSettings.BACKGROUND_CHECK, "Check in the background", "Checks the settings this app changed while the battery isn't low. Nothing leaves the phone."),
+                switch(AppSettings.BACKGROUND_CHECK, R.string.settings_background_check, R.string.settings_background_check_supporting),
                 // Notifications come only from the background check, so they show only while it is on.
-                if (checkOn) switch(AppSettings.NOTIFY_DRIFT, "Notify when a setting is changed back", "Names the settings, never their values.") else null,
-                if (checkOn) switch(AppSettings.NOTIFY_SHIZUKU, "Notify when Shizuku stops", "Changes made with Shizuku aren't checked while it's stopped.") else null,
-                if (checkOn) switch(AppSettings.NOTIFY_OLD_PATCH, "Notify when the security update is old", "Over ${BackgroundChecks.OLD_PATCH_DAYS} days old.") else null,
+                if (checkOn) switch(AppSettings.NOTIFY_DRIFT, R.string.settings_notify_drift, R.string.settings_notify_drift_supporting) else null,
+                if (checkOn) switch(AppSettings.NOTIFY_SHIZUKU, R.string.settings_notify_shizuku, R.string.settings_notify_shizuku_supporting) else null,
+                if (checkOn) {
+                    switch(
+                        AppSettings.NOTIFY_OLD_PATCH, R.string.settings_notify_old_patch,
+                        UiText.plural(R.plurals.settings_notify_old_patch_supporting, BackgroundChecks.OLD_PATCH_DAYS),
+                    )
+                } else null,
             ),
             checkEvery = values[AppSettings.CHECK_EVERY].takeIf { checkOn && !hidden(AppSettings.CHECK_EVERY) },
             checkEveryLockedBy = appName.takeIf { locked(AppSettings.CHECK_EVERY) },
             notificationsBlocked = !notificationsAllowed && (notificationsRefused || (checkOn && NOTIFY_KEYS.any { values[it] == "true" })),
             battery = if (!checkOn) null
-            else if (batteryUnrestricted) "Not limited. Checks run on schedule."
-            else "Samsung may put this app to sleep and stop the checks. In the app's Battery page, choose Unrestricted.",
+            else if (batteryUnrestricted) UiText.res(R.string.settings_battery_unrestricted)
+            else UiText.res(R.string.settings_battery_limited),
             theme = values[AppSettings.THEME].takeUnless { hidden(AppSettings.THEME) },
             themeLockedBy = appName.takeIf { locked(AppSettings.THEME) },
             access = accessLabel(tier),
@@ -110,14 +118,28 @@ object SettingsMapper {
         )
     }
 
-    val CHECK_EVERY = listOf("12" to "Every 12 hours", "24" to "Every day", "168" to "Every week")
+    val CHECK_EVERY = listOf(
+        "12" to UiText.res(R.string.settings_check_every_12_hours),
+        "24" to UiText.res(R.string.settings_check_every_day),
+        "168" to UiText.res(R.string.settings_check_every_week),
+    )
 
-    val LOCK_AFTER = listOf("0" to "Immediately", "1" to "After 1 minute", "5" to "After 5 minutes", "15" to "After 15 minutes")
+    /** Whole row headlines ("Lock after 5 minutes"): a word can't be lower-cased into a sentence in every language. */
+    val LOCK_AFTER = listOf(
+        "0" to UiText.res(R.string.settings_lock_immediately),
+        "1" to UiText.plural(R.plurals.settings_lock_after_minutes, 1),
+        "5" to UiText.plural(R.plurals.settings_lock_after_minutes, 5),
+        "15" to UiText.plural(R.plurals.settings_lock_after_minutes, 15),
+    )
 
     /** True when turning [key] to [on] makes the app's own protection weaker. */
     fun lowers(key: String, on: Boolean): Boolean = AppSettings.keys[key]?.secure?.let { it != on.toString() } == true
 
-    val THEMES = listOf("system" to "Same as the phone", "light" to "Light", "dark" to "Dark")
+    val THEMES = listOf(
+        "system" to UiText.res(R.string.settings_theme_system),
+        "light" to UiText.res(R.string.settings_theme_light),
+        "dark" to UiText.res(R.string.settings_theme_dark),
+    )
 }
 
 /** Notification switches; turning one on may need Android's notification permission first. */

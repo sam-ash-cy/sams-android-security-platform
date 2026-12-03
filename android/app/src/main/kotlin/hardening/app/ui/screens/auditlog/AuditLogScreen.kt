@@ -22,6 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import hardening.app.di.appContainer
 import hardening.app.ui.components.DetailCard
 import hardening.app.ui.components.EmptyState
@@ -54,6 +57,10 @@ fun AuditLogRoute(nav: Navigator) {
     val loaded by produceState<Loaded?>(null, version) {
         value = withContext(Dispatchers.IO) { Loaded(container.changes.history(), container.changes.pending()) }
     }
+    // Read here: saving a point runs from a click handler, outside composition.
+    val savedByYou = stringResource(R.string.audit_log_saved_by_you)
+    val pointSaved = stringResource(R.string.audit_log_point_saved)
+    val pointFailed = stringResource(R.string.audit_log_point_failed)
     fun finish(text: String) { message = text; version++; container.audit.refresh() }
     var confirm by remember { mutableStateOf<Snapshot?>(null) }
     // Undo and restore make the phone less safe, so with the lock on they can ask again (ADR 0018).
@@ -61,9 +68,9 @@ fun AuditLogRoute(nav: Navigator) {
     confirm?.let { point ->
         ConfirmDialog(
             ConfirmText(
-                "Restore to this point?",
-                "Every setting this app changed after \"${point.label.orEmpty()}\" is put back to how it was then. You can undo this afterwards.",
-                "Restore",
+                stringResource(R.string.audit_log_restore_confirm_title),
+                stringResource(R.string.audit_log_restore_confirm_body, point.label.orEmpty()),
+                stringResource(R.string.audit_log_restore_confirm),
             ),
             onConfirm = {
                 confirm = null
@@ -74,14 +81,15 @@ fun AuditLogRoute(nav: Navigator) {
             onDismiss = { confirm = null },
         )
     }
-    AppScaffold(title = "Audit log", nav = nav) { padding ->
+    val raw = rawValueText()
+    AppScaffold(title = stringResource(R.string.audit_log_title), nav = nav) { padding ->
         val (history, pending) = loaded ?: return@AppScaffold LoadingState(Modifier.padding(padding))
         AuditLogScreen(
             history, pending.size, message, padding,
             onCreatePoint = {
                 scope.launch {
-                    val saved = withContext(Dispatchers.IO) { container.changes.createRestorePoint("Saved by you") }
-                    finish(if (saved != null) "Restore point saved" else "Couldn't save the restore point. See the App log")
+                    val saved = withContext(Dispatchers.IO) { container.changes.createRestorePoint(savedByYou) }
+                    finish(if (saved != null) pointSaved else pointFailed)
                 }
             },
             onRestore = { confirm = it },
@@ -94,9 +102,9 @@ fun AuditLogRoute(nav: Navigator) {
             valueOf = { id, value ->
                 val c = container.catalogue[id.substringBefore('@')]
                 when {
-                    value == null -> "Not set (Android default)"
+                    value == null -> raw(null)
                     c != null && c.labels.containsKey(value) -> ValueText.label(c, value)
-                    value.isEmpty() -> "Empty"
+                    value.isEmpty() -> raw(value)
                     c != null -> ValueText.label(c, value)
                     else -> value
                 }
@@ -126,7 +134,7 @@ fun AuditLogScreen(
     contentPadding: PaddingValues,
     titleOf: (String) -> String,
     onUndoAll: () -> Unit,
-    valueOf: (controlId: String, value: String?) -> String = { _, v -> v.shown() },
+    valueOf: (controlId: String, value: String?) -> String = rawValueText().let { raw -> { _, v -> raw(v) } },
     isUndoable: (Snapshot) -> Boolean = { false },
     onUndo: (Snapshot) -> Unit = {},
     onCreatePoint: () -> Unit = {},
@@ -137,33 +145,32 @@ fun AuditLogScreen(
     val points = history.filter { it.kind == SnapshotKind.CHECKPOINT }.asReversed()
     val changes = history.filter { it.kind != SnapshotKind.CHECKPOINT }.asReversed()
     LazyColumn(Modifier.padding(contentPadding)) {
-        item(key = "points-header") { SectionHeader("Restore points") }
+        item(key = "points-header") { SectionHeader(stringResource(R.string.audit_log_points_header)) }
         item(key = "points-intro") {
             Column(Modifier.padding(horizontal = spacing.gutter)) {
                 Text(
-                    "A restore point remembers how things are now. Restoring puts back every setting this app changed after it. " +
-                        "One is saved automatically before each bundle.",
+                    stringResource(R.string.audit_log_points_intro),
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                PrimaryButton("Save a restore point now", onCreatePoint, Modifier.padding(vertical = spacing.s))
+                PrimaryButton(stringResource(R.string.audit_log_save_point), onCreatePoint, Modifier.padding(vertical = spacing.s))
             }
         }
         items(points, key = { "point-${it.atEpochMs}" }) { p ->
-            DetailCard(p.label ?: "Restore point") {
-                LabeledValue("Saved", fmt.format(Date(p.atEpochMs)))
-                SecondaryButton("Restore to this point", { onRestore(p) })
+            DetailCard(p.label ?: stringResource(R.string.audit_log_restore_point)) {
+                LabeledValue(stringResource(R.string.audit_log_saved), fmt.format(Date(p.atEpochMs)))
+                SecondaryButton(stringResource(R.string.audit_log_restore_to_point), { onRestore(p) })
             }
         }
-        item(key = "changes-header") { SectionHeader("Changes") }
+        item(key = "changes-header") { SectionHeader(stringResource(R.string.audit_log_changes_header)) }
         if (changes.isEmpty()) {
             item(key = "empty") {
-                EmptyState(title = "No changes yet", body = "Every setting this app changes will be listed here with the time and an undo.")
+                EmptyState(title = stringResource(R.string.audit_log_empty_title), body = stringResource(R.string.audit_log_empty_body))
             }
         } else {
             item(key = "undo-all") {
                 Column(Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s)) {
-                    Text(if (pendingCount == 1) "1 change can be undone" else "$pendingCount changes can be undone", style = MaterialTheme.typography.bodyLarge)
-                    SecondaryButton("Undo all", onUndoAll, Modifier.padding(top = spacing.s), enabled = pendingCount > 0)
+                    Text(pluralStringResource(R.plurals.audit_log_undoable, pendingCount, pendingCount), style = MaterialTheme.typography.bodyLarge)
+                    SecondaryButton(stringResource(R.string.audit_log_undo_all), onUndoAll, Modifier.padding(top = spacing.s), enabled = pendingCount > 0)
                 }
                 HorizontalDivider()
             }
@@ -172,24 +179,32 @@ fun AuditLogScreen(
             item(key = "message") { Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s)) }
         }
         items(changes, key = { "${it.controlId}-${it.atEpochMs}-${it.kind}" }) { s ->
-            val what = when (s.kind) {
-                SnapshotKind.APPLY -> "Hardened by this app"
-                SnapshotKind.REVERT -> "Undone, put back as it was"
-                SnapshotKind.REJECTED -> "Android refused the change, nothing was changed"
-                SnapshotKind.RESTORE -> "Put back to a restore point"
-                SnapshotKind.CHECKPOINT -> "Restore point"
-            }
+            val what = stringResource(
+                when (s.kind) {
+                    SnapshotKind.APPLY -> R.string.audit_log_kind_apply
+                    SnapshotKind.REVERT -> R.string.audit_log_kind_revert
+                    SnapshotKind.REJECTED -> R.string.audit_log_kind_rejected
+                    SnapshotKind.RESTORE -> R.string.audit_log_kind_restore
+                    SnapshotKind.CHECKPOINT -> R.string.audit_log_restore_point
+                },
+            )
             DetailCard(titleOf(s.controlId)) {
-                LabeledValue("What happened", what)
-                LabeledValue("Was", valueOf(s.controlId, s.before))
-                LabeledValue("Now", valueOf(s.controlId, s.after))
-                LabeledValue("When", fmt.format(Date(s.atEpochMs)))
+                LabeledValue(stringResource(R.string.audit_log_what_happened), what)
+                LabeledValue(stringResource(R.string.audit_log_was), valueOf(s.controlId, s.before))
+                LabeledValue(stringResource(R.string.audit_log_now), valueOf(s.controlId, s.after))
+                LabeledValue(stringResource(R.string.audit_log_when), fmt.format(Date(s.atEpochMs)))
                 if ((s.kind == SnapshotKind.APPLY || s.kind == SnapshotKind.RESTORE) && isUndoable(s)) {
-                    SecondaryButton("Undo this change", { onUndo(s) })
+                    SecondaryButton(stringResource(R.string.audit_log_undo_change), { onUndo(s) })
                 }
             }
         }
     }
 }
 
-private fun String?.shown(): String = when { this == null -> "Not set (Android default)"; isEmpty() -> "Empty"; else -> this }
+/** Shows a value the catalogue has no label for; unset and empty get words instead of nothing. */
+@Composable
+private fun rawValueText(): (String?) -> String {
+    val notSet = stringResource(R.string.audit_log_value_not_set)
+    val empty = stringResource(R.string.audit_log_value_empty)
+    return { v -> when { v == null -> notSet; v.isEmpty() -> empty; else -> v } }
+}

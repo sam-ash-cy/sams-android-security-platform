@@ -1,5 +1,6 @@
 package hardening.app.ui.screens.applog
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import androidx.compose.ui.tooling.preview.Preview
 import hardening.app.di.appContainer
 import hardening.app.ui.components.DetailCard
@@ -27,7 +30,7 @@ fun AppLogRoute(nav: Navigator) {
     val container = appContainer()
     val entries = remember { container.log.events.entries() }
     LaunchedEffect(Unit) { container.log.markLogSeen() }
-    AppScaffold(title = "App log", nav = nav, showProblemBanner = false) { padding ->
+    AppScaffold(title = stringResource(R.string.app_log_title), nav = nav, showProblemBanner = false) { padding ->
         AppLogScreen(entries, padding, titleOf = { id -> container.catalogue[id.substringBefore('@')]?.title })
     }
 }
@@ -39,8 +42,8 @@ fun AppLogScreen(entries: List<LogEntry>, contentPadding: PaddingValues, titleOf
     val fmt = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM) }
     if (shown.isEmpty()) {
         EmptyState(
-            title = "No problems",
-            body = "Failed changes, settings Android put back, and settings changed outside this app are listed here.",
+            title = stringResource(R.string.app_log_empty_title),
+            body = stringResource(R.string.app_log_empty_body),
             modifier = Modifier.padding(contentPadding),
         )
         return
@@ -48,19 +51,20 @@ fun AppLogScreen(entries: List<LogEntry>, contentPadding: PaddingValues, titleOf
     LazyColumn(Modifier.padding(contentPadding)) {
         items(shown, key = { "${it.atEpochMs}-${it.title}-${it.controlId}" }) { e ->
             val about = e.controlId?.let { id -> titleOf(id) ?: id }
-            DetailCard(listOfNotNull(levelLabel(e.level), e.title).joinToString(": ")) {
-                about?.let { LabeledValue("Setting", it) }
-                if (e.detail.isNotEmpty()) LabeledValue("Details", e.detail)
-                LabeledValue("When", fmt.format(Date(e.atEpochMs)))
+            DetailCard(listOfNotNull(levelLabel(e.level)?.let { stringResource(it) }, e.title).joinToString(": ")) {
+                about?.let { LabeledValue(stringResource(R.string.app_log_setting), it) }
+                if (e.detail.isNotEmpty()) LabeledValue(stringResource(R.string.app_log_details), e.detail)
+                LabeledValue(stringResource(R.string.app_log_when), fmt.format(Date(e.atEpochMs)))
             }
         }
     }
 }
 
-private fun levelLabel(level: LogLevel): String? = when (level) {
+@StringRes
+private fun levelLabel(level: LogLevel): Int? = when (level) {
     LogLevel.INFO -> null
-    LogLevel.WARNING -> "Warning"
-    LogLevel.ERROR -> "Error"
+    LogLevel.WARNING -> R.string.app_log_warning
+    LogLevel.ERROR -> R.string.app_log_error
 }
 
 @Preview(name = "Log light")

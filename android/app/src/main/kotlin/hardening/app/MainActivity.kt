@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
 import hardening.app.security.Biometrics
 import hardening.app.ui.screens.lock.LockScreen
 import androidx.activity.compose.setContent
@@ -50,8 +51,9 @@ class MainActivity : FragmentActivity() {
                 if (locked) {
                     var message by remember { mutableStateOf<String?>(null) }
                     val method = remember { Biometrics.method(this) }
+                    val promptTitle = stringResource(R.string.lock_prompt_title, container.brand.appName)
                     LockScreen(container.brand.appName, method, message) {
-                        container.lock.authenticate(this, "Unlock ${container.brand.appName}", null) { r ->
+                        container.lock.authenticate(this, promptTitle, null) { r ->
                             message = (r as? Biometrics.Result.Error)?.message
                         }
                     }

@@ -1,5 +1,6 @@
 package hardening.app.ui.components
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -16,9 +17,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import hardening.app.R
 import hardening.app.ui.theme.LocalSpacing
 import hardening.core.Status
 
@@ -29,12 +32,14 @@ import hardening.core.Status
 object StatusDefaults {
     val GlyphSize: Dp = 20.dp
 
-    fun label(status: Status): String = when (status) {
-        Status.PASS -> "Hardened"
-        Status.FAIL -> "Not hardened"
-        Status.MANUAL -> "Do it yourself"
-        Status.UNKNOWN -> "Unknown"
-        Status.INFO -> "For your information"
+    /** A resource id, so the audit report can resolve it outside composition too. */
+    @StringRes
+    fun label(status: Status): Int = when (status) {
+        Status.PASS -> R.string.status_pass
+        Status.FAIL -> R.string.status_fail
+        Status.MANUAL -> R.string.status_manual
+        Status.UNKNOWN -> R.string.status_unknown
+        Status.INFO -> R.string.status_info
     }
 
     /** Statuses that ask the user to do something, in the order a list should show them. */
@@ -69,6 +74,6 @@ fun StatusLabel(status: Status, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         StatusGlyph(status)
-        Text(StatusDefaults.label(status), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(StatusDefaults.label(status)), style = MaterialTheme.typography.bodyMedium)
     }
 }

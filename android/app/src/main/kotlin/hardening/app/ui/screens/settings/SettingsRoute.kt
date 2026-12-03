@@ -18,6 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
+import hardening.app.ui.UiText
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import hardening.app.security.Biometrics
@@ -47,7 +50,7 @@ fun SettingsRoute(nav: Navigator) {
     val gate = rememberChangeGate()
     // Re-read on resume: the user may have set or removed a screen lock in the phone's Settings.
     var lockReady by remember { mutableStateOf(true) }
-    var lockMethod by remember { mutableStateOf("your screen lock") }
+    var lockMethod by remember { mutableStateOf<UiText>(UiText.res(R.string.settings_lock_method_default)) }
     var notificationsAllowed by remember { mutableStateOf(true) }
     var notificationsRefused by remember { mutableStateOf(false) }
     var batteryUnrestricted by remember { mutableStateOf(true) }
@@ -63,10 +66,14 @@ fun SettingsRoute(nav: Navigator) {
         if (notificationsAllowed) notificationsRefused = false
         batteryUnrestricted = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
         lockReady = Biometrics.availability(context) == Biometrics.Availability.READY
-        lockMethod = Biometrics.method(context)
+        // Biometrics.method returns its own text, not a resource, so it is passed through as is.
+        lockMethod = UiText.Raw(Biometrics.method(context))
         container.lock.refreshLock()
         onPauseOrDispose { }
     }
+    // Read here: the prompt is shown from a click handler, outside composition.
+    val lockPromptTitle = stringResource(R.string.settings_lock_prompt_title)
+    val lockPromptSubtitle = stringResource(R.string.settings_lock_prompt_subtitle)
     val ui = SettingsMapper.toUi(
         values, container.settings::locked, container.settings::hidden, container.brand.appName,
         (load as? AuditLoad.Ready)?.snapshot?.tier, Build.VERSION.SDK_INT, BuildConfig.VERSION_NAME,
@@ -84,9 +91,9 @@ fun SettingsRoute(nav: Navigator) {
     if (confirmReset) {
         ConfirmDialog(
             ConfirmText(
-                "Reset app settings?",
-                "This app's own settings go back to their defaults. Changes made to your phone stay as they are; undo them from the Audit log.",
-                "Reset",
+                stringResource(R.string.settings_reset_confirm_title),
+                stringResource(R.string.settings_reset_confirm_body),
+                stringResource(R.string.settings_reset_confirm),
             ),
             onConfirm = {
                 confirmReset = false
@@ -96,7 +103,7 @@ fun SettingsRoute(nav: Navigator) {
             onDismiss = { confirmReset = false },
         )
     }
-    AppScaffold(title = "Settings", nav = nav) { padding ->
+    AppScaffold(title = stringResource(R.string.settings_title), nav = nav) { padding ->
         SettingsScreen(
             ui, padding,
             onSwitch = { key, on ->
@@ -105,7 +112,7 @@ fun SettingsRoute(nav: Navigator) {
                     key == AppSettings.LOCK_APP && on -> if (activity == null) {
                         container.log.report(LogLevel.WARNING, "Couldn't turn on app lock", "No screen to show the prompt on")
                     } else {
-                        container.lock.authenticate(activity, "Turn on app lock", "Check that the lock works on this phone") { r ->
+                        container.lock.authenticate(activity, lockPromptTitle, lockPromptSubtitle) { r ->
                             when (r) {
                                 Biometrics.Result.Success -> set(key, "true")
                                 Biometrics.Result.Cancelled -> Unit

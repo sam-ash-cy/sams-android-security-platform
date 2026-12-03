@@ -15,6 +15,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
+import hardening.app.ui.UiText
 import hardening.app.ui.components.InfoBanner
 import androidx.compose.ui.tooling.preview.Preview
 import hardening.app.ui.components.DetailRow
@@ -44,7 +47,7 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit = {},
     onReset: () -> Unit = {},
     /** Result of the last export, import or report, read out when it changes. */
-    dataMessage: String? = null,
+    dataMessage: UiText? = null,
     showProfiles: Boolean = true,
     onExport: () -> Unit = {},
     onImport: () -> Unit = {},
@@ -53,63 +56,61 @@ fun SettingsScreen(
     val spacing = LocalSpacing.current
     Column(modifier.padding(contentPadding).verticalScroll(rememberScrollState())) {
         if (ui.lock.isNotEmpty()) {
-            SectionHeader("App lock")
+            SectionHeader(stringResource(R.string.settings_app_lock_header))
             Switches(ui.lock.take(1), onSwitch)
             ui.lockAfter?.let { current ->
-                ChoiceRows(SettingsMapper.LOCK_AFTER, current, ui.lockAfterLockedBy, onLockAfter) { label ->
-                    "Lock ${label.replaceFirstChar { it.lowercase() }}"
-                }
+                ChoiceRows(SettingsMapper.LOCK_AFTER.resolved(), current, ui.lockAfterLockedBy, onLockAfter)
             }
             Switches(ui.lock.drop(1), onSwitch)
         }
-        if (ui.security.isNotEmpty()) { SectionHeader("Security"); Switches(ui.security, onSwitch) }
-        if (ui.changes.isNotEmpty()) { SectionHeader("Changes"); Switches(ui.changes, onSwitch) }
+        if (ui.security.isNotEmpty()) { SectionHeader(stringResource(R.string.settings_security_header)); Switches(ui.security, onSwitch) }
+        if (ui.changes.isNotEmpty()) { SectionHeader(stringResource(R.string.settings_changes_header)); Switches(ui.changes, onSwitch) }
 
         if (ui.background.isNotEmpty()) {
-            SectionHeader("Background and notifications")
+            SectionHeader(stringResource(R.string.settings_background_header))
             Switches(ui.background.take(1), onSwitch)
-            ui.checkEvery?.let { current -> ChoiceRows(SettingsMapper.CHECK_EVERY, current, ui.checkEveryLockedBy, onCheckEvery) }
+            ui.checkEvery?.let { current -> ChoiceRows(SettingsMapper.CHECK_EVERY.resolved(), current, ui.checkEveryLockedBy, onCheckEvery) }
             Switches(ui.background.drop(1), onSwitch)
             if (ui.notificationsBlocked) {
                 InfoBanner(
-                    "Notifications are off for this app, so nothing will be shown.",
+                    stringResource(R.string.settings_notifications_off),
                     Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s),
-                    actionLabel = "Open notification settings",
+                    actionLabel = stringResource(R.string.settings_open_notification_settings),
                     onAction = onOpenNotificationSettings,
                 )
             }
-            ui.battery?.let { NavRow("Battery", onOpenBattery, supporting = it) }
+            ui.battery?.let { NavRow(stringResource(R.string.settings_battery), onOpenBattery, supporting = it.resolve()) }
         }
 
-        SectionHeader("Access")
-        DetailRow("Current access", ui.access.resolve())
-        NavRow("Check again", onCheckAccess, supporting = "After starting Shizuku or running the adb command")
-        NavRow("Open Setup", onOpenSetup)
+        SectionHeader(stringResource(R.string.settings_access_header))
+        DetailRow(stringResource(R.string.settings_current_access), ui.access.resolve())
+        NavRow(stringResource(R.string.settings_check_again), onCheckAccess, supporting = stringResource(R.string.settings_check_again_supporting))
+        NavRow(stringResource(R.string.settings_open_setup), onOpenSetup)
 
         if (ui.theme != null) {
-            SectionHeader("Appearance")
-            ChoiceRows(SettingsMapper.THEMES, ui.theme, ui.themeLockedBy, onTheme)
+            SectionHeader(stringResource(R.string.settings_appearance_header))
+            ChoiceRows(SettingsMapper.THEMES.resolved(), ui.theme, ui.themeLockedBy, onTheme)
         }
 
-        SectionHeader("Data")
+        SectionHeader(stringResource(R.string.settings_data_header))
         if (showProfiles) {
-            NavRow("Export profile", onExport, supporting = "Saves which settings are hardened, to set up another phone the same way")
-            NavRow("Import profile", onImport, supporting = "Previews a saved profile's changes before anything changes")
+            NavRow(stringResource(R.string.settings_export), onExport, supporting = stringResource(R.string.settings_export_supporting))
+            NavRow(stringResource(R.string.settings_import), onImport, supporting = stringResource(R.string.settings_import_supporting))
         }
-        NavRow("Save audit report", onSaveReport, supporting = "A Markdown file listing each check and its status, without values")
+        NavRow(stringResource(R.string.settings_save_report), onSaveReport, supporting = stringResource(R.string.settings_save_report_supporting))
         dataMessage?.let {
             Text(
-                it,
+                it.resolve(),
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s).semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
 
-        SectionHeader("About")
-        DetailRow("Version", ui.version)
-        DetailRow("Telemetry", "None. This app has no internet permission. Nothing it reads leaves the phone.")
-        NavRow("About this app", onOpenAbout)
-        NavRow("Reset app settings", onReset, supporting = "Doesn't undo changes made to your phone")
+        SectionHeader(stringResource(R.string.settings_about_header))
+        DetailRow(stringResource(R.string.settings_version), ui.version)
+        DetailRow(stringResource(R.string.settings_telemetry), stringResource(R.string.settings_telemetry_body))
+        NavRow(stringResource(R.string.settings_about_app), onOpenAbout)
+        NavRow(stringResource(R.string.settings_reset), onReset, supporting = stringResource(R.string.settings_reset_supporting))
         Spacer(Modifier.height(spacing.l))
     }
 }
@@ -118,14 +119,18 @@ fun SettingsScreen(
 @Composable
 private fun Switches(rows: List<SwitchUi>, onSwitch: (String, Boolean) -> Unit) = rows.forEach { r ->
     ToggleRow(
-        headline = r.title,
+        headline = r.title.resolve(),
         checked = r.on,
         onCheckedChange = { onSwitch(r.key, it) },
-        supporting = r.lockedBy?.let { "Set by $it" } ?: r.supporting,
+        supporting = r.lockedBy?.let { stringResource(R.string.choice_set_by, it) } ?: r.supporting.resolve(),
         enabled = r.enabled && r.lockedBy == null,
-        stateLabel = if (r.on) "On" else "Off",
+        stateLabel = stringResource(if (r.on) R.string.settings_on else R.string.settings_off),
     )
 }
+
+/** Choice labels for [ChoiceRows], which takes plain text. */
+@Composable
+private fun List<Pair<String, UiText>>.resolved(): List<Pair<String, String>> = map { (value, label) -> value to label.resolve() }
 
 @Preview(name = "Settings light")
 @Preview(name = "Settings dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)

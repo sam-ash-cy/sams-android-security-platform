@@ -1,5 +1,6 @@
 package hardening.app.ui.screens.setup
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -16,14 +17,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import hardening.app.R
 import hardening.app.di.appContainer
 import hardening.app.ui.components.DetailRow
+import hardening.app.ui.resolve
 import hardening.app.ui.navigation.AppScaffold
 import hardening.app.ui.navigation.Navigator
 import hardening.app.ui.navigation.Route
@@ -69,7 +73,7 @@ fun SetupWizardRoute(needsShizuku: Boolean, welcome: Boolean, nav: Navigator) {
     }
     // Any choice on the welcome page counts as Setup having been offered, so it isn't shown again.
     fun chose() = container.prefs.markSetupOffered()
-    AppScaffold(title = "Set up access", nav = nav) { padding ->
+    AppScaffold(title = stringResource(R.string.setup_wizard_title), nav = nav) { padding ->
         SetupWizardScreen(
             step, state, padding, showComputerRoute = !needsShizuku,
             actions = WizardActions(
@@ -101,7 +105,7 @@ fun SetupWizardScreen(
     Column(modifier.padding(contentPadding).verticalScroll(rememberScrollState())) {
         step.number?.let {
             Text(
-                "Step $it of ${SetupFlow.STEPS}",
+                stringResource(R.string.setup_wizard_step, it, SetupFlow.STEPS),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = spacing.gutter, end = spacing.gutter, top = spacing.m),
@@ -109,7 +113,7 @@ fun SetupWizardScreen(
         }
         // The step title is the heading and is announced when the step changes on its own.
         Text(
-            title(step),
+            stringResource(title(step)),
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier
                 .padding(horizontal = spacing.gutter, vertical = spacing.s)
@@ -127,87 +131,88 @@ fun SetupWizardScreen(
     }
 }
 
-private fun title(step: SetupStep) = when (step) {
-    SetupStep.WELCOME -> "Welcome"
-    SetupStep.GET_SHIZUKU -> "Get Shizuku"
-    SetupStep.WIRELESS_DEBUGGING -> "Turn on Wireless debugging"
-    SetupStep.START_SHIZUKU -> "Start Shizuku"
-    SetupStep.ALLOW -> "Allow access"
-    SetupStep.DONE -> "You're set"
+@StringRes
+private fun title(step: SetupStep): Int = when (step) {
+    SetupStep.WELCOME -> R.string.setup_wizard_welcome
+    SetupStep.GET_SHIZUKU -> R.string.setup_wizard_get_shizuku
+    SetupStep.WIRELESS_DEBUGGING -> R.string.setup_wizard_wireless_title
+    SetupStep.START_SHIZUKU -> R.string.setup_start_shizuku
+    SetupStep.ALLOW -> R.string.setup_wizard_allow_title
+    SetupStep.DONE -> R.string.setup_wizard_done_title
 }
 
 @Composable
 private fun Welcome(actions: WizardActions) {
-    Step("This app checks how your phone's security settings are set. It never uses the internet.")
-    Step("Checking needs no permissions. To fix settings as well, the app needs a one-time setup with a free app called Shizuku.")
-    ActionButton("Check my phone", actions.onCheckOnly)
-    ActionButton("I also want to fix settings", actions.onFix, primary = false)
+    Step(stringResource(R.string.setup_wizard_welcome_body))
+    Step(stringResource(R.string.setup_wizard_welcome_fix))
+    ActionButton(stringResource(R.string.setup_wizard_check_only), actions.onCheckOnly)
+    ActionButton(stringResource(R.string.setup_wizard_also_fix), actions.onFix, primary = false)
 }
 
 @Composable
 private fun GetShizuku(state: SetupUiState, showComputerRoute: Boolean, actions: WizardActions) {
     if (state.shizuku == ShizukuState.UNSUPPORTED) {
-        Step("Your copy of Shizuku is too old for this app. Update it, then come back here.")
-        ActionButton("Update Shizuku", actions.onGetShizuku)
+        Step(stringResource(R.string.setup_wizard_shizuku_too_old))
+        ActionButton(stringResource(R.string.setup_wizard_update_shizuku), actions.onGetShizuku)
     } else {
-        Step("Shizuku is a free, open-source app. It lets this app change settings Android keeps hidden, without a computer.")
-        Step("Install it, then come back here. This page moves on by itself.")
-        ActionButton("Get Shizuku", actions.onGetShizuku)
+        Step(stringResource(R.string.setup_wizard_shizuku_about))
+        Step(stringResource(R.string.setup_wizard_install_then_back))
+        ActionButton(stringResource(R.string.setup_wizard_get_shizuku), actions.onGetShizuku)
     }
     if (showComputerRoute) ComputerRoute()
 }
 
 @Composable
 private fun WirelessDebugging(actions: WizardActions) {
-    Step("Shizuku is started through Wireless debugging, a setting for developers. The phone needs to be on Wi-Fi.")
-    Step("1. If you don't see Developer options in Settings: open About phone, then Software information, and tap Build number 7 times.")
-    Step("2. Open Developer options and turn on Wireless debugging.")
-    Step("If a setting is greyed out, Auto Blocker may be on. You can turn it off in Settings, Security and privacy, Auto Blocker.")
-    ActionButton("Open Settings", actions.onOpenDeveloperOptions)
-    ActionButton("Wireless debugging is on", actions.onWirelessIsOn, primary = false)
+    Step(stringResource(R.string.setup_wizard_wireless_about))
+    Step(stringResource(R.string.setup_wizard_wireless_step_1))
+    Step(stringResource(R.string.setup_wizard_wireless_step_2))
+    Step(stringResource(R.string.setup_wizard_greyed_out))
+    ActionButton(stringResource(R.string.setup_wizard_open_settings), actions.onOpenDeveloperOptions)
+    ActionButton(stringResource(R.string.setup_wizard_wireless_is_on), actions.onWirelessIsOn, primary = false)
 }
 
 @Composable
 private fun StartShizuku(actions: WizardActions) {
-    Step("1. In Shizuku, under Start via Wireless debugging, tap Pairing and follow its steps. You pair only once.")
-    Step("2. Tap Start, then come back here.")
-    Step("After every restart of the phone, open Shizuku and tap Start again.")
-    ActionButton("Open Shizuku", actions.onOpenShizuku)
+    Step(stringResource(R.string.setup_wizard_start_step_1))
+    Step(stringResource(R.string.setup_wizard_start_step_2))
+    Step(stringResource(R.string.setup_wizard_start_after_restart))
+    ActionButton(stringResource(R.string.setup_open_shizuku), actions.onOpenShizuku)
 }
 
 @Composable
 private fun Allow(state: SetupUiState, actions: WizardActions) {
     when (state.shizuku) {
         ShizukuState.PERMISSION_NEEDED -> {
-            Step("Shizuku asks whether this app may use it. Choose Allow.")
-            ActionButton("Ask again", actions.onAllowShizuku)
+            Step(stringResource(R.string.setup_wizard_choose_allow))
+            ActionButton(stringResource(R.string.setup_wizard_ask_again), actions.onAllowShizuku)
         }
         ShizukuState.PERMISSION_DENIED -> {
-            Step("This app was denied, and Android won't ask again. In Shizuku, open Authorized applications and turn this app on.")
-            ActionButton("Open Shizuku", actions.onOpenShizuku)
+            Step(stringResource(R.string.setup_wizard_denied))
+            ActionButton(stringResource(R.string.setup_open_shizuku), actions.onOpenShizuku)
         }
         else -> {
-            Step("Last step: Shizuku gives this app access to hidden settings. That access stays, even after a restart.")
-            ActionButton(if (state.grantFailed) "Try again" else "Finish setup", actions.onFinish)
-            if (state.grantFailed) ActionButton("See app log", actions.onOpenLog, primary = false)
+            Step(stringResource(R.string.setup_wizard_last_step))
+            ActionButton(stringResource(if (state.grantFailed) R.string.action_try_again else R.string.setup_finish), actions.onFinish)
+            if (state.grantFailed) ActionButton(stringResource(R.string.setup_wizard_see_app_log), actions.onOpenLog, primary = false)
         }
     }
-    state.message?.let { Message(it) }
+    state.message?.let { Message(it.resolve()) }
 }
 
 @Composable
 private fun Done(state: SetupUiState, actions: WizardActions) {
-    state.message?.let { Message(it) }
-    DetailRow("Hidden settings", if (state.canWriteSettings) "On, even after a restart" else "Not set up")
+    state.message?.let { Message(it.resolve()) }
+    HiddenSettingsRow(state)
     DetailRow(
-        "Apps and permissions",
-        if (state.shizuku == ShizukuState.READY) "Only while Shizuku is running" else "Not set up",
+        stringResource(R.string.setup_apps_permissions),
+        stringResource(if (state.shizuku == ShizukuState.READY) R.string.setup_wizard_only_while_running else R.string.setup_not_set_up),
     )
     if (state.shizuku == ShizukuState.READY) {
-        Step("After a restart, open Shizuku and tap Start.")
-        Step("You can turn Wireless debugging off now. Shizuku stops until you start it again, and your changes stay.")
+        Step(stringResource(R.string.setup_wizard_after_restart))
+        Step(stringResource(R.string.setup_wizard_wireless_off_now))
     }
-    ActionButton("Done", actions.onDone)
+    ActionButton(stringResource(R.string.action_done), actions.onDone)
 }
 
 /** Results arrive while the user waits, so they're announced. */

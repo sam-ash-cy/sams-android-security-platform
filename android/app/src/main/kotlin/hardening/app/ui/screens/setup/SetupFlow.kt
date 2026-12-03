@@ -1,5 +1,7 @@
 package hardening.app.ui.screens.setup
 
+import hardening.app.R
+import hardening.app.ui.UiText
 import hardening.privilege.ShizukuState
 
 /** The wizard's pages. Numbered steps show "Step n of [SetupFlow.STEPS]"; Welcome and Done are unnumbered. */
@@ -13,7 +15,7 @@ enum class SetupStep(val number: Int?) {
 }
 
 /** A banner asking for more access, and whether the wizard it opens is for Shizuku or for hidden settings. */
-data class AccessNote(val text: String, val action: String, val needsShizuku: Boolean)
+data class AccessNote(val text: UiText, val action: UiText, val needsShizuku: Boolean)
 
 /**
  * Which wizard page to show, worked out from live state so the wizard moves on by itself when the user
@@ -49,25 +51,27 @@ object SetupFlow {
     fun overviewNote(canWriteSettings: Boolean, shizuku: ShizukuState): AccessNote? = when {
         // Shizuku can already change apps and permissions here, so "read-only" would be wrong; one tap finishes.
         !canWriteSettings && shizuku == ShizukuState.READY -> AccessNote(
-            "Shizuku is running, but the app can't change hidden settings yet.",
-            "Finish setup",
+            UiText.res(R.string.setup_note_finish),
+            UiText.res(R.string.setup_finish),
             needsShizuku = false,
         )
-        !canWriteSettings -> AccessNote("Read-only. The app can check settings but not change them.", "Set up access", needsShizuku = false)
+        !canWriteSettings -> AccessNote(UiText.res(R.string.setup_note_read_only), UiText.res(R.string.setup_set_up_access), needsShizuku = false)
         shizuku == ShizukuState.NOT_INSTALLED || shizuku == ShizukuState.READY -> null
         else -> AccessNote(
-            "Shizuku isn't running, so the app can't change apps, permissions or sensors. Hidden settings still work.",
-            "Start Shizuku",
+            UiText.res(R.string.setup_note_shizuku_stopped),
+            UiText.res(R.string.setup_start_shizuku),
             needsShizuku = true,
         )
     }
 
-    fun shizukuStatus(state: ShizukuState): String = when (state) {
-        ShizukuState.NOT_INSTALLED -> "Not installed"
-        ShizukuState.NOT_RUNNING -> "Installed, not running"
-        ShizukuState.UNSUPPORTED -> "Too old, update Shizuku"
-        ShizukuState.PERMISSION_NEEDED -> "Running, but this app isn't allowed yet"
-        ShizukuState.PERMISSION_DENIED -> "Running, but this app was denied"
-        ShizukuState.READY -> "Running"
-    }
+    fun shizukuStatus(state: ShizukuState): UiText = UiText.res(
+        when (state) {
+            ShizukuState.NOT_INSTALLED -> R.string.setup_shizuku_not_installed
+            ShizukuState.NOT_RUNNING -> R.string.setup_shizuku_not_running
+            ShizukuState.UNSUPPORTED -> R.string.setup_shizuku_unsupported
+            ShizukuState.PERMISSION_NEEDED -> R.string.setup_shizuku_permission_needed
+            ShizukuState.PERMISSION_DENIED -> R.string.setup_shizuku_permission_denied
+            ShizukuState.READY -> R.string.setup_shizuku_ready
+        },
+    )
 }

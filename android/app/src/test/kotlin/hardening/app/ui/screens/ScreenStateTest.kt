@@ -135,7 +135,7 @@ class ScreenStateTest {
         assertEquals(4, blocked.background.size)
         assertEquals("24", blocked.checkEvery)
         assertTrue(blocked.notificationsBlocked)
-        assertTrue(blocked.battery!!.contains("Unrestricted"))
+        assertEquals(UiText.res(R.string.settings_battery_limited), blocked.battery)
         // Nothing turned on and nothing refused: no banner even though notifications are off.
         assertTrue(!SettingsMapper.toUi(off, { false }, { false }, "Device Guard", Tier.NONE, 36, "1.0", notificationsAllowed = false).notificationsBlocked)
     }

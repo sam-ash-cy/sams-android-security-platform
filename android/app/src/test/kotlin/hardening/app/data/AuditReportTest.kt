@@ -27,7 +27,19 @@ class AuditReportTest {
     private val snapshot = AuditSnapshot(
         Tier.SHIZUKU, listOf(ControlFile("net", "Network", findings.map { it.control }), ControlFile("none", "Empty", emptyList())), findings,
     )
-    private val report = AuditReport.markdown("Device Guard", snapshot, DeviceInfo("samsung", "SM-S721B", "16", 36, "2026-11-01"), "2026-12-03")
+    // The English from strings.xml, so the report is checked without Android resources.
+    private val text = ReportText(
+        title = { "$it audit report" },
+        date = { "Date: $it" },
+        phone = { maker, model, android, sdk -> "Phone: $maker $model, Android $android (API $sdk)" },
+        securityUpdate = { "Security update: $it" },
+        access = { t -> "Access: " + if (t == Tier.SHIZUKU) "Shizuku" else if (t == Tier.WRITE_SECURE_SETTINGS) "Hidden settings" else "Read-only" },
+        hardened = { pass, scored -> "Hardened: $pass of $scored scored checks" },
+        check = "Check",
+        status = "Status",
+        label = { s -> if (s == Status.PASS) "Hardened" else if (s == Status.FAIL) "Not hardened" else s.name },
+    )
+    private val report = AuditReport.markdown("Device Guard", snapshot, DeviceInfo("samsung", "SM-S721B", "16", 36, "2026-11-01"), "2026-12-03", text)
 
     @Test fun listsChecksByCategoryWithStatusFirstThingsToFix() {
         assertTrue(report.startsWith("# Device Guard audit report"))

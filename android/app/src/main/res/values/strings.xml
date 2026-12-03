@@ -101,4 +101,258 @@
     <string name="access_secure_settings">Secure settings</string>
     <string name="access_shizuku">Shizuku</string>
     <string name="access_shizuku_and_secure_settings">Shizuku and secure settings</string>
+
+    <!-- Status labels -->
+    <string name="status_pass">Hardened</string>
+    <string name="status_fail">Not hardened</string>
+    <string name="status_manual">Do it yourself</string>
+    <string name="status_unknown">Unknown</string>
+    <string name="status_info">For your information</string>
+    <string name="action_done">Done</string>
+
+    <!-- Setup: access status page -->
+    <string name="setup_title">Setup</string>
+    <string name="setup_intro">The app checks your settings without any permissions. To change them it needs the access below. It never asks for internet, location, contacts, camera or other personal data.</string>
+    <string name="setup_access_header">Access</string>
+    <string name="setup_hidden_settings">Hidden settings</string>
+    <string name="setup_hidden_settings_on">On, even after a restart</string>
+    <string name="setup_not_set_up">Not set up</string>
+    <string name="setup_apps_permissions_shizuku">Apps and permissions (Shizuku)</string>
+    <string name="setup_restart_stops_shizuku">Shizuku stops when the phone restarts. Open it and tap Start to change apps and permissions again.</string>
+    <string name="setup_start_shizuku_again">Start Shizuku again</string>
+    <string name="setup_allow_shizuku">Allow Shizuku access</string>
+    <string name="setup_denied_status">Android won\'t ask again. In Shizuku, open Authorized applications and turn this app on.</string>
+    <string name="setup_open_shizuku">Open Shizuku</string>
+    <string name="setup_set_up_access">Set up access</string>
+    <string name="setup_computer_hide">Hide the computer steps</string>
+    <string name="setup_computer_show">No Shizuku? Use a computer instead</string>
+    <string name="setup_computer_step_1">1. On the phone, turn on Developer options and USB debugging.</string>
+    <string name="setup_computer_step_2">2. Connect the phone to a computer with Android platform tools installed.</string>
+    <string name="setup_computer_step_3">3. On the computer, run this command once. Access stays until the app is uninstalled.</string>
+    <string name="setup_computer_refused">If the command is refused, Auto Blocker may be on. Turn it off in Settings, Security and privacy, Auto Blocker, then try again.</string>
+    <string name="setup_computer_step_4">4. Turn USB debugging off again when you\'re done.</string>
+    <string name="setup_grant_done">Hidden settings access granted.</string>
+    <string name="setup_grant_failed">Shizuku couldn\'t grant access: %1$s.</string>
+
+    <!-- Setup: Overview banner -->
+    <string name="setup_note_finish">Shizuku is running, but the app can\'t change hidden settings yet.</string>
+    <string name="setup_finish">Finish setup</string>
+    <string name="setup_note_read_only">Read-only. The app can check settings but not change them.</string>
+    <string name="setup_note_shizuku_stopped">Shizuku isn\'t running, so the app can\'t change apps, permissions or sensors. Hidden settings still work.</string>
+    <string name="setup_start_shizuku">Start Shizuku</string>
+
+    <!-- Setup: Shizuku status -->
+    <string name="setup_shizuku_not_installed">Not installed</string>
+    <string name="setup_shizuku_not_running">Installed, not running</string>
+    <string name="setup_shizuku_unsupported">Too old, update Shizuku</string>
+    <string name="setup_shizuku_permission_needed">Running, but this app isn\'t allowed yet</string>
+    <string name="setup_shizuku_permission_denied">Running, but this app was denied</string>
+    <string name="setup_shizuku_ready">Running</string>
+
+    <!-- Setup wizard -->
+    <string name="setup_wizard_title">Set up access</string>
+    <string name="setup_wizard_step">Step %1$d of %2$d</string>
+    <string name="setup_wizard_welcome">Welcome</string>
+    <string name="setup_wizard_get_shizuku">Get Shizuku</string>
+    <string name="setup_wizard_wireless_title">Turn on Wireless debugging</string>
+    <string name="setup_wizard_allow_title">Allow access</string>
+    <string name="setup_wizard_done_title">You\'re set</string>
+    <string name="setup_wizard_welcome_body">This app checks how your phone\'s security settings are set. It never uses the internet.</string>
+    <string name="setup_wizard_welcome_fix">Checking needs no permissions. To fix settings as well, the app needs a one-time setup with a free app called Shizuku.</string>
+    <string name="setup_wizard_check_only">Check my phone</string>
+    <string name="setup_wizard_also_fix">I also want to fix settings</string>
+    <string name="setup_wizard_shizuku_too_old">Your copy of Shizuku is too old for this app. Update it, then come back here.</string>
+    <string name="setup_wizard_update_shizuku">Update Shizuku</string>
+    <string name="setup_wizard_shizuku_about">Shizuku is a free, open-source app. It lets this app change settings Android keeps hidden, without a computer.</string>
+    <string name="setup_wizard_install_then_back">Install it, then come back here. This page moves on by itself.</string>
+    <string name="setup_wizard_wireless_about">Shizuku is started through Wireless debugging, a setting for developers. The phone needs to be on Wi-Fi.</string>
+    <string name="setup_wizard_wireless_step_1">1. If you don\'t see Developer options in Settings: open About phone, then Software information, and tap Build number 7 times.</string>
+    <string name="setup_wizard_wireless_step_2">2. Open Developer options and turn on Wireless debugging.</string>
+    <string name="setup_wizard_greyed_out">If a setting is greyed out, Auto Blocker may be on. You can turn it off in Settings, Security and privacy, Auto Blocker.</string>
+    <string name="setup_wizard_open_settings">Open Settings</string>
+    <string name="setup_wizard_wireless_is_on">Wireless debugging is on</string>
+    <string name="setup_wizard_start_step_1">1. In Shizuku, under Start via Wireless debugging, tap Pairing and follow its steps. You pair only once.</string>
+    <string name="setup_wizard_start_step_2">2. Tap Start, then come back here.</string>
+    <string name="setup_wizard_start_after_restart">After every restart of the phone, open Shizuku and tap Start again.</string>
+    <string name="setup_wizard_choose_allow">Shizuku asks whether this app may use it. Choose Allow.</string>
+    <string name="setup_wizard_ask_again">Ask again</string>
+    <string name="setup_wizard_denied">This app was denied, and Android won\'t ask again. In Shizuku, open Authorized applications and turn this app on.</string>
+    <string name="setup_wizard_last_step">Last step: Shizuku gives this app access to hidden settings. That access stays, even after a restart.</string>
+    <string name="setup_wizard_see_app_log">See app log</string>
+    <string name="setup_apps_permissions">Apps and permissions</string>
+    <string name="setup_wizard_only_while_running">Only while Shizuku is running</string>
+    <string name="setup_wizard_after_restart">After a restart, open Shizuku and tap Start.</string>
+    <string name="setup_wizard_wireless_off_now">You can turn Wireless debugging off now. Shizuku stops until you start it again, and your changes stay.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_on">On</string>
+    <string name="settings_off">Off</string>
+    <string name="settings_app_lock_header">App lock</string>
+    <string name="settings_security_header">Security</string>
+    <string name="settings_changes_header">Changes</string>
+    <string name="settings_background_header">Background and notifications</string>
+    <string name="settings_notifications_off">Notifications are off for this app, so nothing will be shown.</string>
+    <string name="settings_open_notification_settings">Open notification settings</string>
+    <string name="settings_battery">Battery</string>
+    <string name="settings_access_header">Access</string>
+    <string name="settings_current_access">Current access</string>
+    <string name="settings_check_again">Check again</string>
+    <string name="settings_check_again_supporting">After starting Shizuku or running the adb command</string>
+    <string name="settings_open_setup">Open Setup</string>
+    <string name="settings_appearance_header">Appearance</string>
+    <string name="settings_data_header">Data</string>
+    <string name="settings_export">Export profile</string>
+    <string name="settings_export_supporting">Saves which settings are hardened, to set up another phone the same way</string>
+    <string name="settings_import">Import profile</string>
+    <string name="settings_import_supporting">Previews a saved profile\'s changes before anything changes</string>
+    <string name="settings_save_report">Save audit report</string>
+    <string name="settings_save_report_supporting">A Markdown file listing each check and its status, without values</string>
+    <string name="settings_about_header">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_telemetry">Telemetry</string>
+    <string name="settings_telemetry_body">None. This app has no internet permission. Nothing it reads leaves the phone.</string>
+    <string name="settings_about_app">About this app</string>
+    <string name="settings_reset">Reset app settings</string>
+    <string name="settings_reset_supporting">Doesn\'t undo changes made to your phone</string>
+    <string name="settings_reset_confirm_title">Reset app settings?</string>
+    <string name="settings_reset_confirm_body">This app\'s own settings go back to their defaults. Changes made to your phone stay as they are; undo them from the Audit log.</string>
+    <string name="settings_reset_confirm">Reset</string>
+    <string name="settings_lock_prompt_title">Turn on app lock</string>
+    <string name="settings_lock_prompt_subtitle">Check that the lock works on this phone</string>
+
+    <!-- Settings: switches -->
+    <string name="settings_lock_app">Lock app</string>
+    <string name="settings_lock_off_until_screen_lock">Off until the phone has a screen lock again.</string>
+    <string name="settings_lock_needs_screen_lock">Set a screen lock in the phone\'s Settings first.</string>
+    <string name="settings_lock_recommended">Recommended. Asks for %1$s when you open the app.</string>
+    <string name="settings_lock_method_default">your screen lock</string>
+    <string name="settings_ask_before_changes">Ask again before changes</string>
+    <string name="settings_ask_before_changes_supporting">Asks again before a bundle, undo or restore, at most once a minute.</string>
+    <string name="settings_hide_in_recents">Hide in Recents</string>
+    <string name="settings_hide_in_recents_supporting">Recent apps shows a blank card instead of this app\'s screen.</string>
+    <string name="settings_block_screenshots">Block screenshots</string>
+    <string name="settings_block_screenshots_supporting">Stops screenshots and screen recording of this app.</string>
+    <string name="settings_block_overlays">Block other apps\' overlays</string>
+    <string name="settings_block_overlays_supporting">Hides other apps\' floating windows while this app is open, so they can\'t cover a button.</string>
+    <string name="settings_block_overlays_needs_12">Needs Android 12 or later.</string>
+    <string name="settings_confirm_before_applying">Confirm before applying</string>
+    <string name="settings_confirm_before_applying_supporting">Asks before a change or bundle is applied.</string>
+    <string name="settings_show_advanced">Show advanced controls</string>
+    <string name="settings_show_advanced_supporting">Also lists preinstalled apps that are risky to turn off. Some features or apps may stop working.</string>
+    <string name="settings_show_experimental">Show experimental controls</string>
+    <string name="settings_show_experimental_supporting">Also lists checks not yet confirmed on real phones. They may not work on yours.</string>
+    <string name="settings_auto_restore_point">Restore point before a bundle</string>
+    <string name="settings_auto_restore_point_supporting">Saves a restore point before a bundle changes anything.</string>
+    <string name="settings_background_check">Check in the background</string>
+    <string name="settings_background_check_supporting">Checks the settings this app changed while the battery isn\'t low. Nothing leaves the phone.</string>
+    <string name="settings_notify_drift">Notify when a setting is changed back</string>
+    <string name="settings_notify_drift_supporting">Names the settings, never their values.</string>
+    <string name="settings_notify_shizuku">Notify when Shizuku stops</string>
+    <string name="settings_notify_shizuku_supporting">Changes made with Shizuku aren\'t checked while it\'s stopped.</string>
+    <string name="settings_notify_old_patch">Notify when the security update is old</string>
+    <plurals name="settings_notify_old_patch_supporting">
+        <item quantity="one">Over %1$d day old.</item>
+        <item quantity="other">Over %1$d days old.</item>
+    </plurals>
+    <string name="settings_battery_unrestricted">Not limited. Checks run on schedule.</string>
+    <string name="settings_battery_limited">Samsung may put this app to sleep and stop the checks. In the app\'s Battery page, choose Unrestricted.</string>
+
+    <!-- Settings: choices -->
+    <string name="settings_check_every_12_hours">Every 12 hours</string>
+    <string name="settings_check_every_day">Every day</string>
+    <string name="settings_check_every_week">Every week</string>
+    <string name="settings_lock_immediately">Lock immediately</string>
+    <plurals name="settings_lock_after_minutes">
+        <item quantity="one">Lock after %1$d minute</item>
+        <item quantity="other">Lock after %1$d minutes</item>
+    </plurals>
+    <string name="settings_theme_system">Same as the phone</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+
+    <!-- Settings: data (export, import, audit report) -->
+    <string name="data_wait_for_check">Wait for the check to finish.</string>
+    <string name="data_profile_saved">Profile saved.</string>
+    <string name="data_report_saved">Report saved.</string>
+    <string name="data_save_failed">Couldn\'t save the file.</string>
+    <string name="data_read_failed">Couldn\'t read the file.</string>
+    <string name="data_import_rejected">%1$s.</string>
+    <string name="data_import_title">Import profile?</string>
+    <string name="data_import_confirm">Import</string>
+    <string name="data_imported_nothing_to_change">Profile imported. No phone settings to change.</string>
+    <plurals name="data_import_phone_settings">
+        <item quantity="one">%1$d phone setting is previewed next. Nothing changes until you apply it.</item>
+        <item quantity="other">%1$d phone settings are previewed next. Nothing changes until you apply them.</item>
+    </plurals>
+    <plurals name="data_import_app_settings">
+        <item quantity="one">%1$d app setting changes now.</item>
+        <item quantity="other">%1$d app settings change now.</item>
+    </plurals>
+    <plurals name="data_import_left_out">
+        <item quantity="one">%1$d entry is left out. The App log lists it.</item>
+        <item quantity="other">%1$d entries are left out. The App log lists them.</item>
+    </plurals>
+
+    <!-- Audit report (Markdown file) -->
+    <string name="report_title">%1$s audit report</string>
+    <string name="report_date">Date: %1$s</string>
+    <string name="report_phone">Phone: %1$s %2$s, Android %3$s (API %4$d)</string>
+    <string name="report_security_update">Security update: %1$s</string>
+    <string name="report_access">Access: %1$s</string>
+    <string name="report_access_hidden_settings">Hidden settings</string>
+    <!-- Quantity follows the second number, the scored checks. -->
+    <plurals name="report_hardened">
+        <item quantity="one">Hardened: %1$d of %2$d scored check</item>
+        <item quantity="other">Hardened: %1$d of %2$d scored checks</item>
+    </plurals>
+    <string name="report_check">Check</string>
+    <string name="report_status">Status</string>
+
+    <!-- Audit log -->
+    <string name="audit_log_title">Audit log</string>
+    <string name="audit_log_restore_confirm_title">Restore to this point?</string>
+    <string name="audit_log_restore_confirm_body">Every setting this app changed after \"%1$s\" is put back to how it was then. You can undo this afterwards.</string>
+    <string name="audit_log_restore_confirm">Restore</string>
+    <string name="audit_log_saved_by_you">Saved by you</string>
+    <string name="audit_log_point_saved">Restore point saved</string>
+    <string name="audit_log_point_failed">Couldn\'t save the restore point. See the App log</string>
+    <string name="audit_log_value_not_set">Not set (Android default)</string>
+    <string name="audit_log_value_empty">Empty</string>
+    <string name="audit_log_points_header">Restore points</string>
+    <string name="audit_log_points_intro">A restore point remembers how things are now. Restoring puts back every setting this app changed after it. One is saved automatically before each bundle.</string>
+    <string name="audit_log_save_point">Save a restore point now</string>
+    <string name="audit_log_restore_point">Restore point</string>
+    <string name="audit_log_saved">Saved</string>
+    <string name="audit_log_restore_to_point">Restore to this point</string>
+    <string name="audit_log_changes_header">Changes</string>
+    <string name="audit_log_empty_title">No changes yet</string>
+    <string name="audit_log_empty_body">Every setting this app changes will be listed here with the time and an undo.</string>
+    <plurals name="audit_log_undoable">
+        <item quantity="one">%1$d change can be undone</item>
+        <item quantity="other">%1$d changes can be undone</item>
+    </plurals>
+    <string name="audit_log_undo_all">Undo all</string>
+    <string name="audit_log_kind_apply">Hardened by this app</string>
+    <string name="audit_log_kind_revert">Undone, put back as it was</string>
+    <string name="audit_log_kind_rejected">Android refused the change, nothing was changed</string>
+    <string name="audit_log_kind_restore">Put back to a restore point</string>
+    <string name="audit_log_what_happened">What happened</string>
+    <string name="audit_log_was">Was</string>
+    <string name="audit_log_now">Now</string>
+    <string name="audit_log_when">When</string>
+    <string name="audit_log_undo_change">Undo this change</string>
+
+    <!-- App log -->
+    <string name="app_log_title">App log</string>
+    <string name="app_log_empty_title">No problems</string>
+    <string name="app_log_empty_body">Failed changes, settings Android put back, and settings changed outside this app are listed here.</string>
+    <string name="app_log_warning">Warning</string>
+    <string name="app_log_error">Error</string>
+    <string name="app_log_setting">Setting</string>
+    <string name="app_log_details">Details</string>
+    <string name="app_log_when">When</string>
+
+    <!-- Lock screen prompt -->
+    <string name="lock_prompt_title">Unlock %1$s</string>
 </resources>

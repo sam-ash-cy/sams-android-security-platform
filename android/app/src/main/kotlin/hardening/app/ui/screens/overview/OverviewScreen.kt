@@ -20,6 +20,7 @@ import hardening.app.ui.components.NavRow
 import hardening.app.ui.components.RowDivider
 import hardening.app.ui.components.ScoreHeader
 import hardening.app.ui.components.SectionHeader
+import hardening.app.ui.resolve
 import hardening.app.ui.navigation.AppScaffold
 import hardening.app.ui.navigation.Navigator
 import hardening.app.ui.navigation.Route
@@ -78,7 +79,7 @@ fun OverviewScreen(
             // Shown only while something is still to do; once access is granted it goes away.
             state.access?.let { note ->
                 item(key = "access") {
-                    InfoBanner(text = note.text, actionLabel = note.action, onAction = { onOpenSetup(note.needsShizuku) })
+                    InfoBanner(text = note.text.resolve(), actionLabel = note.action.resolve(), onAction = { onOpenSetup(note.needsShizuku) })
                 }
             }
             if (state.bundles.isNotEmpty()) {
