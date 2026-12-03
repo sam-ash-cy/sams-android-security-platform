@@ -45,6 +45,7 @@ Last run: 135 tests (core 57, store 44, catalogue 14, app 16, executors 4), 0 fa
 13. **Confirm before applying.** Turn it off (this asks again): Apply on a control and on a bundle runs without the dialog. Undo never shows it.
 14. **Brand lock.** On a brand build with `"settings": {"defaults": {"lock_app": "true"}, "locked": ["lock_app"]}`, the row shows "Set by <appName>". Remove the screen lock: the app opens without a lock, and the row says "Off until the phone has a screen lock again."
 15. **Failure log.** After too many failed fingerprint attempts, turn on Lock app: the App log shows "Couldn't turn on app lock".
+16. **Rotation.** With "Ask again before changes" on, tap Undo on a bundle, then rotate while the fingerprint prompt shows. Pass it: the undo runs and its message shows. Repeat with "Confirm before applying": rotate with the dialog open; it stays, and Apply works. On the lock screen, rotate during the prompt and pass it: the app opens.
 
 ## Security review (before merge)
 

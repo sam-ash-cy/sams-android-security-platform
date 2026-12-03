@@ -1,6 +1,7 @@
 package hardening.app.di
 
 import android.content.Context
+import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import hardening.app.data.SettingsRepository
 import hardening.app.security.Biometrics
@@ -47,13 +48,49 @@ class LockController(private val appContext: Context, private val settings: () -
         refreshLock()
     }
 
+    /** The prompt for the current activity, built in its `onCreate` ([attach]). */
+    private var prompt: BiometricPrompt? = null
+
+    /**
+     * Who gets the result of the prompt that is showing. Kept here, outside the activity, so a rotation while the
+     * prompt is up still delivers it: the new activity's [attach] reconnects the prompt to [deliver].
+     */
+    private var waiting: ((Biometrics.Result) -> Unit)? = null
+
+    /** Call from every `onCreate`, before the prompt can be shown. */
+    fun attach(activity: FragmentActivity) {
+        prompt = Biometrics.register(activity, ::deliver)
+    }
+
+    /** Call from `onDestroy`, so the prompt doesn't keep a destroyed activity alive. */
+    fun detach() {
+        prompt = null
+    }
+
     /** Every lock prompt goes through here, so the lock state and [locked] stay in step with it. */
     fun authenticate(activity: FragmentActivity, title: String, subtitle: String?, onResult: (Biometrics.Result) -> Unit) {
         appLock.promptStarted()
-        Biometrics.prompt(activity, title, subtitle) { result ->
-            appLock.promptEnded(result == Biometrics.Result.Success, lockAfterMinutes())
-            refreshLock()
-            onResult(result)
-        }
+        waiting = onResult
+        val p = prompt ?: Biometrics.register(activity, ::deliver).also { prompt = it }
+        p.authenticate(Biometrics.info(title, subtitle))
+    }
+
+    private val unlockErrorFlow = MutableStateFlow<String?>(null)
+
+    /** Why the last unlock from the lock screen failed; here, not in the screen, so a rotation keeps it. */
+    val unlockError: StateFlow<String?> = unlockErrorFlow.asStateFlow()
+
+    /** The lock screen's prompt. */
+    fun unlock(activity: FragmentActivity, title: String) = authenticate(activity, title, null) { r ->
+        unlockErrorFlow.value = (r as? Biometrics.Result.Error)?.message
+    }
+
+    private fun deliver(result: Biometrics.Result) {
+        // Once per prompt: a late or repeated callback finds nothing waiting.
+        val onResult = waiting ?: return
+        waiting = null
+        appLock.promptEnded(result == Biometrics.Result.Success, lockAfterMinutes())
+        refreshLock()
+        onResult(result)
     }
 }

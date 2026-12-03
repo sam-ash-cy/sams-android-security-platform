@@ -116,3 +116,8 @@ The notification switches appear only while the check is on, because the check i
 - **Keep logs for** (`log_retention`: 30, 90 default, or 365 days) under Data. Both logs are pruned at start and when it changes; the App log also keeps at most 500 entries and the Audit log 2,000. `LogRetention` (`:shared:store`) never drops a snapshot `pending()` returns, so Undo and drift checks are unaffected.
 - **Clear app log** and **Clear audit log** (the brand's `clear_log` row hides both). Clearing the audit log keeps changes that can still be undone and drops restore points; with the lock on it always asks (Reauth.ALWAYS).
 - Both logs show 50 entries per page with Newer/Older (`Paging`). The App log now loads off the main thread.
+
+## Update (prompts across rotation, 2026-12-03)
+- `LockController.attach` builds the `BiometricPrompt` in every `MainActivity.onCreate`, and the result goes to a callback the controller holds. androidx.biometric keeps a prompt that is showing across a rotation, but only reports its result to a prompt built for the new activity. Before this, a rotation during the prompt could lose the result, so the change didn't run or the lock screen didn't open. `detach` in `onDestroy` drops the prompt, so it never keeps an old activity alive.
+- `ChangeGate` is now the screen's ViewModel. The "Confirm before applying" dialog, and the work a confirmed change starts (`gate.scope`), survive a rotation. The gate holds the current activity only through a weak reference. Control detail and Audit log keep their change message there too. The restore-point dialog is saved by the point's time.
+- The lock screen's error message lives in `LockController.unlockError`, so a rotation keeps it.

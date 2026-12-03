@@ -41,8 +41,12 @@ object Biometrics {
         data class Error(val message: String) : Result
     }
 
-    /** Shows the system prompt. [onResult] runs on the main thread, once. */
-    fun prompt(activity: FragmentActivity, title: String, subtitle: String?, onResult: (Result) -> Unit) {
+    /**
+     * A prompt bound to [activity]. Build one in every `onCreate`: androidx.biometric keeps a prompt that is
+     * showing across a rotation, but hands its result only to a prompt built for the new activity. [onResult]
+     * runs on the main thread.
+     */
+    fun register(activity: FragmentActivity, onResult: (Result) -> Unit): BiometricPrompt {
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) = onResult(Result.Success)
 
@@ -54,11 +58,12 @@ object Biometrics {
             )
             // onAuthenticationFailed is one rejected finger; the prompt stays open, so nothing to do.
         }
-        val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(title)
-            .apply { subtitle?.let(::setSubtitle) }
-            .setAllowedAuthenticators(AUTHENTICATORS)
-            .build()
-        BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback).authenticate(info)
+        return BiometricPrompt(activity, ContextCompat.getMainExecutor(activity), callback)
     }
+
+    fun info(title: String, subtitle: String?): BiometricPrompt.PromptInfo = BiometricPrompt.PromptInfo.Builder()
+        .setTitle(title)
+        .apply { subtitle?.let(::setSubtitle) }
+        .setAllowedAuthenticators(AUTHENTICATORS)
+        .build()
 }

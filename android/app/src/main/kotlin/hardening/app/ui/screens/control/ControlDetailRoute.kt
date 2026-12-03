@@ -11,7 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import hardening.core.SettingCommands
 import hardening.core.DenyList
@@ -51,11 +51,13 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
     val context = LocalContext.current
     // Brand-hidden controls are left out of visibleControls, so a deep link to one shows Missing.
     val control = remember(controlId) { container.visibleControls.firstOrNull { it.id == controlId } }
-    var version by remember { mutableIntStateOf(0) }
-    var message by remember { mutableStateOf<UiText?>(null) }
-    val scope = rememberCoroutineScope()
-    var app by remember { mutableStateOf("") }
-    var choice by remember { mutableStateOf<String?>(null) }
+    // Message, reload counter and the change's coroutine live in the gate's ViewModel, so a rotation keeps them.
+    val gate = rememberChangeGate()
+    var version by gate::version
+    var message by gate::message
+    val scope = gate.scope
+    var app by rememberSaveable { mutableStateOf("") }
+    var choice by rememberSaveable { mutableStateOf<String?>(null) }
     val undoId = control?.let { if (ShellCommands.needsApp(it)) "${it.id}@${app.trim()}" else it.id } ?: controlId
     // Collected, not queried: asking Shizuku here would be binder IPC on the main thread per keystroke.
     val shizukuReady = container.shizuku.state.collectAsStateWithLifecycle().value == ShizukuState.READY
@@ -89,7 +91,6 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
             vm.retry()
         }
     }
-    val gate = rememberChangeGate()
     ChangeGateDialog(gate)
     val applyText = ConfirmText(
         stringResource(R.string.control_apply_confirm_title),

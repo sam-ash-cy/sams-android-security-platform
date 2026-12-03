@@ -19,7 +19,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -54,10 +53,13 @@ import hardening.app.ui.ChangeMessages
 @Composable
 fun AuditLogRoute(nav: Navigator) {
     val container = appContainer()
-    val scope = rememberCoroutineScope()
-    var version by remember { mutableIntStateOf(0) }
+    // Undo and restore make the phone less safe, so with the lock on they can ask again (ADR 0018).
+    // The gate's ViewModel also keeps the message, the reload counter and the work across a rotation.
+    val gate = rememberChangeGate()
+    val scope = gate.scope
+    var version by gate::version
     var page by rememberSaveable { mutableIntStateOf(0) }
-    var message by remember { mutableStateOf<UiText?>(null) }
+    var message by gate::message
     // Read on IO: the history is a file read, and this page reloads it after every undo or restore.
     // produceState keeps the last lists while reloading, so the page doesn't flash empty.
     val loaded by produceState<Loaded?>(null, version) {
@@ -66,9 +68,9 @@ fun AuditLogRoute(nav: Navigator) {
     // Read here: saving a point runs from a click handler, outside composition. The label is stored with the point.
     val savedByYou = stringResource(R.string.audit_log_saved_by_you)
     fun finish(text: UiText) { message = text; version++; container.audit.refresh() }
-    var confirm by remember { mutableStateOf<Snapshot?>(null) }
-    // Undo and restore make the phone less safe, so with the lock on they can ask again (ADR 0018).
-    val gate = rememberChangeGate()
+    // The restore point being confirmed, by its time: a rotation keeps the dialog open.
+    var confirmAt by rememberSaveable { mutableStateOf<Long?>(null) }
+    val confirm = confirmAt?.let { at -> loaded?.history?.firstOrNull { it.kind == SnapshotKind.CHECKPOINT && it.atEpochMs == at } }
     confirm?.let { point ->
         ConfirmDialog(
             ConfirmText(
@@ -77,12 +79,12 @@ fun AuditLogRoute(nav: Navigator) {
                 stringResource(R.string.audit_log_restore_confirm),
             ),
             onConfirm = {
-                confirm = null
+                confirmAt = null
                 gate.run(reauth = Reauth.CHANGES) { scope.launch {
                     finish(ChangeMessages.restored(withContext(Dispatchers.IO) { container.changes.restoreTo(point).values }))
                 } }
             },
-            onDismiss = { confirm = null },
+            onDismiss = { confirmAt = null },
         )
     }
     val raw = rawValueText()
@@ -98,7 +100,7 @@ fun AuditLogRoute(nav: Navigator) {
                     finish(UiText.res(if (saved != null) R.string.audit_log_point_saved else R.string.audit_log_point_failed))
                 }
             },
-            onRestore = { confirm = it },
+            onRestore = { confirmAt = it.atEpochMs },
             titleOf = { id ->
                 // Per-app Shizuku changes are stored as `controlId@package`.
                 val (base, app) = id.substringBefore('@') to id.substringAfter('@', "")

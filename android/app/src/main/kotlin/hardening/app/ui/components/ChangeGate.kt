@@ -5,10 +5,17 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import hardening.app.ui.UiText
+import kotlinx.coroutines.CoroutineScope
+import java.lang.ref.WeakReference
+import androidx.lifecycle.viewmodel.compose.viewModel
 import hardening.app.di.AppContainer
 import hardening.app.di.appContainer
 import hardening.app.security.Biometrics
@@ -32,10 +39,24 @@ data class ConfirmText(val title: String, val text: String, val confirmLabel: St
 /**
  * Runs a change after the "Confirm before applying" dialog and, with the lock on, a fresh unlock. A cancelled
  * or failed prompt runs nothing. Show [ChangeGateDialog] on the same screen.
+ *
+ * Kept in the screen's ViewModel, so the dialog stays open across a rotation; [activity] is the current one.
  */
 @Stable
-class ChangeGate internal constructor(private val container: AppContainer, private val activity: FragmentActivity?) {
+class ChangeGate internal constructor(private val container: AppContainer) : ViewModel() {
     internal var pending by mutableStateOf<Pair<ConfirmText, () -> Unit>?>(null)
+    /** Weak, so this ViewModel never keeps an activity alive; the effect in [rememberChangeGate] keeps it current. */
+    private var activityRef: WeakReference<FragmentActivity>? = null
+    internal var activity: FragmentActivity?
+        get() = activityRef?.get()
+        set(value) { activityRef = value?.let(::WeakReference) }
+
+    /** For the work a gated action starts: a rotation doesn't cancel it, unlike a composition's scope. */
+    val scope: CoroutineScope get() = viewModelScope
+
+    /** The screen's last change message and reload counter, kept across a rotation with the work above. */
+    var message by mutableStateOf<UiText?>(null)
+    var version by mutableIntStateOf(0)
 
     /** [confirm] is shown only while "Confirm before applying" is on; pass null for changes that undo. */
     fun run(confirm: ConfirmText? = null, reauth: Reauth = Reauth.CHANGES, action: () -> Unit) {
@@ -69,7 +90,13 @@ class ChangeGate internal constructor(private val container: AppContainer, priva
 fun rememberChangeGate(): ChangeGate {
     val container = appContainer()
     val activity = LocalActivity.current as? FragmentActivity
-    return remember(container, activity) { ChangeGate(container, activity) }
+    val gate = viewModel { ChangeGate(container) }
+    // The gate outlives the activity, so it holds only the one on screen now, never a destroyed one.
+    DisposableEffect(gate, activity) {
+        gate.activity = activity
+        onDispose { if (gate.activity === activity) gate.activity = null }
+    }
+    return gate
 }
 
 @Composable

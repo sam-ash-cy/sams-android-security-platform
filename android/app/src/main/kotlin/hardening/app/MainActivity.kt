@@ -36,6 +36,8 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Before any prompt, and on every recreation, so a prompt left open by a rotation still reports back.
+        container.lock.attach(this)
         start = initialStack()
         if (savedInstanceState == null) offerSetupOnce()
         // Window protections follow the Settings page (ADR 0018) for as long as the activity lives.
@@ -50,13 +52,11 @@ class MainActivity : FragmentActivity() {
             val saved = rememberSaveableStateHolder()
             AppTheme(darkTheme = dark, accent = container.brand.accent) {
                 if (locked) {
-                    var message by remember { mutableStateOf<String?>(null) }
+                    val message = container.lock.unlockError.collectAsState().value
                     val method = remember { Biometrics.method(this).resolve(this) }
                     val promptTitle = stringResource(R.string.lock_prompt_title, container.brand.appName)
                     LockScreen(container.brand.appName, method, message) {
-                        container.lock.authenticate(this, promptTitle, null) { r ->
-                            message = (r as? Biometrics.Result.Error)?.message
-                        }
+                        container.lock.unlock(this, promptTitle)
                     }
                 } else {
                     // A new link resets the stack; rotation keeps the same key, so the saved stack is restored.
@@ -64,6 +64,11 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        container.lock.detach()
+        super.onDestroy()
     }
 
     /** The lock times from when the app leaves the screen (ADR 0018). */
