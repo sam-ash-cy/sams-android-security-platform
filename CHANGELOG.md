@@ -4,7 +4,9 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
-## [1.0.0] - 2026-12-03
+## [1.0.1] - 2026-12-03
+
+The 1.0.0 release, published earlier the same day as `org.hardening.app`, was withdrawn; its tag can't be reused. 1.0.1 is the first release under the new name.
 
 First stable release of **Sams Android Security** (`com.sams.androidsecurity`; "Sams Security" on the home screen). Android 11+ (tested on a Samsung Galaxy S24 FE, One UI 8.5, Android 16). Offline: the app has no internet permission.
 
@@ -23,5 +25,5 @@ First stable release of **Sams Android Security** (`com.sams.androidsecurity`; "
 - **Rebrandable.** The app name and home-screen label come from the brand file, and the package ID and link scheme from `gradle.properties`, so a rename needs no code change.
 - **Licence.** Released under the MIT licence.
 
-[Unreleased]: https://github.com/sam-ash-cy/sams-android-security-platform/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/sam-ash-cy/sams-android-security-platform/releases/tag/v1.0.0
+[Unreleased]: https://github.com/sam-ash-cy/sams-android-security-platform/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/sam-ash-cy/sams-android-security-platform/releases/tag/v1.0.1
