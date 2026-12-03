@@ -1,12 +1,12 @@
-# Sams Android Security
+<h1 align="center">Sams Android Security</h1>
 
-An offline Android app that checks your phone's security and privacy settings and lets you fix each one with a switch. Every change can be undone.
+<p align="center">An offline Android app that checks your phone's security and privacy settings and lets you fix each one with a switch. Every change can be undone.</p>
 
-[![ci](https://github.com/sam-ash-cy/sams-android-security-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/sam-ash-cy/sams-android-security-platform/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/sam-ash-cy/sams-android-security-platform)](https://github.com/sam-ash-cy/sams-android-security-platform/releases/latest) [![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
-
-| Overview | A check | Bundle preview | Setup |
-|---|---|---|---|
-| <img src="docs/images/overview.png" width="200" alt="Overview: how many settings are hardened, with bundles to apply"> | <img src="docs/images/control.png" width="200" alt="A check's page: its state, what it does and how to change it"> | <img src="docs/images/bundle-preview.png" width="200" alt="A bundle preview listing what it would change before anything changes"> | <img src="docs/images/setup.png" width="200" alt="Setup: the access the app has and how to give it more"> |
+<p align="center">
+  <a href="https://github.com/sam-ash-cy/sams-android-security-platform/actions/workflows/ci.yml"><img src="https://github.com/sam-ash-cy/sams-android-security-platform/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/sam-ash-cy/sams-android-security-platform/releases/latest"><img src="https://img.shields.io/github/v/release/sam-ash-cy/sams-android-security-platform" alt="Latest release"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-blue" alt="MIT licence"></a>
+</p>
 
 ## What it does
 
@@ -18,6 +18,13 @@ An offline Android app that checks your phone's security and privacy settings an
 - **Optional extras.** App lock with your fingerprint or screen lock, a background check, and notifications. All are off until you turn them on.
 
 What it covers: lock screen, debugging and installs, app permissions, preinstalled apps (debloat), radios and Wi-Fi, DNS and VPN, sensors and telemetry, Android protections, Samsung protections and account checklists.
+
+<p align="center">
+  <img src="docs/images/overview.png" width="200" alt="Overview: how many settings are hardened, with bundles to apply">
+  <img src="docs/images/control.png" width="200" alt="A check's page: its state, what it does and how to change it">
+  <img src="docs/images/bundle-preview.png" width="200" alt="A bundle preview listing what it would change before anything changes">
+  <img src="docs/images/setup.png" width="200" alt="Setup: the access the app has and how to give it more">
+</p>
 
 ## Privacy
 
