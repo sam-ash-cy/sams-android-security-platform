@@ -18,4 +18,4 @@ Branch `feat/platform-coverage`. ADR 0008 (Update M5).
 2. **Plurals.** With one item: "1 entry is left out" on import, "Hardened: 1 of 1 scored check" in a report, and one-item counts on the bundle and Review pages read naturally.
 3. **Pseudo-locale.** Enable Developer options, Locales, `en-XA` (accented English) and `ar-XB` (right-to-left). Every app string is accented or mirrored. Strings that stay plain are catalogue text, values from the phone, `:shared` reasons or App log entries (ADR 0008 Update M5).
 4. **Font size 200%, TalkBack.** Labels aren't cut off; live regions (Setup status, wizard step, Data messages) are read once when they change.
-5. **Brand.** The `sample` flavour still shows its own `app_name`.
+5. **Brand.** A second brand flavour (see the example in `docs/development.md`) still shows its own `app_name`.

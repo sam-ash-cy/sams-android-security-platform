@@ -47,3 +47,7 @@ As built, the brand file is smaller than the sketch above: `id`, `appName`, `app
 - Still English-only in Kotlin: catalogue JSON text, reasons built in `:shared:*` (evaluator, bundle planner, change results), and App log entries, which are stored as written. Each needs its own change to localise.
 - Done in batches of 20 files or fewer; the foundation (`UiText`, page states, access labels) comes first.
 - Result (2026-12-03): about 380 strings and plurals in `strings.xml` across four commits. Also left in English: `AuditLoad.Failed` messages from `AuditRepository` (shown on error pages) and the restore-point label already saved in history. Test plan: `docs/test-plans/m5-strings.md`.
+
+## Update (release 1.0.0, 2026-12-03)
+
+The `sample` brand (Device Guard) was removed before 1.0.0. The release ships only the `default` brand, so CI needs only the `DEFAULT_*` signing secrets. The brand format is unchanged; `docs/development.md` keeps an example of a second brand.

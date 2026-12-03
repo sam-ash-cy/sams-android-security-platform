@@ -43,7 +43,7 @@ Required: `id`, `title`, `summary`, `category`, `mechanism`, `tier`, `risk`, `co
 - 4 "advanced" controls: a `package` control with `risk: high` (the Caution debloat packages). They are hidden unless the user turns on "Show advanced controls", and no bundle may include one.
 - 5 bundles: `recommended` 22, `maximum` 56, `privacy` 17, `debloat-safe` 21, `radios-off` 12.
 - 1 domain list: `samsung-native-pro-tif`.
-- 2 brands: `default` and `sample`.
+- 1 brand: `default`. Add a file here to add a brand.
 
 ## How to add a control (JSON only, no Kotlin)
 1. Add an object to `controls/<category>.json`. Use an existing mechanism type.
