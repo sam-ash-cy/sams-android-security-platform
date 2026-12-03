@@ -21,6 +21,7 @@ import hardening.app.ui.components.DetailRow
 import hardening.app.ui.components.NavRow
 import hardening.app.ui.components.SectionHeader
 import hardening.app.ui.components.ToggleRow
+import hardening.app.ui.resolve
 import hardening.app.ui.theme.AppTheme
 import hardening.app.ui.theme.LocalSpacing
 import hardening.core.AppSettings
@@ -81,7 +82,7 @@ fun SettingsScreen(
         }
 
         SectionHeader("Access")
-        DetailRow("Current access", ui.access)
+        DetailRow("Current access", ui.access.resolve())
         NavRow("Check again", onCheckAccess, supporting = "After starting Shizuku or running the adb command")
         NavRow("Open Setup", onOpenSetup)
 

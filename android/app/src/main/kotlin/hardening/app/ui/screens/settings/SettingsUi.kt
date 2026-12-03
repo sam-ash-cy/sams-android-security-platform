@@ -6,6 +6,7 @@ import androidx.compose.runtime.Immutable
 import hardening.core.AppSettings
 import hardening.core.BackgroundChecks
 import hardening.core.Tier
+import hardening.app.ui.UiText
 import hardening.app.ui.components.accessLabel
 
 /** One switch on the page. [lockedBy] names the brand when the user can't change it. */
@@ -32,7 +33,7 @@ data class SettingsUi(
     val battery: String?,
     val theme: String?,
     val themeLockedBy: String?,
-    val access: String,
+    val access: UiText,
     val version: String,
 )
 

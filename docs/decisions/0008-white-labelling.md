@@ -40,3 +40,9 @@ As built, the brand file is smaller than the sketch above: `id`, `appName`, `app
 
 ## Update (platform coverage M3a, 2026-12-03)
 - Brands may add an optional `settings` block (`defaults`, `locked`, `hidden`) for the app's own Settings page. A brand may raise security defaults but never lower them, and the version, no-telemetry, Reset and access rows can't be hidden. The rules and the CI check are in ADR 0018.
+
+## Update (platform coverage M5, 2026-12-03)
+- The app's own copy moves to `android/app/src/main/res/values/strings.xml`, named `<screen or component>_<what>` (`action_*` for shared buttons). `app_name` stays a per-brand `resValue`.
+- Composables use `stringResource`. ViewModels and mappers return `UiText` (`ui/UiText.kt`): a string or plural resource with arguments, resolved in the UI, so unit tests check the resource chosen rather than English wording. `UiText.Raw` is only for text that isn't the app's copy: catalogue titles and details, values read from the phone, and Android's own error messages.
+- Still English-only in Kotlin: catalogue JSON text, reasons built in `:shared:*` (evaluator, bundle planner, change results), and App log entries, which are stored as written. Each needs its own change to localise.
+- Done in batches of 20 files or fewer; the foundation (`UiText`, page states, access labels) comes first.

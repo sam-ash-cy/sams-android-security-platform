@@ -93,7 +93,7 @@ class ScreenStateTest {
         assertTrue(ui.changes.none { it.key == AppSettings.SHOW_EXPERIMENTAL })
         assertNull(ui.theme)
         assertTrue(!ui.security.single { it.key == AppSettings.BLOCK_OVERLAYS }.enabled) // Android 11: no overlay hiding
-        assertEquals("Read-only", ui.access)
+        assertEquals(hardening.app.ui.UiText.res(hardening.app.R.string.access_read_only), ui.access)
     }
 
     @Test fun appLockRowsFollowTheLockAndScreenLock() {

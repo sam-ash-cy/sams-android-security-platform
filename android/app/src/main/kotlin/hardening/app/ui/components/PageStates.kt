@@ -14,11 +14,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import hardening.app.ui.theme.LocalSpacing
 
 @Composable
 fun LoadingState(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxSize().semantics { contentDescription = "Loading" }, contentAlignment = Alignment.Center) {
+    val loading = stringResource(R.string.state_loading)
+    Box(modifier.fillMaxSize().semantics { contentDescription = loading }, contentAlignment = Alignment.Center) {
         CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
     }
 }
@@ -30,8 +33,8 @@ fun EmptyState(title: String, body: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun ErrorState(message: String, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
-    CenteredMessage("Something went wrong", message, modifier) {
-        if (onRetry != null) PrimaryButton("Try again", onRetry)
+    CenteredMessage(stringResource(R.string.state_error_title), message, modifier) {
+        if (onRetry != null) PrimaryButton(stringResource(R.string.action_try_again), onRetry)
     }
 }
 

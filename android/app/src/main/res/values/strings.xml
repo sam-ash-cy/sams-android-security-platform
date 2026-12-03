@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    All of the app's own copy (ADR 0008 Update M5). app_name comes from each brand flavour (build.gradle.kts).
+    Names are <screen or component>_<what>. Catalogue text (titles, details) stays in the catalogue JSON.
+-->
+<resources>
+    <!-- Page states -->
+    <string name="state_loading">Loading</string>
+    <string name="state_error_title">Something went wrong</string>
+    <string name="action_try_again">Try again</string>
+
+    <!-- Access -->
+    <string name="access_checking">Checking…</string>
+    <string name="access_read_only">Read-only</string>
+    <string name="access_secure_settings">Secure settings</string>
+    <string name="access_shizuku">Shizuku</string>
+    <string name="access_shizuku_and_secure_settings">Shizuku and secure settings</string>
+</resources>
