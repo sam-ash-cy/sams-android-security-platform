@@ -18,12 +18,29 @@ class FileSnapshotStore(private val file: File) : SnapshotStore {
 
     @Synchronized
     override fun record(snapshot: Snapshot) {
-        val next = items + snapshot
+        write(items + snapshot)
+        items += snapshot // only once it is on disk
+    }
+
+    /** Must be an ordered subset of the current history; see [LogRetention]. Throws, keeping the old file, if the write fails. */
+    @Synchronized
+    override fun rewrite(items: List<Snapshot>) {
+        write(items)
+        this.items.clear()
+        this.items += items
+    }
+
+    @Synchronized
+    override fun prune(now: Long, maxAgeMs: Long, cap: Int) = super.prune(now, maxAgeMs, cap)
+
+    @Synchronized
+    override fun clear() = super.clear()
+
+    private fun write(next: List<Snapshot>) {
         file.parentFile?.mkdirs()
         val tmp = File(file.parentFile, "${file.name}.tmp")
         tmp.writeText(json.encodeToString(serializer, next))
         Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-        items += snapshot // only once it is on disk
     }
 
     @Synchronized

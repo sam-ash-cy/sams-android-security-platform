@@ -17,8 +17,18 @@ class FileEventLog(private val file: File, private val cap: Int = EVENT_LOG_CAP)
     private val items: MutableList<LogEntry> = load().toMutableList()
 
     @Synchronized
-    override fun add(entry: LogEntry) {
-        val next = (items + entry).takeLast(cap)
+    override fun add(entry: LogEntry) = save((items + entry).takeLast(cap))
+
+    @Synchronized
+    override fun prune(now: Long, maxAgeMs: Long) {
+        val kept = LogRetention.events(items, now, maxAgeMs, cap)
+        if (kept.size != items.size) save(kept)
+    }
+
+    @Synchronized
+    override fun clear() = save(emptyList())
+
+    private fun save(next: List<LogEntry>) {
         try {
             file.parentFile?.mkdirs()
             val tmp = File(file.parentFile, "${file.name}.tmp")

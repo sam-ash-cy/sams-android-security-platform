@@ -41,6 +41,7 @@ object Profiles {
     const val VERSION = 1
     const val MAX_BYTES = 256 * 1024
     const val MAX_CONTROLS = 1000
+    const val MAX_SETTINGS = 50
     const val BUNDLE_ID = "imported-profile"
 
     private val ID = Regex("^[a-z0-9]+([.-][a-z0-9]+)*$")
@@ -108,6 +109,7 @@ object Profiles {
         if (p.format != FORMAT) return Result.Invalid("This isn't a profile file")
         if (p.version > VERSION) return Result.Invalid("This profile was made by a newer version of the app")
         if (p.controls.size > MAX_CONTROLS) return Result.Invalid("The profile lists too many controls")
+        if (p.settings.size > MAX_SETTINGS) return Result.Invalid("The profile lists too many settings")
         val rejected = mutableListOf<String>()
         val ids = mutableListOf<String>()
         val choices = mutableMapOf<String, String>()

@@ -47,6 +47,8 @@ class ProfilesTest {
         // Strict parsing: an unknown field means it isn't a file this version wrote.
         assertTrue(import("""{"format":"hardening-profile","extra":1}""") is Profiles.Result.Invalid)
         assertTrue(import("x".repeat(Profiles.MAX_BYTES + 1)) is Profiles.Result.Invalid)
+        val manySettings = (1..Profiles.MAX_SETTINGS + 1).joinToString(",") { "\"k$it\":\"x\"" }
+        assertTrue(import("""{"format":"hardening-profile","settings":{$manySettings}}""") is Profiles.Result.Invalid)
     }
 
     @Test fun entriesTheAppCantSafelyApplyAreLeftOut() {

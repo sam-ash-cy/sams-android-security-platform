@@ -35,9 +35,13 @@ object AppSettings {
     const val NOTIFY_DRIFT = "notify_drift"
     const val NOTIFY_SHIZUKU = "notify_shizuku"
     const val NOTIFY_OLD_PATCH = "notify_old_patch"
+    const val LOG_RETENTION = "log_retention"
 
     /** [CHECK_EVERY] values, in hours. WorkManager's 15-minute floor would only waste battery here. */
     val CHECK_EVERY_HOURS = listOf("12", "24", "168")
+
+    /** [LOG_RETENTION] values, in days: how long the App log and the Audit log keep entries. */
+    val LOG_RETENTION_DAYS = listOf("30", "90", "365")
 
     /** [LOCK_AFTER] values, in minutes. "0" locks as soon as the app leaves the screen. */
     val LOCK_AFTER_MINUTES = listOf("0", "1", "5", "15")
@@ -66,6 +70,7 @@ object AppSettings {
         NOTIFY_DRIFT to Key("false", BOOL),
         NOTIFY_SHIZUKU to Key("false", BOOL),
         NOTIFY_OLD_PATCH to Key("false", BOOL),
+        LOG_RETENTION to Key("90", LOG_RETENTION_DAYS.toSet()),
     )
 
     /** Rows that are not settings; a brand may hide [CLEAR_LOG] but never the [alwaysShown] ones. */
