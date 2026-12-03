@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "hardening.executors"
+    namespace = "sams.security.executors"
     compileSdk = 36
     defaultConfig { minSdk = 30 }
     compileOptions {

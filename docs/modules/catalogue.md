@@ -19,7 +19,7 @@ Parses and validates the catalogue JSON and filters it to the controls a given p
 - Kotlin Multiplatform, `jvm()` target only.
 
 ## Key types and entry points
-Package `hardening.catalogue`, class `Catalogue`.
+Package `sams.security.catalogue`, class `Catalogue`.
 - `Catalogue.parse(controlFiles, bundleFiles, listFiles)`: decodes and validates. It throws on any error, so the app never runs with a broken catalogue.
 - `Catalogue.json`: the shared decoder. `ignoreUnknownKeys = false`, so an unknown or misspelt field fails to parse.
 - `validate()`: returns a list of errors. It checks:

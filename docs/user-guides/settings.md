@@ -35,17 +35,17 @@ On Android 12 and older, Hide in Recents also blocks screenshots. With the app l
 | Show experimental controls | Off | Also lists checks not yet confirmed on real phones. They may not work on yours. The app checks your phone again when you change this. |
 | Restore point before a bundle | On | Saves a restore point before a bundle changes anything. |
 
-## Background and notifications
+## Background check
 
 | Setting | Default | What it does |
 |---|---|---|
 | Check in the background | Off | Checks the settings this app changed while the battery isn't low. Nothing leaves the phone. |
-| Every 12 hours / Every day / Every week | Every day | How often it checks. |
-| Notify when a setting is changed back | Off | Names the settings, never their values. |
-| Notify when Shizuku stops | Off | Changes made with Shizuku aren't checked while it's stopped. |
-| Notify when the security update is old | Off | Over 90 days old. |
+| **How often**: Every 12 hours / Every day / Every week | Every day | How often it checks. Pick one. |
+| **Notify me**: When a setting is changed back | Off | Names the settings, never their values. |
+| **Notify me**: When Shizuku stops | Off | Changes made with Shizuku aren't checked while it's stopped. |
+| **Notify me**: When the security update is old | Off | Over 90 days old. |
 
-The interval, notification and **Battery** rows appear only while the background check is on. See [Background check](background-check.md).
+The **How often**, **Notify me** and **Battery** rows appear only while the background check is on. See [Background check](background-check.md).
 
 ## Access
 
@@ -70,9 +70,7 @@ A profile can only make things safer. It can't turn off one of the app's protect
 
 ## About
 
-- **Version** of the app.
-- **Telemetry**: "None. This app has no internet permission. Nothing it reads leaves the phone."
-- **About this app** opens the About page.
+- **About this app** opens the About page, with the version, privacy (no internet, no telemetry) and licences. The same page is in the menu on every screen.
 - **Reset app settings** puts this app's own settings back to their defaults.
 
 ### Reset app settings

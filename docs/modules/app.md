@@ -18,11 +18,11 @@ The Android app: Compose UI, navigation, wiring, the app's own settings, app loc
 ## Depends on / used by
 - Depends on: `:shared:catalogue`, `:shared:store`, `:android:privilege`, `:android:executors`; AndroidX core, activity-compose, biometric, WorkManager, Compose (BOM), Navigation 3, lifecycle, `kotlinx-serialization-json`. Tests use JUnit.
 - Used by: nothing. It is the application module.
-- `minSdk` 30, `compileSdk`/`targetSdk` 36. Application id `org.hardening.app` plus the brand's suffix.
+- `minSdk` 30, `compileSdk`/`targetSdk` 36. Application id `com.sams.androidsecurity` plus the brand's suffix.
 
 ## Key types and entry points
-Package `hardening.app`.
-- `HardeningApplication` builds the `AppContainer` once. `MainActivity` is a `FragmentActivity` (needed by `BiometricPrompt`) and only sets content.
+Package `sams.security.app`.
+- `SecurityApplication` builds the `AppContainer` once. `MainActivity` is a `FragmentActivity` (needed by `BiometricPrompt`) and only sets content.
 - `di/AppContainer`: catalogue, brand, brand-narrowed bundles, settings, lock state, tier, `ChangeManager`, audit.
 - `data/AuditRepository` runs the audit and exposes it as a `StateFlow`. `data/SettingsRepository` stores app settings in the `settings` SharedPreferences file and applies brand locks.
 - `ui/navigation`: `Route` (one `@Serializable` case per screen), `Navigator`, `DeepLinks` (`hardening://control/<id>`, `hardening://category/<id>`; unknown ids open Overview).

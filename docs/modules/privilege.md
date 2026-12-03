@@ -21,7 +21,7 @@ Detects the app's privilege tier and is the only module that talks to Shizuku.
 - Android library, `minSdk` 30, `compileSdk` 36.
 
 ## Key types and entry points
-Package `hardening.privilege`.
+Package `sams.security.privilege`.
 - `TierDetector.current()`: `SHIZUKU` when Shizuku is ready, else `WRITE_SECURE_SETTINGS` when the grant is held, else `NONE`. `canWriteSettings()` checks the grant on its own, because settings writes need it at every tier.
 - `ShizukuAccess`: `start()` listens for Shizuku starting, stopping and permission answers; `refresh()`, `isReady()`, `requestPermission()`, and a `StateFlow` of `ShizukuState`. `openAppIntent()` and `getAppIntents()` (Google Play, then GitHub releases) give Setup the intents to open or install Shizuku; the app starts them, so this module needs no `INTERNET` permission.
 - `ShizukuAccess.newProcess(argv)`: starts the argv as the shell user with no shell parsing. It calls Shizuku's `newProcess` by reflection, because API 13 made it private and a UserService would add a second process and AIDL for the same call. The method is looked up on first use, so a missing method can't crash app start.

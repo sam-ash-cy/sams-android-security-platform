@@ -87,14 +87,25 @@ Each file in `catalogue/brands/` becomes a Gradle product flavor. The repo ships
 | Field | Meaning |
 |-------|---------|
 | `id` | Flavor name and the release secret prefix |
-| `appName` | Name on the home screen |
-| `applicationIdSuffix` | Added to `org.hardening.app`. Must be unique across brands. Empty for the default brand. |
+| `appName` | Name inside the app: titles, lock screen, notifications, reports |
+| `launcherName` | Optional shorter name under the home-screen icon; defaults to `appName` |
+| `applicationIdSuffix` | Added to `com.sams.androidsecurity`. Must be unique across brands. Empty for the default brand. |
 | `hiddenCategories`, `hiddenControls` | Parts of the catalogue this brand doesn't show |
 | `defaultBundle` | Bundle suggested first |
 | `accent` | Light and dark accent colours |
 | `settings` | Optional defaults for the in-app Settings page ([ADR 0018](decisions/0018-app-settings-and-onboarding.md)) |
 
 The build fails if a suffix is malformed or two brands share one.
+
+### Renaming the app
+
+| To change | Edit | Notes |
+|-----------|------|-------|
+| App name, home-screen label | `catalogue/brands/default.json` (`appName`, `launcherName`) | Nothing else |
+| Package ID | `app.id` in `gradle.properties` | A new ID installs as a separate app; existing installs keep their data under the old one |
+| Link scheme (`<scheme>://`) | `app.linkScheme` in `gradle.properties` | Read by the manifest and `DeepLinks` |
+
+The Kotlin code packages (`sams.security.*`) are internal and never need to change with the name.
 
 ## Releases
 
@@ -112,12 +123,12 @@ Assets per brand:
 - `app-<brand>-release-<tag>.cert.txt` (the `apksigner` certificate output)
 - `SHA256SUMS.txt` for all APKs
 
-Secrets per brand, where `<BRAND>` is the brand `id` in upper case:
+Each brand's signing secrets live in a GitHub Environment named after the brand `id` (for example `default`), so a release job only receives its own brand's secrets:
 
-- `<BRAND>_KEYSTORE_BASE64`
-- `<BRAND>_KEYSTORE_PASSWORD`
-- `<BRAND>_KEY_ALIAS`
-- `<BRAND>_KEY_PASSWORD`
+- `KEYSTORE_BASE64`
+- `KEYSTORE_PASSWORD`
+- `KEY_ALIAS`
+- `KEY_PASSWORD`
 
 CI deletes the keystore at the end of the job.
 
@@ -129,7 +140,7 @@ The tag sets `versionName`. `versionCode` is worked out from it, so it always ri
 major × 10,000,000 + minor × 100,000 + patch × 100 + stage
 ```
 
-`stage` is the trailing number of a pre-release (`rc2` → 2, capped at 98) and 99 for a final release. So `v1.0.0` always installs over `v1.0.0-rc2`. Local builds use `0.0.0-dev`.
+`stage` is the trailing number of a pre-release (`rc2` → 2, capped at 98) and 99 for a final release. So `v1.0.0` always installs over `v1.0.0-rc2`. Local builds use the latest `vX.Y.Z` tag, or `1.0.0` if there is none.
 
 ## Tools
 

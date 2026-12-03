@@ -9,7 +9,7 @@ Even with the background check off, the app looks for settings that were changed
 ## Turn it on
 
 1. Open the menu (three dots) and tap **Settings**.
-2. Under **Background and notifications**, turn on **Check in the background**.
+2. Under **Background check**, turn on **Check in the background**.
 3. Choose how often: **Every 12 hours**, **Every day** (default) or **Every week**.
 4. Turn on the notifications you want (see below).
 5. Check the **Battery** row (see below).

@@ -31,5 +31,5 @@ Options considered:
 
 ## Update (M0)
 - The shared modules (`shared/core`, `shared/catalogue`, `shared/store`) declare only a `jvm()` target for now, and the Android modules consume it. Add `androidTarget` or iOS targets when a module needs platform APIs (ADR 0012).
-- Packages are generic (`hardening.*`), and the application id is `org.hardening.app`. Personal or brand names go only in brand files (ADR 0013).
+- Packages are `sams.security.*`; the application id is `app.id` in `gradle.properties` (`com.sams.androidsecurity`). Personal or brand names go only in brand files (ADR 0013).
 - Build, test and emulator commands: `tools/manage-android-app.ps1 help`.

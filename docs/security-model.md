@@ -46,7 +46,7 @@ This grep reads only the source manifests, not the merged one. A library that ad
 
 | Component | Who can call it |
 |-----------|-----------------|
-| Main activity | The launcher. It also takes `hardening://` links, but is not `BROWSABLE`, so web pages can't open it. |
+| Main activity | The launcher. It also takes `samssecurity://` links, but is not `BROWSABLE`, so web pages can't open it. |
 | Shizuku provider | Only callers holding `INTERACT_ACROSS_USERS_FULL` (Shizuku itself). |
 | WorkManager job service | Only the system (`BIND_JOB_SERVICE`). |
 | WorkManager diagnostics receiver | Only callers holding `DUMP`. |

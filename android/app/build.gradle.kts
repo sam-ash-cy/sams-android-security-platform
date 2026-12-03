@@ -8,10 +8,13 @@ plugins {
 }
 
 android {
-    namespace = "hardening.app"
+    namespace = "sams.security.app"
     compileSdk = 36
     defaultConfig {
-        applicationId = "org.hardening.app"
+        applicationId = providers.gradleProperty("app.id").get()
+        val linkScheme = providers.gradleProperty("app.linkScheme").get()
+        manifestPlaceholders["linkScheme"] = linkScheme
+        buildConfigField("String", "LINK_SCHEME", "\"$linkScheme\"")
         minSdk = 30
         targetSdk = 36
         // Release CI passes -PappVersion=<tag without v>; versionCode is derived so it always rises with SemVer.
@@ -27,6 +30,7 @@ android {
                 dimension = "brand"
                 if (b.suffix.isNotEmpty()) applicationIdSuffix = b.suffix
                 resValue("string", "app_name", b.appName)
+                resValue("string", "app_launcher_name", b.launcherName)
                 buildConfigField("String", "BRAND_ID", "\"${b.id}\"")
             }
         }
@@ -67,7 +71,7 @@ android {
 kotlin { jvmToolchain(17) }
 
 /** Brand files parsed at configuration time; ids become flavor names, so they are checked strictly. */
-data class BrandFlavor(val id: String, val appName: String, val suffix: String)
+data class BrandFlavor(val id: String, val appName: String, val suffix: String, val launcherName: String)
 
 val brands: List<BrandFlavor>
     get() = rootProject.file("catalogue/brands").listFiles { f -> f.extension == "json" }.orEmpty().sortedBy { it.name }.map { f ->
@@ -80,11 +84,19 @@ val brands: List<BrandFlavor>
         require(Regex("^[a-z][a-z0-9]{1,30}$").matches(id)) { "${f.name}: id must be lowercase letters and digits" }
         require(suffix.isEmpty() || Regex("""^(\.[a-z][a-z0-9_]*)+$""").matches(suffix)) { "${f.name}: bad applicationIdSuffix" }
         require(name.isNotBlank() && name.length <= 30 && name.none { it in """<>&'"\@?""" }) { "${f.name}: bad appName" }
-        BrandFlavor(id, name, suffix)
+        val launcher = (json["launcherName"] as? String) ?: name
+        require(launcher.isNotBlank() && launcher.length <= 30 && launcher.none { it in """<>&'"\@?""" }) { "${f.name}: bad launcherName" }
+        BrandFlavor(id, name, suffix, launcher)
     }.also { list -> require(list.map { it.suffix }.toSet().size == list.size) { "two brands share an applicationIdSuffix" } }
 
+/** Release CI passes -PappVersion; other builds take the latest release tag (vX.Y.Z), else 1.0.0. */
 val appVersion: String
-    get() = (findProperty("appVersion") as String?) ?: "0.0.0-dev" // only release CI sets a real version
+    get() = (findProperty("appVersion") as String?) ?: runCatching {
+        providers.exec {
+            commandLine("git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*")
+            isIgnoreExitValue = true
+        }.standardOutput.asText.get().trim().removePrefix("v")
+    }.getOrNull()?.takeIf { it.isNotEmpty() } ?: "1.0.0"
 
 /**
  * major*10^7 + minor*10^5 + patch*100 + stage. A pre-release takes the trailing number of its suffix

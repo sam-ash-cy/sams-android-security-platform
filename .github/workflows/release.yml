@@ -24,15 +24,18 @@ jobs:
         with:
           persist-credentials: false
       - id: list
-        # Brand ids are validated by Gradle (lowercase letters and digits); the secret prefix is the id upper-cased.
+        # Brand ids are validated by Gradle (lowercase letters and digits) and name each brand's signing environment.
         run: |
-          matrix=$(jq -c -s '[.[] | {id: .id, prefix: (.id | ascii_upcase)}]' catalogue/brands/*.json)
+          matrix=$(jq -c -s '[.[] | {id: .id}]' catalogue/brands/*.json)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   build:
     needs: brands
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Signing secrets live in a GitHub Environment named after the brand, under fixed names, so this job
+    # receives only that brand's secrets instead of every repository secret.
+    environment: ${{ matrix.brand.id }}
     permissions:
       contents: read
     strategy:
@@ -54,9 +57,9 @@ jobs:
         run: "! grep -rq 'android.permission.INTERNET' android/*/src/main/AndroidManifest.xml"
       - name: Decode keystore
         env:
-          KEYSTORE_BASE64: ${{ secrets[format('{0}_KEYSTORE_BASE64', matrix.brand.prefix)] }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::missing secret ${{ matrix.brand.prefix }}_KEYSTORE_BASE64"; exit 1; fi
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "::error::missing secret KEYSTORE_BASE64 in environment ${{ matrix.brand.id }}"; exit 1; fi
           umask 077
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
       - name: Test and build signed release
@@ -64,9 +67,9 @@ jobs:
           BRAND: ${{ matrix.brand.id }}
           TAG: ${{ github.ref_name }}
           SIGNING_STORE_FILE: ${{ runner.temp }}/release.jks
-          SIGNING_STORE_PASSWORD: ${{ secrets[format('{0}_KEYSTORE_PASSWORD', matrix.brand.prefix)] }}
-          SIGNING_KEY_ALIAS: ${{ secrets[format('{0}_KEY_ALIAS', matrix.brand.prefix)] }}
-          SIGNING_KEY_PASSWORD: ${{ secrets[format('{0}_KEY_PASSWORD', matrix.brand.prefix)] }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           cap="$(printf '%s' "${BRAND:0:1}" | tr '[:lower:]' '[:upper:]')${BRAND:1}"
           ./gradlew --console=plain --no-configuration-cache -PappVersion="${TAG#v}" check ":android:app:assemble${cap}Release"

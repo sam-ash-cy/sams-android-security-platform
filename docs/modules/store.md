@@ -20,7 +20,7 @@ Applies, verifies and undoes changes, and keeps the only persistent history: sna
 - Kotlin Multiplatform, `jvm()` target only. The interfaces are in `commonMain`; the file-backed implementations are in `jvmMain`.
 
 ## Key types and entry points
-Package `hardening.store`.
+Package `sams.security.store`.
 - `ChangeManager`: settings changes. `apply`, `revert`, `revertAll` ("Undo all", newest first), `createRestorePoint`, `restoreTo`, `checkDrift`. The snapshot is stored before any write, and a change it could not undo is refused.
 - `ShellChangeManager`: the same flow for package, app-op, permission, netpolicy and sensor controls. `state(control)` is read-only and feeds the audit.
 - `ChangeResult`: `Verified`, `Rejected` (the system kept another value; the old one was put back) or `Failed`.

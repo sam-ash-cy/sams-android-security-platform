@@ -20,7 +20,7 @@ The shared domain model and the pure rules every other module builds on: control
 - Kotlin Multiplatform with a single `jvm()` target. Code lives in `commonMain`; tests in `jvmTest`.
 
 ## Key types and entry points
-Package `hardening.core`.
+Package `sams.security.core`.
 - `Control`, `Mechanism`: the JSON shape of a catalogue entry (see [catalogue-data](catalogue-data.md)).
 - `Evaluator.evaluate(controls, source)` returns one `Finding` per control. `Evaluator.score` gives pass / (pass + fail).
 - `Evaluator.knownFacts`: the only `info.source` facts allowed besides `setting:<ns>:<key>`. A platform `StateSource` must answer them.

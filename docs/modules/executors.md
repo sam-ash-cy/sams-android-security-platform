@@ -20,7 +20,7 @@ Android implementations of the core read and write contracts: settings reads and
 - Android library, `minSdk` 30, `compileSdk` 36.
 
 ## Key types and entry points
-Package `hardening.executors`.
+Package `sams.security.executors`.
 - `AndroidStateSource`: the `StateSource` for the audit. Reads settings and answers the facts in `Evaluator.knownFacts` (screen lock, patch age, WebView package, NFC, device admins, Advanced Protection) and `hasFeature`. Never writes.
 - `SettingsReader`: tier-none reads of a `setting` mechanism.
 - `SettingsWriter`: the `SettingsAccess` implementation. `run(argv)` re-parses the argv with `SettingCommands.parse`, so the allowlist and deny list are checked again before any write. `read` calls the provider's `GET_<namespace>` directly, because `Settings.*.getString` can return a stale cached value right after a write. It waits briefly after a write so system listeners that reset a key act before the read-back.
