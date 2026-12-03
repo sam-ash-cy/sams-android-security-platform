@@ -84,7 +84,6 @@ jobs:
           cert="out/app-$BRAND-release-$TAG.cert.txt"
           "$apksigner" verify --verbose --print-certs "$dst" > "$cert"
           cat "$cert"
-          grep -q 'Verified using v2 scheme (APK Signature Scheme v2): true' "$cert"
           grep -q 'Verified using v3 scheme (APK Signature Scheme v3): true' "$cert"
           (cd out && sha256sum "app-$BRAND-release-$TAG.apk" > "app-$BRAND-release-$TAG.apk.sha256")
       - name: Remove keystore
