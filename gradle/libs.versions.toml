@@ -11,6 +11,7 @@ navigation3 = "1.2.2"
 lifecycle = "2.10.0"
 shizuku = "13.1.5"
 biometric = "1.4.0"
+work = "2.11.0"
 
 [libraries]
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
@@ -31,6 +32,7 @@ compose-material-icons-core = { module = "androidx.compose.material:material-ico
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }

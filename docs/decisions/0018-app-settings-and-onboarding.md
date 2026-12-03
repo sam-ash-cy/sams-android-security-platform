@@ -48,3 +48,56 @@ Until now the app stored one preference (`setup_offered`) and had no Settings pa
   - Lowering the app's own protections always asks again while the lock is on: turning any security setting off, changing Lock after, and Reset.
   - Applying a single hardened value only shows the "Confirm before applying" dialog.
 - **Security review:** done before merge (appsec review plus code review). Findings and fixes are in the M3b test plan.
+
+## Update (M3c, 2026-12-03)
+**Background check and notifications, as built.** Every new setting is opt-in.
+
+**New settings keys**
+| Key | Default | Values |
+|---|---|---|
+| `background_check` | off | |
+| `check_every` | `24` | `12`, `24`, `168` hours |
+| `notify_drift` | off | |
+| `notify_shizuku` | off | |
+| `notify_old_patch` | off | |
+
+The notification switches appear only while the check is on, because the check is the only thing that posts notifications. Brands can't hide the new `notification_permission` row.
+
+**Worker**
+- `work/BackgroundCheckWorker.kt` is a unique periodic job (`background-check`) with a battery-not-low constraint and no network constraint. `AppContainer` schedules it or cancels it to match the settings.
+- It reads only. It waits up to 5 s for Shizuku's binder, runs `ChangeManager.checkDrift()` (which logs anything changed back), and hands the log and state to `core/BackgroundChecks`.
+- `core/BackgroundChecks` decides what to report:
+  - settings changed back since the last check;
+  - Shizuku stopped after being ready;
+  - a security patch more than 90 days old, reported once per patch level.
+- What each check saw is kept in the `app` prefs. It moves on even while a notification is off, so turning one on later doesn't report an old backlog.
+
+**Notifications** (`work/Notifier.kt`)
+- One channel, "Settings checks", created on first use.
+- Bodies name controls and counts, never values.
+- `VISIBILITY_PRIVATE` with a public version, so the lock screen shows only "Open the app to see what was found."
+- Nothing is posted unless the user has allowed notifications.
+
+**Permission**
+- `POST_NOTIFICATIONS` is requested only when a notification switch is turned on (Android 13+). The switch stays off if the user refuses.
+- When notifications are blocked, a banner links to the app's notification settings.
+
+**Battery**
+- The Battery row shows whether the app is exempt from battery optimisation, and opens the app's own settings page.
+- The app never asks for `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`.
+
+**WorkManager 2.11.0, merged manifest** (from `processDefaultDebugMainManifest`)
+- Permissions:
+  - `WAKE_LOCK`
+  - `ACCESS_NETWORK_STATE`
+  - `RECEIVE_BOOT_COMPLETED`
+  - `FOREGROUND_SERVICE`
+- Exported components, both permission-guarded:
+  - `androidx.work.impl.background.systemjob.SystemJobService` (`BIND_JOB_SERVICE`)
+  - `androidx.work.impl.diagnostics.DiagnosticsReceiver` (`DUMP`)
+- Not exported:
+  - `SystemForegroundService`
+  - `ForceStopRunnable$BroadcastReceiver`
+  - `RescheduleReceiver`
+  - Room's `MultiInstanceInvalidationService`
+- This is the exception recorded above. The app still has no `INTERNET` permission, so `ACCESS_NETWORK_STATE` reads state only and can't send anything.

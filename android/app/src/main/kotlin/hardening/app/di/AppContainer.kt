@@ -27,6 +27,11 @@ import hardening.core.AppSettings
 import hardening.app.data.SettingsRepository
 import hardening.app.security.Biometrics
 import hardening.core.AppLock
+import hardening.core.BackgroundChecks
+import androidx.core.content.edit
+import hardening.app.work.BackgroundCheckWorker
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.fragment.app.FragmentActivity
 import hardening.core.StateSource
 import hardening.privilege.ShizukuState
@@ -253,6 +258,21 @@ class AppContainer(context: Context) {
         }
     }
 
+    /** What earlier background checks saw (ADR 0018); app-internal prefs, like the rest of [prefs]. */
+    fun backgroundSeen(): BackgroundChecks.Seen = BackgroundChecks.Seen(
+        lastDriftAt = prefs.getLong(BG_LAST_DRIFT_AT, 0L),
+        shizukuWasReady = prefs.getBoolean(BG_SHIZUKU_WAS_READY, false),
+        patchReported = prefs.getString(BG_PATCH_REPORTED, null),
+    )
+
+    fun saveBackgroundSeen(seen: BackgroundChecks.Seen) {
+        prefs.edit {
+            putLong(BG_LAST_DRIFT_AT, seen.lastDriftAt)
+            putBoolean(BG_SHIZUKU_WAS_READY, seen.shizukuWasReady)
+            putString(BG_PATCH_REPORTED, seen.patchReported)
+        }
+    }
+
     fun markLogSeen() {
         prefs.edit().putLong(LOG_SEEN_AT, System.currentTimeMillis()).apply()
         problemsFlow.value = 0
@@ -274,6 +294,9 @@ class AppContainer(context: Context) {
         const val SETUP_OFFERED = "setup_offered"
         const val BUILD_FINGERPRINT = "build_fingerprint"
         const val OS_UPDATED = "Android was updated"
+        const val BG_LAST_DRIFT_AT = "bg_last_drift_at"
+        const val BG_SHIZUKU_WAS_READY = "bg_shizuku_was_ready"
+        const val BG_PATCH_REPORTED = "bg_patch_reported"
     }
 
     /** Bundle apply and undo, one control at a time through [changes]. */
@@ -282,6 +305,12 @@ class AppContainer(context: Context) {
     init {
         noteOsUpdate()
         shizuku.start()
+        // Keeps the background check scheduled exactly while it is on, at the chosen interval.
+        settings.values
+            .map { (it[AppSettings.BACKGROUND_CHECK] == "true") to (it[AppSettings.CHECK_EVERY]?.toLongOrNull() ?: 24L) }
+            .distinctUntilChanged()
+            .onEach { (on, hours) -> BackgroundCheckWorker.sync(appContext, on, hours) }
+            .launchIn(appScope)
         // Re-run the audit when Shizuku starts, stops or is allowed, so the tier shown stays true.
         shizuku.state.drop(1).onEach { audit.refresh() }.launchIn(appScope)
         // Screens re-run the audit after every change and on resume, so this is where the log is checked:

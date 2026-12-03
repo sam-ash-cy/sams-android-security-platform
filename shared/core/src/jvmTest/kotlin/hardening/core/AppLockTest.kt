@@ -97,4 +97,12 @@ class AppLockTest {
         lock.hidden(0) // the grace was for one trip only
         assertTrue(lock.mustUnlock(true))
     }
+
+    @Test fun aTripThatNeverLeftDoesNotExcuseALaterExit() {
+        unlock()
+        lock.tripStarted() // e.g. a dialog that only paused the app
+        now += 30_000
+        lock.hidden(0)
+        assertTrue(lock.mustUnlock(true))
+    }
 }

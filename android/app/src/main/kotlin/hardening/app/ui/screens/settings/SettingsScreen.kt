@@ -1,6 +1,14 @@
 package hardening.app.ui.screens.settings
 
+import android.Manifest
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import hardening.app.work.Notifier
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +31,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import hardening.app.security.Biometrics
 import hardening.app.ui.components.ChangeGateDialog
+import hardening.app.ui.components.InfoBanner
 import hardening.app.ui.components.Reauth
 import hardening.app.ui.components.rememberChangeGate
 import androidx.compose.ui.tooling.preview.Preview
@@ -57,6 +66,15 @@ data class SettingsUi(
     val lockAfterLockedBy: String?,
     val security: List<SwitchUi>,
     val changes: List<SwitchUi>,
+    /** "Check in the background", then the notification switches while it is on. */
+    val background: List<SwitchUi>,
+    /** Hours from [AppSettings.CHECK_EVERY_HOURS], or null while the check is off or the row is hidden. */
+    val checkEvery: String?,
+    val checkEveryLockedBy: String?,
+    /** A notification is on (or was just refused) but the phone blocks this app's notifications. */
+    val notificationsBlocked: Boolean,
+    /** Battery row text while the check is on; null otherwise. */
+    val battery: String?,
     val theme: String?,
     val themeLockedBy: String?,
     val access: String,
@@ -75,11 +93,16 @@ object SettingsMapper {
         version: String,
         lockReady: Boolean = true,
         lockMethod: String = "your screen lock",
+        notificationsAllowed: Boolean = true,
+        notificationsRefused: Boolean = false,
+        batteryUnrestricted: Boolean = true,
     ): SettingsUi {
         fun switch(key: String, title: String, supporting: String, enabled: Boolean = true) =
             SwitchUi(key, title, supporting, values[key] == "true", appName.takeIf { locked(key) }, enabled)
                 .takeUnless { hidden(key) }
         val lockOn = values[AppSettings.LOCK_APP] == "true"
+        val checkOn = values[AppSettings.BACKGROUND_CHECK] == "true" && !hidden(AppSettings.BACKGROUND_CHECK)
+        val notifyKeys = listOf(AppSettings.NOTIFY_DRIFT, AppSettings.NOTIFY_SHIZUKU, AppSettings.NOTIFY_OLD_PATCH)
         return SettingsUi(
             lock = listOfNotNull(
                 switch(
@@ -111,6 +134,19 @@ object SettingsMapper {
                 switch(AppSettings.SHOW_EXPERIMENTAL, "Show experimental controls", "Also lists checks not yet confirmed on real phones. They may not work on yours."),
                 switch(AppSettings.AUTO_RESTORE_POINT, "Restore point before a bundle", "Saves a restore point before a bundle changes anything."),
             ),
+            background = listOfNotNull(
+                switch(AppSettings.BACKGROUND_CHECK, "Check in the background", "Checks the settings this app changed while the battery isn't low. Nothing leaves the phone."),
+                // Notifications come only from the background check, so they show only while it is on.
+                if (checkOn) switch(AppSettings.NOTIFY_DRIFT, "Notify when a setting is changed back", "Names the settings, never their values.") else null,
+                if (checkOn) switch(AppSettings.NOTIFY_SHIZUKU, "Notify when Shizuku stops", "Changes made with Shizuku aren't checked while it's stopped.") else null,
+                if (checkOn) switch(AppSettings.NOTIFY_OLD_PATCH, "Notify when the security update is old", "Over ${hardening.core.BackgroundChecks.OLD_PATCH_DAYS} days old.") else null,
+            ),
+            checkEvery = values[AppSettings.CHECK_EVERY].takeIf { checkOn && !hidden(AppSettings.CHECK_EVERY) },
+            checkEveryLockedBy = appName.takeIf { locked(AppSettings.CHECK_EVERY) },
+            notificationsBlocked = !notificationsAllowed && (notificationsRefused || (checkOn && notifyKeys.any { values[it] == "true" })),
+            battery = if (!checkOn) null
+            else if (batteryUnrestricted) "Not limited. Checks run on schedule."
+            else "Samsung may put this app to sleep and stop the checks. In the app's Battery page, choose Unrestricted.",
             theme = values[AppSettings.THEME].takeUnless { hidden(AppSettings.THEME) },
             themeLockedBy = appName.takeIf { locked(AppSettings.THEME) },
             access = when (tier) {
@@ -123,6 +159,8 @@ object SettingsMapper {
         )
     }
 
+    val CHECK_EVERY = listOf("12" to "Every 12 hours", "24" to "Every day", "168" to "Every week")
+
     val LOCK_AFTER = listOf("0" to "Immediately", "1" to "After 1 minute", "5" to "After 5 minutes", "15" to "After 15 minutes")
 
     /** True when turning [key] to [on] makes the app's own protection weaker. */
@@ -130,6 +168,8 @@ object SettingsMapper {
 
     val THEMES = listOf("system" to "Same as the phone", "light" to "Light", "dark" to "Dark")
 }
+
+private val NOTIFY_KEYS = setOf(AppSettings.NOTIFY_DRIFT, AppSettings.NOTIFY_SHIZUKU, AppSettings.NOTIFY_OLD_PATCH)
 
 @Composable
 fun SettingsRoute(nav: Navigator) {
@@ -142,7 +182,20 @@ fun SettingsRoute(nav: Navigator) {
     // Re-read on resume: the user may have set or removed a screen lock in the phone's Settings.
     var lockReady by remember { mutableStateOf(true) }
     var lockMethod by remember { mutableStateOf("your screen lock") }
+    var notificationsAllowed by remember { mutableStateOf(true) }
+    var notificationsRefused by remember { mutableStateOf(false) }
+    var batteryUnrestricted by remember { mutableStateOf(true) }
+    // The switch waiting for Android's notification dialog; it turns on only if the user allows it.
+    var waitingKey by remember { mutableStateOf<String?>(null) }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationsAllowed = Notifier.allowed(context)
+        waitingKey?.let { if (granted) container.settings.set(it, "true") else notificationsRefused = true }
+        waitingKey = null
+    }
     LifecycleResumeEffect(Unit) {
+        notificationsAllowed = Notifier.allowed(context)
+        if (notificationsAllowed) notificationsRefused = false
+        batteryUnrestricted = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
         lockReady = Biometrics.availability(context) == Biometrics.Availability.READY
         lockMethod = Biometrics.method(context)
         container.refreshLock()
@@ -151,7 +204,7 @@ fun SettingsRoute(nav: Navigator) {
     val ui = SettingsMapper.toUi(
         values, container.settings::locked, container.settings::hidden, container.brand.appName,
         (load as? AuditLoad.Ready)?.snapshot?.tier, Build.VERSION.SDK_INT, BuildConfig.VERSION_NAME,
-        lockReady, lockMethod,
+        lockReady, lockMethod, notificationsAllowed, notificationsRefused, batteryUnrestricted,
     )
     fun set(key: String, value: String) {
         container.settings.set(key, value)
@@ -193,11 +246,29 @@ fun SettingsRoute(nav: Navigator) {
                             }
                         }
                     }
+                    // Android's dialog is asked for only now, when a notification is turned on (ADR 0018).
+                    key in NOTIFY_KEYS && on && !notificationsAllowed -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        waitingKey = key
+                        container.startTrip() // in case the dialog stops the activity; expires if it doesn't
+                        askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        notificationsRefused = true // blocked in the phone's settings; the banner links there
+                    }
                     SettingsMapper.lowers(key, on) -> gate.run(reauth = Reauth.ALWAYS) { set(key, on.toString()) }
                     else -> set(key, on.toString())
                 }
             },
             onLockAfter = { minutes -> gate.run(reauth = Reauth.ALWAYS) { set(AppSettings.LOCK_AFTER, minutes) } },
+            onCheckEvery = { set(AppSettings.CHECK_EVERY, it) },
+            onOpenNotificationSettings = {
+                container.startTrip()
+                context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+            },
+            onOpenBattery = {
+                // Samsung's sleeping-apps lists have no public link; the app's own page has its Battery option.
+                container.startTrip()
+                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+            },
             onTheme = { container.settings.set(AppSettings.THEME, it) },
             onCheckAccess = { container.shizuku.refresh(); container.audit.refresh() },
             onOpenSetup = { nav.open(Route.Setup) },
@@ -214,6 +285,9 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onSwitch: (String, Boolean) -> Unit = { _, _ -> },
     onLockAfter: (String) -> Unit = {},
+    onCheckEvery: (String) -> Unit = {},
+    onOpenNotificationSettings: () -> Unit = {},
+    onOpenBattery: () -> Unit = {},
     onTheme: (String) -> Unit = {},
     onCheckAccess: () -> Unit = {},
     onOpenSetup: () -> Unit = {},
@@ -252,6 +326,33 @@ fun SettingsScreen(
         }
         if (ui.security.isNotEmpty()) { SectionHeader("Security"); Switches(ui.security) }
         if (ui.changes.isNotEmpty()) { SectionHeader("Changes"); Switches(ui.changes) }
+
+        if (ui.background.isNotEmpty()) {
+            SectionHeader("Background and notifications")
+            Switches(ui.background.take(1))
+            ui.checkEvery?.let { current ->
+                SettingsMapper.CHECK_EVERY.forEach { (value, label) ->
+                    ToggleRow(
+                        headline = label,
+                        checked = current == value,
+                        onCheckedChange = { if (it) onCheckEvery(value) },
+                        supporting = if (current == value) ui.checkEveryLockedBy?.let { "Set by $it" } else null,
+                        enabled = ui.checkEveryLockedBy == null && current != value,
+                        stateLabel = if (current == value) "Selected" else "Not selected",
+                    )
+                }
+            }
+            Switches(ui.background.drop(1))
+            if (ui.notificationsBlocked) {
+                InfoBanner(
+                    "Notifications are off for this app, so nothing will be shown.",
+                    Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s),
+                    actionLabel = "Open notification settings",
+                    onAction = onOpenNotificationSettings,
+                )
+            }
+            ui.battery?.let { NavRow("Battery", onOpenBattery, supporting = it) }
+        }
 
         SectionHeader("Access")
         DetailRow("Current access", ui.access)

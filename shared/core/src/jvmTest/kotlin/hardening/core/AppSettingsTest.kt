@@ -42,4 +42,13 @@ class AppSettingsTest {
         assertTrue(AppSettings.violations(BrandSettings(defaults = mapOf("lock_after" to "60"))).isNotEmpty())
         assertEquals("1", AppSettings.effective("lock_after", null, null))
     }
+
+    @Test fun backgroundCheckAndNotificationsAreOptIn() {
+        listOf("background_check", "notify_drift", "notify_shizuku", "notify_old_patch").forEach {
+            assertEquals("false", AppSettings.effective(it, null, null), it)
+        }
+        assertEquals("24", AppSettings.effective("check_every", null, null))
+        assertTrue(AppSettings.violations(BrandSettings(defaults = mapOf("check_every" to "1"))).isNotEmpty())
+        assertTrue(AppSettings.violations(BrandSettings(hidden = listOf("notification_permission"))).isNotEmpty())
+    }
 }

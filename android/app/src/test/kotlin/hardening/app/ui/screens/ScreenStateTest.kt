@@ -110,6 +110,23 @@ class ScreenStateTest {
         assertTrue(SettingsMapper.toUi(on, { false }, { false }, "Device Guard", Tier.NONE, 36, "1.0", lockReady = false).lock.first().enabled)
     }
 
+    @Test fun backgroundRowsAppearOnlyWhileTheCheckIsOn() {
+        val off = AppSettings.keys.mapValues { it.value.default }
+        val ui = SettingsMapper.toUi(off, { false }, { false }, "Device Guard", Tier.NONE, 36, "1.0")
+        assertEquals(listOf(AppSettings.BACKGROUND_CHECK), ui.background.map { it.key })
+        assertNull(ui.checkEvery)
+        assertNull(ui.battery)
+
+        val on = off + (AppSettings.BACKGROUND_CHECK to "true") + (AppSettings.NOTIFY_DRIFT to "true")
+        val blocked = SettingsMapper.toUi(on, { false }, { false }, "Device Guard", Tier.NONE, 36, "1.0", notificationsAllowed = false, batteryUnrestricted = false)
+        assertEquals(4, blocked.background.size)
+        assertEquals("24", blocked.checkEvery)
+        assertTrue(blocked.notificationsBlocked)
+        assertTrue(blocked.battery!!.contains("Unrestricted"))
+        // Nothing turned on and nothing refused: no banner even though notifications are off.
+        assertTrue(!SettingsMapper.toUi(off, { false }, { false }, "Device Guard", Tier.NONE, 36, "1.0", notificationsAllowed = false).notificationsBlocked)
+    }
+
     @Test fun loweringAProtectionIsDetected() {
         assertTrue(SettingsMapper.lowers(AppSettings.LOCK_APP, false))
         assertTrue(SettingsMapper.lowers(AppSettings.HIDE_IN_RECENTS, false))

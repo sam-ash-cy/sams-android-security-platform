@@ -29,6 +29,15 @@ object AppSettings {
     const val ASK_BEFORE_CHANGES = "ask_before_changes"
     const val CONFIRM_BEFORE_APPLYING = "confirm_before_applying"
 
+    const val BACKGROUND_CHECK = "background_check"
+    const val CHECK_EVERY = "check_every"
+    const val NOTIFY_DRIFT = "notify_drift"
+    const val NOTIFY_SHIZUKU = "notify_shizuku"
+    const val NOTIFY_OLD_PATCH = "notify_old_patch"
+
+    /** [CHECK_EVERY] values, in hours. WorkManager's 15-minute floor would only waste battery here. */
+    val CHECK_EVERY_HOURS = listOf("12", "24", "168")
+
     /** [LOCK_AFTER] values, in minutes. "0" locks as soon as the app leaves the screen. */
     val LOCK_AFTER_MINUTES = listOf("0", "1", "5", "15")
 
@@ -49,6 +58,12 @@ object AppSettings {
         LOCK_AFTER to Key("1", LOCK_AFTER_MINUTES.toSet()),
         ASK_BEFORE_CHANGES to Key("true", BOOL, secure = "true"),
         CONFIRM_BEFORE_APPLYING to Key("true", BOOL, secure = "true"),
+        // Off until the user asks: the background check and each notification are opt-in (ADR 0018).
+        BACKGROUND_CHECK to Key("false", BOOL),
+        CHECK_EVERY to Key("24", CHECK_EVERY_HOURS.toSet()),
+        NOTIFY_DRIFT to Key("false", BOOL),
+        NOTIFY_SHIZUKU to Key("false", BOOL),
+        NOTIFY_OLD_PATCH to Key("false", BOOL),
     )
 
     /** Rows that are not settings; a brand may hide [CLEAR_LOG] but never the [alwaysShown] ones. */
@@ -56,8 +71,10 @@ object AppSettings {
     const val ROW_NO_TELEMETRY = "no_telemetry"
     const val ROW_RESET = "reset"
     const val ROW_ACCESS = "access"
+    /** "Notifications are off" with a link to the phone's settings; shown only when it applies. */
+    const val ROW_NOTIFICATION_PERMISSION = "notification_permission"
     const val CLEAR_LOG = "clear_log"
-    val alwaysShown = setOf(ROW_VERSION, ROW_NO_TELEMETRY, ROW_RESET, ROW_ACCESS)
+    val alwaysShown = setOf(ROW_VERSION, ROW_NO_TELEMETRY, ROW_RESET, ROW_ACCESS, ROW_NOTIFICATION_PERMISSION)
 
     /** Problems with a brand's block; the app ignores a block that has any, and CI rejects it. */
     fun violations(s: BrandSettings): List<String> = buildList {

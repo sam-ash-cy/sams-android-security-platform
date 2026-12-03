@@ -52,3 +52,6 @@ A unit test asserts that no catalogue entry or bundle in any brand touches an it
 
 ## Update (M3b app lock, 2026-12-03)
 `androidx.biometric` merges two normal permissions, both granted at install: `USE_BIOMETRIC` and `USE_FINGERPRINT` (the deprecated pre-Android 9 name, declared by the library). It adds no components. Both permissions are used only for the optional app lock (ADR 0018).
+
+## Update (M3c background check, 2026-12-03)
+New permission: `POST_NOTIFICATIONS`. It is a runtime permission on Android 13+, requested only when the user turns on a notification (ADR 0018). WorkManager is the recorded exception in ADR 0018, which lists the four permissions and two permission-guarded exported components it merges. Every other "no exported components" rule here still applies. There is still no `INTERNET` permission.

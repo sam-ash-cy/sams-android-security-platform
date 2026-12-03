@@ -13,6 +13,7 @@ class AppLock(private val clock: () -> Long) {
     private var shownDuringPrompt = false
     private var promptAt = 0L
     private var trip = false
+    private var tripAt = 0L
 
     /**
      * A prompt is open. The screen-lock fallback can be its own activity, so the app is hidden and shown
@@ -30,6 +31,7 @@ class AppLock(private val clock: () -> Long) {
      */
     fun tripStarted() {
         trip = true
+        tripAt = clock()
     }
 
     /** A prompt whose result never came back stops counting after [PROMPT_TIMEOUT_MS], so the lock can't stay off. */
@@ -62,6 +64,8 @@ class AppLock(private val clock: () -> Long) {
      * With "Immediately" it locks now, so the first frame back is the lock screen, not the last screen.
      */
     fun hidden(lockAfterMinutes: Int) {
+        // A trip that didn't leave the app soon (a dialog that never stopped it) mustn't excuse a later exit.
+        if (trip && clock() - tripAt > TRIP_START_MS) trip = false
         if (hiddenAt == null) hiddenAt = clock()
         if (lockAfterMinutes == 0 && !trip && !promptOpen()) unlocked = false
     }
@@ -100,5 +104,8 @@ class AppLock(private val clock: () -> Long) {
 
         /** Time allowed for a trip the app started to another app's screen. */
         const val TRIP_GRACE_MS = 60_000L
+
+        /** A trip counts only if the app leaves the screen this soon after it starts. */
+        const val TRIP_START_MS = 10_000L
     }
 }
