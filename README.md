@@ -7,8 +7,6 @@ An offline Android app that checks your phone's security and privacy settings an
 
 <!-- PLACEHOLDER: screenshots. Add 2–4 phone screenshots (Overview, a control page, a bundle preview, Setup) under docs/images/ and show them here. -->
 
-> **Status: 1.0.0, the first stable release.** See the [changelog](CHANGELOG.md). Built and tested first on a Samsung Galaxy S24 FE (One UI 8.5, Android 16). Other Android 11+ phones work, but Samsung-specific checks only apply to Samsung phones. iOS is planned, not started.
-
 ## What it does
 
 - **Checks your phone.** It reads 180 settings and shows which are hardened, which are not, and which you need to check yourself.
