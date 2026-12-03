@@ -1,5 +1,15 @@
 package hardening.app.ui.screens.applog
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import hardening.app.ui.components.LoadingState
+import hardening.app.ui.components.PageControls
+import hardening.app.ui.components.Paging
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -28,19 +38,28 @@ import java.util.Date
 @Composable
 fun AppLogRoute(nav: Navigator) {
     val container = appContainer()
-    val entries = remember { container.log.events.entries() }
+    // The first read may load the log file, so it happens off the main thread.
+    val entries by produceState<List<LogEntry>?>(null) { value = withContext(Dispatchers.IO) { container.log.events.entries() } }
+    var page by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { container.log.markLogSeen() }
     AppScaffold(title = stringResource(R.string.app_log_title), nav = nav, showProblemBanner = false) { padding ->
-        AppLogScreen(entries, padding, titleOf = { id -> container.catalogue[id.substringBefore('@')]?.title })
+        val loaded = entries ?: return@AppScaffold LoadingState(Modifier.padding(padding))
+        AppLogScreen(loaded, padding, titleOf = { id -> container.catalogue[id.substringBefore('@')]?.title }, page = page, onPage = { page = it })
     }
 }
 
 @Composable
-fun AppLogScreen(entries: List<LogEntry>, contentPadding: PaddingValues, titleOf: (String) -> String? = { null }) {
+fun AppLogScreen(
+    entries: List<LogEntry>,
+    contentPadding: PaddingValues,
+    titleOf: (String) -> String? = { null },
+    page: Int = 0,
+    onPage: (Int) -> Unit = {},
+) {
     // Successful changes belong to the audit log; this page lists only warnings and errors.
-    val shown = entries.asReversed().filter { it.level != LogLevel.INFO }
+    val shown = Paging.page(entries.asReversed().filter { it.level != LogLevel.INFO }, page)
     val fmt = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM) }
-    if (shown.isEmpty()) {
+    if (shown.items.isEmpty()) {
         EmptyState(
             title = stringResource(R.string.app_log_empty_title),
             body = stringResource(R.string.app_log_empty_body),
@@ -49,7 +68,8 @@ fun AppLogScreen(entries: List<LogEntry>, contentPadding: PaddingValues, titleOf
         return
     }
     LazyColumn(Modifier.padding(contentPadding)) {
-        items(shown, key = { "${it.atEpochMs}-${it.title}-${it.controlId}" }) { e ->
+        item(key = "pages-top") { PageControls(shown, onPage) }
+        items(shown.items, key = { "${it.atEpochMs}-${it.title}-${it.controlId}" }) { e ->
             val about = e.controlId?.let { id -> titleOf(id) ?: id }
             DetailCard(listOfNotNull(levelLabel(e.level)?.let { stringResource(it) }, e.title).joinToString(": ")) {
                 about?.let { LabeledValue(stringResource(R.string.app_log_setting), it) }
@@ -57,6 +77,7 @@ fun AppLogScreen(entries: List<LogEntry>, contentPadding: PaddingValues, titleOf
                 LabeledValue(stringResource(R.string.app_log_when), fmt.format(Date(e.atEpochMs)))
             }
         }
+        item(key = "pages-bottom") { PageControls(shown, onPage) }
     }
 }
 

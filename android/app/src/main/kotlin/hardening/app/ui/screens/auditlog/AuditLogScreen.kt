@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -32,6 +33,8 @@ import hardening.app.ui.components.DetailCard
 import hardening.app.ui.components.EmptyState
 import hardening.app.ui.components.LabeledValue
 import hardening.app.ui.components.LoadingState
+import hardening.app.ui.components.PageControls
+import hardening.app.ui.components.Paging
 import hardening.core.ValueText
 import hardening.app.ui.navigation.AppScaffold
 import hardening.app.ui.navigation.Navigator
@@ -53,6 +56,7 @@ fun AuditLogRoute(nav: Navigator) {
     val container = appContainer()
     val scope = rememberCoroutineScope()
     var version by remember { mutableIntStateOf(0) }
+    var page by rememberSaveable { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<UiText?>(null) }
     // Read on IO: the history is a file read, and this page reloads it after every undo or restore.
     // produceState keeps the last lists while reloading, so the page doesn't flash empty.
@@ -86,6 +90,8 @@ fun AuditLogRoute(nav: Navigator) {
         val (history, pending) = loaded ?: return@AppScaffold LoadingState(Modifier.padding(padding))
         AuditLogScreen(
             history, pending.size, message?.resolve(), padding,
+            page = page,
+            onPage = { page = it },
             onCreatePoint = {
                 scope.launch {
                     val saved = withContext(Dispatchers.IO) { container.changes.createRestorePoint(savedByYou) }
@@ -139,11 +145,14 @@ fun AuditLogScreen(
     onUndo: (Snapshot) -> Unit = {},
     onCreatePoint: () -> Unit = {},
     onRestore: (Snapshot) -> Unit = {},
+    /** Page of changes shown, newest first ([Paging]). */
+    page: Int = 0,
+    onPage: (Int) -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
     val fmt = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT) }
     val points = history.filter { it.kind == SnapshotKind.CHECKPOINT }.asReversed()
-    val changes = history.filter { it.kind != SnapshotKind.CHECKPOINT }.asReversed()
+    val changes = Paging.page(history.filter { it.kind != SnapshotKind.CHECKPOINT }.asReversed(), page)
     LazyColumn(Modifier.padding(contentPadding)) {
         item(key = "points-header") { SectionHeader(stringResource(R.string.audit_log_points_header)) }
         item(key = "points-intro") {
@@ -162,7 +171,7 @@ fun AuditLogScreen(
             }
         }
         item(key = "changes-header") { SectionHeader(stringResource(R.string.audit_log_changes_header)) }
-        if (changes.isEmpty()) {
+        if (changes.items.isEmpty()) {
             item(key = "empty") {
                 EmptyState(title = stringResource(R.string.audit_log_empty_title), body = stringResource(R.string.audit_log_empty_body))
             }
@@ -178,7 +187,8 @@ fun AuditLogScreen(
         message?.let { text ->
             item(key = "message") { Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s)) }
         }
-        items(changes, key = { "${it.controlId}-${it.atEpochMs}-${it.kind}" }) { s ->
+        item(key = "pages-top") { PageControls(changes, onPage) }
+        items(changes.items, key = { "${it.controlId}-${it.atEpochMs}-${it.kind}" }) { s ->
             val what = stringResource(
                 when (s.kind) {
                     SnapshotKind.APPLY -> R.string.audit_log_kind_apply
@@ -198,6 +208,7 @@ fun AuditLogScreen(
                 }
             }
         }
+        item(key = "pages-bottom") { PageControls(changes, onPage) }
     }
 }
 

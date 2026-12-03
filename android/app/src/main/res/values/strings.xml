@@ -202,6 +202,21 @@
     <string name="settings_open_setup">Open Setup</string>
     <string name="settings_appearance_header">Appearance</string>
     <string name="settings_data_header">Data</string>
+    <string name="settings_keep_logs_30_days">Keep logs for 30 days</string>
+    <string name="settings_keep_logs_90_days">Keep logs for 90 days</string>
+    <string name="settings_keep_logs_year">Keep logs for a year</string>
+    <string name="settings_clear_app_log">Clear app log</string>
+    <string name="settings_clear_app_log_supporting">Deletes the list of what the app did and what went wrong</string>
+    <string name="settings_clear_audit_log">Clear audit log</string>
+    <string name="settings_clear_audit_log_supporting">Deletes past changes and restore points. Changes you can still undo stay</string>
+    <string name="settings_clear_app_log_confirm_title">Clear the app log?</string>
+    <string name="settings_clear_app_log_confirm_body">Every entry in the App log is deleted. This can\'t be undone.</string>
+    <string name="settings_clear_audit_log_confirm_title">Clear the audit log?</string>
+    <string name="settings_clear_audit_log_confirm_body">Past changes and restore points are deleted. Changes you can still undo stay, so Undo keeps working. This can\'t be undone.</string>
+    <string name="action_clear">Clear</string>
+    <string name="settings_app_log_cleared">App log cleared.</string>
+    <string name="settings_audit_log_cleared">Audit log cleared.</string>
+    <string name="settings_audit_log_clear_failed">Couldn\'t clear the audit log.</string>
     <string name="settings_export">Export profile</string>
     <string name="settings_export_supporting">Saves which settings are hardened, to set up another phone the same way</string>
     <string name="settings_import">Import profile</string>
@@ -279,6 +294,10 @@
     <string name="data_read_failed">Couldn\'t read the file.</string>
     <string name="data_import_rejected">%1$s.</string>
     <string name="data_import_title">Import profile?</string>
+    <string name="data_import_setting_line">%1$s: %2$s</string>
+    <string name="data_import_on">On</string>
+    <string name="data_import_off">Off</string>
+    <string name="data_import_check_every">Background check interval</string>
     <string name="data_import_confirm">Import</string>
     <string name="data_imported_nothing_to_change">Profile imported. No phone settings to change.</string>
     <plurals name="data_import_phone_settings">
@@ -521,4 +540,9 @@
     <!-- App lock method -->
     <string name="lock_method_biometric">your fingerprint or screen lock</string>
     <string name="lock_method_screen_lock">your screen lock PIN, pattern or password</string>
+
+    <!-- Paging -->
+    <string name="paging_newer">Newer</string>
+    <string name="paging_older">Older</string>
+    <string name="paging_position">Page %1$d of %2$d</string>
 </resources>

@@ -111,3 +111,8 @@ The notification switches appear only while the check is on, because the check i
 
 ## Update (platform coverage M6, 2026-12-03)
 - Settings gains a **Data** section: Export profile, Import profile (a brand may hide both with the `profiles` row) and Save audit report. ADR 0010 Update M6 records the import rules. "Clear app log" is still not built.
+
+## Update (log retention, 2026-12-03)
+- **Keep logs for** (`log_retention`: 30, 90 default, or 365 days) under Data. Both logs are pruned at start and when it changes; the App log also keeps at most 500 entries and the Audit log 2,000. `LogRetention` (`:shared:store`) never drops a snapshot `pending()` returns, so Undo and drift checks are unaffected.
+- **Clear app log** and **Clear audit log** (the brand's `clear_log` row hides both). Clearing the audit log keeps changes that can still be undone and drops restore points; with the lock on it always asks (Reauth.ALWAYS).
+- Both logs show 50 entries per page with Newer/Older (`Paging`). The App log now loads off the main thread.

@@ -157,6 +157,9 @@ fun SettingsRoute(nav: Navigator) {
             onExport = data.export,
             onImport = data.import,
             onSaveReport = data.saveReport,
+            onLogRetention = { set(AppSettings.LOG_RETENTION, it) },
+            onClearAppLog = data.clearAppLog,
+            onClearAuditLog = data.clearAuditLog,
         )
     }
 }

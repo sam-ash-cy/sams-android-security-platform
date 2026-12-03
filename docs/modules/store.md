@@ -27,6 +27,7 @@ Package `hardening.store`.
 - `SnapshotStore`, `Snapshot`, `SnapshotKind` (`APPLY`, `REVERT`, `REJECTED`, `CHECKPOINT`, `RESTORE`). `pending()` gives the changes that can still be undone.
 - `InMemorySnapshotStore` for tests; `FileSnapshotStore` for the app. It writes one JSON file through a temp file and an atomic rename. An unreadable file is moved aside, never deleted, because undo depends on it.
 - `EventLog`, `LogEntry`, `LogLevel`; `FileEventLog` keeps the newest entries in one JSON file. A broken log is replaced, since nothing depends on it to undo.
+- `LogRetention`: age and count limits for both logs. `prune(now, maxAgeMs)` and `clear()` on both stores. The audit history never drops a snapshot `pending()` returns, so Undo still works after pruning or clearing.
 - `BundlePlanner.plan(...)` returns a `BundleStep` per control: apply, already hardened, or skipped with a reason. Nothing touches the device.
 - `BundleRunner.apply(steps, title)` writes each step through `ChangeManager` and makes a restore point first. `undo(controlIds)` undoes only that bundle's changes.
 

@@ -62,10 +62,11 @@ Choose **Same as the phone**, **Light** or **Dark**. It changes straight away.
 Files are saved and opened with Android's file picker, so you choose where they go. The app needs no storage permission and sends nothing anywhere.
 
 - **Export profile** saves a `.json` file listing the phone settings this phone has hardened (that the app can change) and some of the app's own settings. Use it to set up another phone the same way.
-- **Import profile** opens a saved profile. The app checks the file first and tells you how many phone settings will be previewed, how many app settings change now, and how many entries were left out (the App log lists them). After **Import**, the phone settings open as an "Imported profile" preview, like a bundle. Nothing on the phone changes until you tap **Apply** there.
+- **Import profile** opens a saved profile. The app checks the file first and tells you how many phone settings will be previewed, how many app settings change now, and how many entries were left out (the App log lists them). The dialog lists each app setting the profile changes, with its new value. After **Import**, the phone settings open as an "Imported profile" preview, like a bundle. Nothing on the phone changes until you tap **Apply** there.
+- **Keep logs for** 30 days, 90 days or a year, and **Clear app log** / **Clear audit log**: see [Audit log and undo](audit-log-and-undo.md#pages-retention-and-clearing).
 - **Save audit report** saves a Markdown (`.md`) file with the date, phone model, Android version, security update, access, and each check with its status. It never includes the values the app read.
 
-A profile can only make things safer. It can't turn off one of the app's protections, can't change a setting your organisation set or hid, and can't apply a value that isn't one of a check's own choices. The app lock, lock time, background check and notifications aren't in profiles: turn them on here. Your organisation's version of the app may hide Export and Import.
+A profile can only make things safer. It can't turn off one of the app's protections, can't change a setting your organisation set or hid, and can't apply a value that isn't one of a check's own choices. The app lock, lock time, turning the background check on, and notifications aren't in profiles: turn them on here. A profile can carry how often the check runs. Your organisation's version of the app may hide Export and Import.
 
 ## About
 

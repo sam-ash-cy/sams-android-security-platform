@@ -34,6 +34,11 @@ data class SettingsUi(
     /** Battery row text while the check is on; null otherwise. */
     val battery: UiText?,
     val theme: String?,
+    /** Days from [AppSettings.LOG_RETENTION_DAYS], or null when the brand hides the row. */
+    val logRetention: String? = null,
+    val logRetentionLockedBy: String? = null,
+    /** "Clear app log" and "Clear audit log"; a brand may hide both ([AppSettings.CLEAR_LOG]). */
+    val showClearLogs: Boolean = true,
     val themeLockedBy: String?,
     val access: UiText,
     val version: String,
@@ -113,6 +118,9 @@ object SettingsMapper {
             else UiText.res(R.string.settings_battery_limited),
             theme = values[AppSettings.THEME].takeUnless { hidden(AppSettings.THEME) },
             themeLockedBy = appName.takeIf { locked(AppSettings.THEME) },
+            logRetention = values[AppSettings.LOG_RETENTION].takeUnless { hidden(AppSettings.LOG_RETENTION) },
+            logRetentionLockedBy = appName.takeIf { locked(AppSettings.LOG_RETENTION) },
+            showClearLogs = !hidden(AppSettings.CLEAR_LOG),
             access = accessLabel(tier),
             version = version,
         )
@@ -134,6 +142,13 @@ object SettingsMapper {
 
     /** True when turning [key] to [on] makes the app's own protection weaker. */
     fun lowers(key: String, on: Boolean): Boolean = AppSettings.keys[key]?.secure?.let { it != on.toString() } == true
+
+    /** Whole headlines, like [LOCK_AFTER]. */
+    val LOG_RETENTION = listOf(
+        "30" to UiText.res(R.string.settings_keep_logs_30_days),
+        "90" to UiText.res(R.string.settings_keep_logs_90_days),
+        "365" to UiText.res(R.string.settings_keep_logs_year),
+    )
 
     val THEMES = listOf(
         "system" to UiText.res(R.string.settings_theme_system),

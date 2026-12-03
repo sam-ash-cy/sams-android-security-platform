@@ -52,6 +52,9 @@ fun SettingsScreen(
     onExport: () -> Unit = {},
     onImport: () -> Unit = {},
     onSaveReport: () -> Unit = {},
+    onLogRetention: (String) -> Unit = {},
+    onClearAppLog: () -> Unit = {},
+    onClearAuditLog: () -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
     Column(modifier.padding(contentPadding).verticalScroll(rememberScrollState())) {
@@ -98,6 +101,11 @@ fun SettingsScreen(
             NavRow(stringResource(R.string.settings_import), onImport, supporting = stringResource(R.string.settings_import_supporting))
         }
         NavRow(stringResource(R.string.settings_save_report), onSaveReport, supporting = stringResource(R.string.settings_save_report_supporting))
+        ui.logRetention?.let { current -> ChoiceRows(SettingsMapper.LOG_RETENTION.resolved(), current, ui.logRetentionLockedBy, onLogRetention) }
+        if (ui.showClearLogs) {
+            NavRow(stringResource(R.string.settings_clear_app_log), onClearAppLog, supporting = stringResource(R.string.settings_clear_app_log_supporting))
+            NavRow(stringResource(R.string.settings_clear_audit_log), onClearAuditLog, supporting = stringResource(R.string.settings_clear_audit_log_supporting))
+        }
         dataMessage?.let {
             Text(
                 it.resolve(),

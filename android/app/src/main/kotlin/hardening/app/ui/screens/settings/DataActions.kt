@@ -29,6 +29,7 @@ import hardening.app.ui.UiText
 import hardening.app.ui.resolve
 import hardening.app.ui.navigation.Navigator
 import hardening.app.ui.navigation.Route
+import hardening.core.AppSettings
 import hardening.core.ImportedProfile
 import hardening.core.Profiles
 import hardening.core.Status
@@ -45,13 +46,18 @@ class DataActions internal constructor(
     val export: () -> Unit,
     val import: () -> Unit,
     val saveReport: () -> Unit,
+    val clearAppLog: () -> Unit,
+    val clearAuditLog: () -> Unit,
 )
+
+private enum class ClearTarget { APP_LOG, AUDIT_LOG }
 
 @Composable
 fun rememberDataActions(container: AppContainer, nav: Navigator, gate: ChangeGate): DataActions {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<UiText?>(null) }
+    var clearing by remember { mutableStateOf<ClearTarget?>(null) }
     var pending by remember { mutableStateOf<ImportedProfile?>(null) }
 
     fun ready() = (container.audit.state.value as? AuditLoad.Ready)?.snapshot
@@ -73,7 +79,7 @@ fun rememberDataActions(container: AppContainer, nav: Navigator, gate: ChangeGat
     }
 
     val exportTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        val s = ready() ?: return@rememberLauncherForActivityResult
+        val s = ready() ?: run { if (uri != null) message = UiText.res(R.string.data_wait_for_check); return@rememberLauncherForActivityResult }
         write(uri, UiText.res(R.string.data_profile_saved)) {
             Profiles.encode(
                 Profiles.export(
@@ -87,7 +93,7 @@ fun rememberDataActions(container: AppContainer, nav: Navigator, gate: ChangeGat
         }
     }
     val reportTo = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
-        val s = ready() ?: return@rememberLauncherForActivityResult
+        val s = ready() ?: run { if (uri != null) message = UiText.res(R.string.data_wait_for_check); return@rememberLauncherForActivityResult }
         val device = DeviceInfo(Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT, Build.VERSION.SECURITY_PATCH)
         val text = reportText(context)
         write(uri, UiText.res(R.string.data_report_saved)) { AuditReport.markdown(container.brand.appName, s, device, LocalDate.now().toString(), text) }
@@ -120,7 +126,7 @@ fun rememberDataActions(container: AppContainer, nav: Navigator, gate: ChangeGat
         ConfirmDialog(
             ConfirmText(
                 stringResource(R.string.data_import_title),
-                importSummary(p).map { it.resolve() }.joinToString(" "),
+                (importSummary(p).map { it.resolve() } + importedSettings(p).map { "• " + it.resolve() }).joinToString("\n"),
                 stringResource(R.string.data_import_confirm),
             ),
             onConfirm = {
@@ -129,17 +135,58 @@ fun rememberDataActions(container: AppContainer, nav: Navigator, gate: ChangeGat
                 gate.run(reauth = Reauth.CHANGES) {
                     p.settings.forEach { (k, v) -> container.settings.set(k, v) }
                     container.lock.refreshLock()
-                    if (p.rejected.isNotEmpty()) container.log.report(LogLevel.INFO, "Some profile entries were left out", p.rejected.joinToString("; "))
+                    // Show advanced or experimental may have changed which controls are listed.
+                    container.audit.refresh()
+                    // A warning, so the App log (which hides info) lists them as the dialog says; capped so a crafted file can't flood it.
+                    if (p.rejected.isNotEmpty()) {
+                        val shown = p.rejected.take(20).joinToString("; ")
+                        container.log.report(LogLevel.WARNING, "Some profile entries were left out", if (p.rejected.size > 20) "$shown; and ${p.rejected.size - 20} more" else shown)
+                    }
                     if (p.bundle.controls.isEmpty()) {
                         message = UiText.res(R.string.data_imported_nothing_to_change)
                     } else {
-                        container.importedProfile = p
-                        container.audit.refresh()
-                        nav.open(Route.BundlePreview(Profiles.BUNDLE_ID))
+                        // A new id per import: a preview still open from an earlier import can't apply this one's or vice versa.
+                        val id = "${Profiles.BUNDLE_ID}-${System.currentTimeMillis()}"
+                        container.importedProfile = p.copy(bundle = p.bundle.copy(id = id))
+                        nav.open(Route.BundlePreview(id))
                     }
                 }
             },
             onDismiss = { pending = null },
+        )
+    }
+
+    clearing?.let { target ->
+        val audit = target == ClearTarget.AUDIT_LOG
+        ConfirmDialog(
+            ConfirmText(
+                stringResource(if (audit) R.string.settings_clear_audit_log_confirm_title else R.string.settings_clear_app_log_confirm_title),
+                stringResource(if (audit) R.string.settings_clear_audit_log_confirm_body else R.string.settings_clear_app_log_confirm_body),
+                stringResource(R.string.action_clear),
+            ),
+            onConfirm = {
+                clearing = null
+                // Deleting the audit trail could hide what someone changed, so it always asks with the lock on.
+                gate.run(reauth = if (audit) Reauth.ALWAYS else Reauth.CHANGES) {
+                    scope.launch {
+                        message = withContext(Dispatchers.IO) {
+                            if (!audit) {
+                                container.clearAppLog()
+                                UiText.res(R.string.settings_app_log_cleared)
+                            } else {
+                                runCatching { container.clearAuditLog() }.fold(
+                                    { UiText.res(R.string.settings_audit_log_cleared) },
+                                    { e ->
+                                        container.log.report(LogLevel.WARNING, "Couldn't clear the audit log", e.message.orEmpty())
+                                        UiText.res(R.string.settings_audit_log_clear_failed)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            },
+            onDismiss = { clearing = null },
         )
     }
 
@@ -151,6 +198,8 @@ fun rememberDataActions(container: AppContainer, nav: Navigator, gate: ChangeGat
         message = message,
         export = { if (ready() == null) message = UiText.res(R.string.data_wait_for_check) else leave { exportTo.launch("hardening-profile.json") } },
         import = { leave { importFrom.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) } },
+        clearAppLog = { clearing = ClearTarget.APP_LOG },
+        clearAuditLog = { clearing = ClearTarget.AUDIT_LOG },
         saveReport = { if (ready() == null) message = UiText.res(R.string.data_wait_for_check) else leave { reportTo.launch("audit-report-${LocalDate.now()}.md") } },
     )
 }
@@ -160,6 +209,29 @@ internal fun importSummary(p: ImportedProfile): List<UiText> = buildList {
     add(UiText.plural(R.plurals.data_import_phone_settings, p.bundle.controls.size))
     if (p.settings.isNotEmpty()) add(UiText.plural(R.plurals.data_import_app_settings, p.settings.size))
     if (p.rejected.isNotEmpty()) add(UiText.plural(R.plurals.data_import_left_out, p.rejected.size))
+}
+
+/** Each app setting the import changes, with its new value, so the user sees what they confirm. */
+internal fun importedSettings(p: ImportedProfile): List<UiText> = p.settings.map { (k, v) ->
+    val name = when (k) {
+        AppSettings.HIDE_IN_RECENTS -> R.string.settings_hide_in_recents
+        AppSettings.BLOCK_SCREENSHOTS -> R.string.settings_block_screenshots
+        AppSettings.BLOCK_OVERLAYS -> R.string.settings_block_overlays
+        AppSettings.SHOW_EXPERIMENTAL -> R.string.settings_show_experimental
+        AppSettings.SHOW_ADVANCED -> R.string.settings_show_advanced
+        AppSettings.AUTO_RESTORE_POINT -> R.string.settings_auto_restore_point
+        AppSettings.ASK_BEFORE_CHANGES -> R.string.settings_ask_before_changes
+        AppSettings.CONFIRM_BEFORE_APPLYING -> R.string.settings_confirm_before_applying
+        AppSettings.THEME -> R.string.settings_appearance_header
+        AppSettings.CHECK_EVERY -> R.string.data_import_check_every
+        else -> null
+    }
+    val value = when (k) {
+        AppSettings.THEME -> SettingsMapper.THEMES.firstOrNull { it.first == v }?.second
+        AppSettings.CHECK_EVERY -> SettingsMapper.CHECK_EVERY.firstOrNull { it.first == v }?.second
+        else -> UiText.res(if (v == "true") R.string.data_import_on else R.string.data_import_off)
+    } ?: UiText.Raw(v)
+    UiText.res(R.string.data_import_setting_line, name?.let { UiText.res(it) } ?: UiText.Raw(k), value)
 }
 
 /** The audit report's words from strings.xml; [AuditReport] itself stays free of Android resources. */

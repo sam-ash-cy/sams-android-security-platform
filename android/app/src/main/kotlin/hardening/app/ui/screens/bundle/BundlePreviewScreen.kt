@@ -43,7 +43,6 @@ import hardening.core.Bundle
 import hardening.core.Status
 import hardening.store.BundlePlanner
 import hardening.core.AppSettings
-import hardening.core.Profiles
 import hardening.store.LogLevel
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -56,7 +55,7 @@ fun BundlePreviewRoute(bundleId: String, nav: Navigator) {
     val container = appContainer()
     val vm = viewModel(key = "bundle-$bundleId") {
         // An imported profile previews like a bundle, with the options the file picked.
-        val imported = container.importedProfile?.takeIf { bundleId == Profiles.BUNDLE_ID }
+        val imported = container.importedProfile?.takeIf { it.bundle.id == bundleId }
         val bundle = imported?.bundle ?: container.visibleBundles.find { it.id == bundleId }
         BundlePreviewViewModel(
             container.audit, bundle, bundle?.let(container.catalogue::controlsOf).orEmpty(), container.bundles, container::canWriteSettings,

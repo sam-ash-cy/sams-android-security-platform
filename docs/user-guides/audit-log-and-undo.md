@@ -48,6 +48,18 @@ Each change shows:
 
 At the top, "N changes can be undone" with **Undo all**. Undo all undoes every change, newest first. If there are no changes yet, the page says "No changes yet".
 
+## Pages, retention and clearing
+
+Both logs show 50 entries per page, newest first. Use **Newer** and **Older** to move between pages ("Page 2 of 5").
+
+Logs don't grow without limit. In Settings, Data, **Keep logs for** sets how long entries stay: 30 days, 90 days (the default) or a year. Older entries are removed when the app starts and when you change this. The App log also keeps at most 500 entries, and the Audit log at most 2,000. A change you can still undo is never removed, however old, so **Undo** and **Undo all** keep working.
+
+Settings, Data also has:
+- **Clear app log**: deletes every App log entry.
+- **Clear audit log**: deletes past changes and restore points. Changes you can still undo stay. With the app lock on, it always asks for your fingerprint or screen lock first.
+
+Both ask for confirmation and can't be undone. Your organisation's version of the app may hide them.
+
 ## The App log
 
 Open the menu and tap **App log**. It lists warnings and errors, newest first. Each shows the setting, the details and the time. Successful changes are not listed here. If there are no problems, it says "No problems".

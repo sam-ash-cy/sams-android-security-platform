@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.onEach
 import hardening.store.BundleRunner
 import hardening.store.ChangeManager
 import hardening.store.FileSnapshotStore
+import hardening.store.LogRetention
 import hardening.store.LogLevel
 import hardening.app.data.AuditLoad
 import hardening.app.data.AppLogger
@@ -177,6 +178,10 @@ class AppContainer(context: Context) {
             .distinctUntilChanged()
             .onEach { (on, hours) -> BackgroundCheckWorker.sync(appContext, on, hours) }
             .launchIn(appScope)
+        // Old log entries go at start and whenever the retention changes; pending changes always stay.
+        settings.values.map { it[AppSettings.LOG_RETENTION] }.distinctUntilChanged()
+            .onEach { withContext(Dispatchers.IO) { pruneLogs() } }
+            .launchIn(appScope)
         // Re-run the audit when Shizuku starts, stops or is allowed, so the tier shown stays true.
         shizuku.state.drop(1).onEach { audit.refresh() }.launchIn(appScope)
         // Screens re-run the audit after every change and on resume, so this is where the log is checked:
@@ -194,6 +199,24 @@ class AppContainer(context: Context) {
     }
 
     fun canWriteSettings(): Boolean = tiers.canWriteSettings()
+
+    /** Applies "Keep logs for" to both logs. Blocking file IO: call off the main thread. */
+    fun pruneLogs(now: Long = System.currentTimeMillis()) {
+        val maxAge = (settings.get(AppSettings.LOG_RETENTION).toLongOrNull() ?: 90L) * LogRetention.DAY_MS
+        runCatching { log.events.prune(now, maxAge) }
+        // A failed rewrite leaves the old history file in place, so nothing an undo needs is lost.
+        runCatching { snapshotStore.prune(now, maxAge) }.onFailure { log.report(LogLevel.WARNING, "Couldn't trim the audit log", it.message.orEmpty()) }
+        log.countUnseen()
+    }
+
+    /** Empties the App log. Blocking file IO. */
+    fun clearAppLog() {
+        log.events.clear()
+        log.countUnseen()
+    }
+
+    /** Empties the Audit log apart from changes that can still be undone; restore points go. Blocking file IO, may throw. */
+    fun clearAuditLog() = snapshotStore.clear()
 
     /**
      * Uses Shizuku to give this app secure settings access, so Setup needs no computer step.
