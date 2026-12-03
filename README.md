@@ -1,50 +1,120 @@
-# sams-android-security-platform
+# Hardening
 
-A simple, offline Android app that **audits security, privacy and attack-surface settings and lets you toggle them** with one switch each. It targets Samsung One UI 8 / Android 16 first (Galaxy S24 FE), and the architecture supports white-labelling and a future iOS version.
+An offline Android app that checks your phone's security and privacy settings and lets you fix each one with a switch. Every change can be undone.
 
-Status: **v1.0 release candidate** (Android). iOS is in progress.
+<!-- PLACEHOLDER: CI badge. The workflow exists (.github/workflows/ci.yml). Add a badge only once the repository is public, e.g.
+[![ci](https://github.com/sam-ash-cy/sams-android-security-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/sam-ash-cy/sams-android-security-platform/actions/workflows/ci.yml) -->
 
-## How it works
-- **Audit:** reads about 110 controls and compares each with its hardened value.
-- **Toggle:** sets the control if the app has the access to, verifies it by reading it back, and lets you undo it. Controls that only Settings can change open the right screen for you to confirm.
-- **Access tiers:**
-  - None: read-only.
-  - A one-time ADB grant of WRITE_SECURE_SETTINGS: hidden settings.
-  - Shizuku: per-app permissions, debloating and radios.
-- **Privacy:** no internet permission, no telemetry, no accounts.
+<!-- PLACEHOLDER: screenshots. Add 2–4 phone screenshots (Overview, a control page, a bundle preview, Setup) under docs/images/ and show them here. -->
+
+> **Status: in development. No release has been published yet.** Built and tested first on a Samsung Galaxy S24 FE (One UI 8.5, Android 16). Other Android 11+ phones work, but Samsung-specific checks only apply to Samsung phones. iOS is planned, not started.
+
+## What it does
+
+- **Checks your phone.** It reads 164 settings and shows which are hardened, which are not, and which you need to check yourself.
+- **Fixes them with one switch.** If the app has the access, it makes the change and reads it back to confirm. If only Android's Settings app can change it, the switch opens the right Settings page.
+- **Bundles.** Apply a preset in one go: Recommended, Maximum, Privacy, Debloat (safe) or Stop background scanning. You see every change before anything happens.
+- **Undo.** Every change is saved first. Undo one change, undo a whole bundle, undo all, or go back to a restore point.
+- **Notices when settings change back.** After an update, or if you change something in Settings, the app tells you which of its changes no longer hold.
+- **Optional extras.** App lock with your fingerprint or screen lock, a background check, and notifications. All are off until you turn them on.
+
+What it covers: lock screen, debugging and installs, app permissions, preinstalled apps (debloat), radios and Wi-Fi, DNS and VPN, sensors and telemetry, Android protections, Samsung protections and account checklists.
+
+## Privacy
+
+- **No internet permission.** The app cannot send anything anywhere. CI fails any build that adds it.
+- No accounts, analytics, ads or crash reporting.
+- Everything the app stores stays in its private storage, and Android backup is off.
 
 ## Install
-1. Download `app-<brand>-release-<tag>.apk` and `SHA256SUMS.txt` from [GitHub Releases](../../releases).
-2. Check the file: `sha256sum -c SHA256SUMS.txt --ignore-missing` (PowerShell: `Get-FileHash <apk> -Algorithm SHA256`, then compare).
-3. Check the signer: `apksigner verify --print-certs <apk>` must show the certificate SHA-256 in the table below. On the phone, [AppVerifier](https://github.com/soupslurpr/AppVerifier) does the same.
-4. Allow installs from your browser or Obtainium. Under Samsung Auto Blocker, turn it off for the install and back on after.
 
-| Brand | Package | Signing certificate SHA-256 |
-|-------|---------|-----------------------------|
-| default (Hardening) | `org.hardening.app` | _published with v1.0.0_ |
-| sample (Device Guard) | `org.hardening.app.sample` | _published with v1.0.0_ |
+> No release has been published yet. These steps apply from the first release.
 
-### Updates with Obtainium
-Add the app in [Obtainium](https://github.com/ImranR98/Obtainium) with this repository's URL as the source. Under *Filter APKs by regular expression* enter `app-default-release` (or your brand's id) so it picks the right APK. The app itself never checks for updates: it has no internet permission.
+1. Download `app-default-release-<version>.apk` and `SHA256SUMS.txt` from [GitHub Releases](../../releases).
+2. Check the file:
+   ```bash
+   sha256sum -c SHA256SUMS.txt --ignore-missing
+   ```
+3. Check who signed it. The certificate SHA-256 must match the table below. On the phone, [AppVerifier](https://github.com/soupslurpr/AppVerifier) does the same check.
+   ```bash
+   apksigner verify --print-certs app-default-release-<version>.apk
+   ```
+4. Open the APK on the phone and allow installs from your browser. On Samsung, Auto Blocker stops installs from outside the Galaxy Store: turn it off for the install and back on afterwards.
 
-## Build
-Needs JDK 17 and the Android SDK (`ANDROID_HOME` or `local.properties`).
+| App | Package | Signing certificate SHA-256 |
+|-----|---------|-----------------------------|
+| Hardening | `org.hardening.app` | _PLACEHOLDER: published with the first release_ |
+| Device Guard (sample brand) | `org.hardening.app.sample` | _PLACEHOLDER: published with the first release_ |
+
+## Update
+
+The app never checks for updates, because it has no internet permission. Either:
+
+- **Obtainium (automatic):** add this repository's URL in [Obtainium](https://github.com/ImranR98/Obtainium). Under *Filter APKs by regular expression* enter `app-default-release` so it picks the right APK.
+- **By hand:** download the new APK from Releases and install it over the old one. Your settings and undo history are kept.
+
+## Give the app access (optional)
+
+Without setup the app is **read-only**: it checks settings and opens Settings pages. Two kinds of access let it make changes. The in-app **Setup** page walks you through both.
+
+| Access | How you get it | What it unlocks |
+|--------|----------------|-----------------|
+| Read-only | Nothing to do | Checking settings, opening Settings pages |
+| Secure settings | Run one `adb` command from a computer, once. Or press a button in Setup if Shizuku is running | Changing hidden system settings |
+| [Shizuku](https://shizuku.rikka.app/) | Install Shizuku, start it with Wireless debugging, allow this app | Changing app permissions, turning off preinstalled apps, limiting background data, camera and mic switches |
+
+The one-time command (the app shows it with your package name filled in):
+
+```bash
+adb shell pm grant org.hardening.app android.permission.WRITE_SECURE_SETTINGS
 ```
-./gradlew build                                  # every brand: lint, unit tests, debug and unsigned release APKs
-./gradlew :android:app:assembleSampleDebug        # one brand
-./tools/manage-android-app.ps1 build-and-open -Flavor sample   # build, install and open on the emulator
+
+Step by step: [Getting access](docs/user-guides/access-and-shizuku.md).
+
+## How it keeps your phone safe
+
+- **Allowlisted commands only.** The app can run only a fixed list of commands, checked again just before each one runs. The settings catalogue can't add a command.
+- **A built-in deny list.** It never disables critical packages (lock, Knox, updates, Find My Mobile, Play Services, telephony), never writes keys such as `device_provisioned`, and never turns off ADB for you.
+- **Reads back every change.** A change only shows as done once the app has read the new value back. If Android refuses it, you are told.
+- **No root.** The app never asks for root.
+- **Minimal permissions.** The full list and the reasons are in [Security model](docs/security-model.md).
+
+## Documentation
+
+- [User guides](docs/user-guides/README.md): checks and bundles, access and Shizuku, Settings, app lock, background check, Audit log and undo.
+- [Docs index](docs/README.md): modules, architecture decisions, test plans and research.
+- [Architecture decisions](docs/decisions/README.md).
+
+## Build from source
+
+You need JDK 17 and the Android SDK (`ANDROID_HOME` or `local.properties`).
+
+```bash
+./gradlew build
 ```
 
-### Brands (white-label)
-Each `catalogue/brands/<id>.json` becomes a Gradle product flavor (ADR 0008): `appName`, `applicationIdSuffix`, an optional `accent` (`{"light": "#RRGGBB", "dark": "#RRGGBB"}`, used only for state), `hiddenCategories`, `hiddenControls` and `defaultBundle`. The id must be lowercase letters and digits and match the file name. Tests check every brand against the catalogue.
+This runs lint and unit tests (including the catalogue and deny-list checks) and builds every brand. One brand only:
 
-### Releases
-Pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml`: it tests, builds and signs one APK per brand, verifies the v2/v3 signature, writes SHA-256 checksums and opens a **draft** release for review. Keys live only in repository secrets, one set per brand (`<BRAND>_KEYSTORE_BASE64`, `<BRAND>_KEYSTORE_PASSWORD`, `<BRAND>_KEY_ALIAS`, `<BRAND>_KEY_PASSWORD`, where `<BRAND>` is the id in upper case). Local release builds are unsigned unless the `SIGNING_*` environment variables are set.
+```bash
+./gradlew :android:app:assembleDefaultDebug
+```
 
-## Docs
-- [Architecture decisions](docs/decisions/README.md): stack, modules, privilege model, white-labelling, iOS, distribution and roadmap.
-- Research:
-  - [Android security toggle catalogue](reports/Android%20security%20toggle%20catalogue.md): the full control list.
-  - [Samsung audit app advanced controls](reports/Samsung%20audit%20app%20advanced%20controls.md).
-  - [Samsung S24 FE hardening](reports/Samsung%20S24%20FE%20hardening.md).
-- Raw research notes are in `research_notes/`.
+More in [Building, brands and releases](docs/development.md).
+
+## Contributing
+
+<!-- PLACEHOLDER: no CONTRIBUTING.md yet. Decide how outside contributions are taken. -->
+Most new checks are a JSON entry in `catalogue/controls/`, with no Kotlin needed. See [Catalogue](docs/modules/catalogue-data.md). Samsung settings keys are found with the tools in `tools/` ([runbook](tools/on-device-runbook.md)).
+
+<!-- PLACEHOLDER: no SECURITY.md yet. Add a private way to report vulnerabilities. -->
+
+## Licence
+
+<!-- PLACEHOLDER: no LICENSE file yet. ADR 0013 leaves the choice to the owner (GPL-3.0 or Apache-2.0 recommended). -->
+_Not yet chosen._
+
+## Acknowledgements
+
+- [Shizuku](https://github.com/RikkaApps/Shizuku) (Shizuku-API, MIT) for shell-level access without root.
+- AndroidX, Jetpack Compose and Kotlin.
+- Blocklist sources named in the app: HaGeZi and Quad9.
