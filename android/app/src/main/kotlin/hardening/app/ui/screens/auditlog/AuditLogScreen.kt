@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -25,6 +26,7 @@ import hardening.app.di.appContainer
 import hardening.app.ui.components.DetailCard
 import hardening.app.ui.components.EmptyState
 import hardening.app.ui.components.LabeledValue
+import hardening.app.ui.components.LoadingState
 import hardening.core.ValueText
 import hardening.app.ui.navigation.AppScaffold
 import hardening.app.ui.navigation.Navigator
@@ -47,8 +49,11 @@ fun AuditLogRoute(nav: Navigator) {
     val scope = rememberCoroutineScope()
     var version by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf<String?>(null) }
-    val history = remember(version) { container.changes.history() }
-    val pending = remember(version) { container.changes.pending() }
+    // Read on IO: the history is a file read, and this page reloads it after every undo or restore.
+    // produceState keeps the last lists while reloading, so the page doesn't flash empty.
+    val loaded by produceState<Loaded?>(null, version) {
+        value = withContext(Dispatchers.IO) { Loaded(container.changes.history(), container.changes.pending()) }
+    }
     fun finish(text: String) { message = text; version++; container.audit.refresh() }
     var confirm by remember { mutableStateOf<Snapshot?>(null) }
     // Undo and restore make the phone less safe, so with the lock on they can ask again (ADR 0018).
@@ -70,6 +75,7 @@ fun AuditLogRoute(nav: Navigator) {
         )
     }
     AppScaffold(title = "Audit log", nav = nav) { padding ->
+        val (history, pending) = loaded ?: return@AppScaffold LoadingState(Modifier.padding(padding))
         AuditLogScreen(
             history, pending.size, message, padding,
             onCreatePoint = {
@@ -109,6 +115,8 @@ fun AuditLogRoute(nav: Navigator) {
         )
     }
 }
+
+private data class Loaded(val history: List<Snapshot>, val pending: Map<String, Snapshot>)
 
 @Composable
 fun AuditLogScreen(

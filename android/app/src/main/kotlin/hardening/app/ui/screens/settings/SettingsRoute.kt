@@ -1,6 +1,7 @@
 package hardening.app.ui.screens.settings
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -32,6 +33,7 @@ import hardening.app.ui.navigation.Navigator
 import hardening.app.ui.navigation.Route
 import hardening.core.AppSettings
 import hardening.store.LogLevel
+import hardening.app.ui.startFirst
 import hardening.app.ui.components.ConfirmDialog
 import hardening.app.ui.components.ConfirmText
 
@@ -126,12 +128,17 @@ fun SettingsRoute(nav: Navigator) {
             onCheckEvery = { set(AppSettings.CHECK_EVERY, it) },
             onOpenNotificationSettings = {
                 container.lock.beforeLeavingApp()
-                context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+                val opened = startFirst(
+                    context,
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
+                    appDetails(context),
+                )
+                if (!opened) container.log.report(LogLevel.WARNING, "Couldn't open notification settings")
             },
             onOpenBattery = {
                 // Samsung's sleeping-apps lists have no public link; the app's own page has its Battery option.
                 container.lock.beforeLeavingApp()
-                context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
+                if (!startFirst(context, appDetails(context))) container.log.report(LogLevel.WARNING, "Couldn't open the app's settings page")
             },
             onTheme = { container.settings.set(AppSettings.THEME, it) },
             onCheckAccess = { container.shizuku.refresh(); container.audit.refresh() },
@@ -141,3 +148,6 @@ fun SettingsRoute(nav: Navigator) {
         )
     }
 }
+
+private fun appDetails(context: Context) =
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))

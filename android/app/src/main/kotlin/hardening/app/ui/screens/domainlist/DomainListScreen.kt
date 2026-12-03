@@ -74,9 +74,10 @@ fun DomainListRoute(listId: String, nav: Navigator) {
     val audit by container.audit.state.collectAsStateWithLifecycle()
     val status = (audit as? AuditLoad.Ready)?.snapshot?.finding(PRIVATE_DNS_CONTROL)?.status
     val context = LocalContext.current
-    AppScaffold(title = "Blocklists", nav = nav) { padding ->
+    val ui = list?.toUi(status)
+    AppScaffold(title = ui?.title ?: "Blocklists", nav = nav) { padding ->
         DomainListScreen(
-            list = list?.toUi(status),
+            list = ui,
             contentPadding = padding,
             onShare = { if (!share(context, it)) container.log.report(LogLevel.WARNING, "Couldn't share the list", "No app on this phone accepts shared text") },
             onOpenDnsSettings = { if (!openNetworkSettings(context)) container.log.report(LogLevel.WARNING, "Couldn't open network settings") },
