@@ -2,10 +2,11 @@
 
 An offline Android app that checks your phone's security and privacy settings and lets you fix each one with a switch. Every change can be undone.
 
-<!-- PLACEHOLDER: CI badge. The workflow exists (.github/workflows/ci.yml). Add a badge only once the repository is public, e.g.
-[![ci](https://github.com/sam-ash-cy/sams-android-security-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/sam-ash-cy/sams-android-security-platform/actions/workflows/ci.yml) -->
+[![ci](https://github.com/sam-ash-cy/sams-android-security-platform/actions/workflows/ci.yml/badge.svg)](https://github.com/sam-ash-cy/sams-android-security-platform/actions/workflows/ci.yml) [![release](https://img.shields.io/github/v/release/sam-ash-cy/sams-android-security-platform)](https://github.com/sam-ash-cy/sams-android-security-platform/releases/latest) [![licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-<!-- PLACEHOLDER: screenshots. Add 2–4 phone screenshots (Overview, a control page, a bundle preview, Setup) under docs/images/ and show them here. -->
+| Overview | A check | Bundle preview | Setup |
+|---|---|---|---|
+| <img src="docs/images/overview.png" width="200" alt="Overview: how many settings are hardened, with bundles to apply"> | <img src="docs/images/control.png" width="200" alt="A check's page: its state, what it does and how to change it"> | <img src="docs/images/bundle-preview.png" width="200" alt="A bundle preview listing what it would change before anything changes"> | <img src="docs/images/setup.png" width="200" alt="Setup: the access the app has and how to give it more"> |
 
 ## What it does
 
@@ -26,20 +27,24 @@ What it covers: lock screen, debugging and installs, app permissions, preinstall
 
 ## Install
 
-1. Download `app-default-release-v1.0.0.apk` (or the latest version) and `SHA256SUMS.txt` from [GitHub Releases](../../releases).
+1. Download `app-default-release-v1.0.1.apk` (or the latest version) and `SHA256SUMS.txt` from [GitHub Releases](../../releases).
 2. Check the file:
    ```bash
    sha256sum -c SHA256SUMS.txt --ignore-missing
    ```
 3. Check who signed it. The certificate SHA-256 must match the table below. On the phone, [AppVerifier](https://github.com/soupslurpr/AppVerifier) does the same check.
    ```bash
-   apksigner verify --print-certs app-default-release-v1.0.0.apk
+   apksigner verify --print-certs app-default-release-v1.0.1.apk
    ```
 4. Open the APK on the phone and allow installs from your browser. On Samsung, Auto Blocker stops installs from outside the Galaxy Store: turn it off for the install and back on afterwards.
 
 | App | Package | Signing certificate SHA-256 |
 |-----|---------|-----------------------------|
-| Sams Android Security | `com.sams.androidsecurity` | _PLACEHOLDER: fill in from the `.cert.txt` asset of the v1.0.0 release_ |
+| Sams Android Security | `com.sams.androidsecurity` | `18:EF:4F:23:86:0F:27:0A:AE:60:6F:E6:85:26:7C:3A:29:89:F8:75:3B:70:6D:88:A8:B3:C6:0B:DF:BD:48:60` |
+
+`apksigner` prints the certificate in lower case without colons: `18ef4f23860f270aae606fe685267c3a2989f8753b706d88a8b3c60bdfbd4860`. It stays the same for every release.
+
+The v1.0.1 APK itself has SHA-256 `d4d55a503e81bb725881ca0274e09da8452f50d137fbe2810b312cf40ae300eb`. That changes with each release; `SHA256SUMS.txt` on the release page always has the current one.
 
 ## Update
 
@@ -98,10 +103,11 @@ More in [Building, brands and releases](docs/development.md).
 
 ## Contributing
 
-<!-- PLACEHOLDER: no CONTRIBUTING.md yet. Decide how outside contributions are taken. -->
-Most new checks are a JSON entry in `catalogue/controls/`, with no Kotlin needed. See [Catalogue](docs/modules/catalogue-data.md). Samsung settings keys are found with the tools in `tools/` ([runbook](tools/on-device-runbook.md)).
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report bugs, suggest checks and send changes. Most new checks are a JSON entry in `catalogue/controls/`, with no Kotlin needed. See [Catalogue](docs/modules/catalogue-data.md). Samsung settings keys are found with the tools in `tools/` ([runbook](tools/on-device-runbook.md)).
 
-<!-- PLACEHOLDER: no SECURITY.md yet. Add a private way to report vulnerabilities. -->
+## Security
+
+Found a vulnerability? Please report it privately through the [Security tab](https://github.com/sam-ash-cy/sams-android-security-platform/security/advisories/new), not in an issue. See [SECURITY.md](SECURITY.md).
 
 ## Licence
 

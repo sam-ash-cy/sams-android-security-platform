@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- Screenshots in the README, a security policy (`SECURITY.md`), a contribution guide (`CONTRIBUTING.md`), and issue and pull request templates.
+
 ## [1.0.1] - 2026-12-03
 
 The 1.0.0 release, published earlier the same day as `org.hardening.app`, was withdrawn; its tag can't be reused. 1.0.1 is the first release under the new name.
