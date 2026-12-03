@@ -16,7 +16,7 @@ The target is "a simple app downloaded from GitHub". Play Store policy restricts
   - The app shows its version and the catalogue version, but performs no update check.
 - **F-Droid:** aim for reproducible builds so the app can later be listed in F-Droid or IzzyOnDroid. The project avoids proprietary dependencies to keep that possible.
 - **Versioning:** SemVer for the app; the catalogue carries its own version in `catalogue/version.json`.
-- **Licence:** decision pending for the owner. Recommendation: GPL-3.0 or Apache-2.0. All dependencies must be compatible, and Shizuku-API is MIT.
+- **Licence:** MIT (chosen by the owner for 1.0.0, 2026-12-03), so anyone can reuse the code. All dependencies must be compatible, and Shizuku-API is MIT.
 
 ## Consequences
 - No store review delays and no Google Play dependency.

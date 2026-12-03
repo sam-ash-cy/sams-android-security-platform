@@ -107,8 +107,7 @@ Most new checks are a JSON entry in `catalogue/controls/`, with no Kotlin needed
 
 ## Licence
 
-<!-- PLACEHOLDER: no LICENSE file yet. ADR 0013 leaves the choice to the owner (GPL-3.0 or Apache-2.0 recommended). -->
-_Not yet chosen._
+[MIT](LICENSE). Anyone may use, copy, change, share and sell it, as long as the licence notice stays with it.
 
 ## Acknowledgements
 

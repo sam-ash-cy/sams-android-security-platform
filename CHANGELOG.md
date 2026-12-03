@@ -20,6 +20,7 @@ First stable release. Android 11+ (tested on a Samsung Galaxy S24 FE, One UI 8.5
 - **Data.** Profile export and import (imports can only strengthen settings), a Markdown audit report, a RethinkDNS domain blocklist export, and the app and audit logs with a retention setting.
 - **Translations ready.** All app text lives in `strings.xml`.
 - **Signed releases.** CI builds and signs each release from a tag, checks the v2 and v3 signatures, and publishes SHA-256 checksums. Obtainium can follow the releases.
+- **Licence.** Released under the MIT licence.
 
 [Unreleased]: https://github.com/sam-ash-cy/sams-android-security-platform/compare/v1.0.0...HEAD
 [1.0.0]: https://github.com/sam-ash-cy/sams-android-security-platform/releases/tag/v1.0.0
