@@ -184,6 +184,14 @@ class ShellChangeManagerTest {
     }
 
     @Test
+    fun `appop for an app that doesn't ask for the permission says why`() {
+        phone.ignoreWrites = true // Android keeps such an op at default
+        val r = changes.apply(control("perm.overlay", Mechanism.AppOp("SYSTEM_ALERT_WINDOW")), "com.example.app")
+        assertTrue(r is ChangeResult.Failed && "doesn't ask" in r.reason, r.toString())
+        assertTrue(changes.pending().isEmpty())
+    }
+
+    @Test
     fun `system that ignores the write is reported as rejected`() {
         phone.ignoreWrites = true
         val r = changes.apply(control("pkg.rubin", Mechanism.Package("com.samsung.android.rubin.app")), null)

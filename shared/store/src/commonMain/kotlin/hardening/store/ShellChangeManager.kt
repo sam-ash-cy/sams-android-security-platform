@@ -65,6 +65,10 @@ class ShellChangeManager(
         if (runCatching { store.record(snapshot(id, t, back, now.state, SnapshotKind.REJECTED)) }.isFailure) {
             return ChangeResult.Failed(ChangeManager.NOT_RECORDED)
         }
+        // Android keeps an app-op at `default` for an app that doesn't ask for its permission.
+        if (t.kind == ShellKind.APPOP && now.state == "default" && back == "default") {
+            return ChangeResult.Failed(APP_DOESNT_ASK)
+        }
         return ChangeResult.Rejected(back)
     }
 
@@ -157,6 +161,7 @@ class ShellChangeManager(
 
     private companion object {
         const val NO_SHELL = "Shizuku isn't available"
+        const val APP_DOESNT_ASK = "This app doesn't ask for this permission, so Android keeps it at the default and the app can't use it"
     }
 
     private fun snapshot(id: String, t: ShellTarget, before: String?, after: String?, kind: SnapshotKind) =

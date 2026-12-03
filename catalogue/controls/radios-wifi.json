@@ -90,6 +90,7 @@
         "key": "bluetooth_discoverability"
       },
       "hardened": "0",
+      "default": "0",
       "tier": "write_secure_settings",
       "risk": "low",
       "details": "An older setting for whether other Bluetooth devices can find the phone. Recent Android versions only make the phone visible while the Bluetooth pairing screen is open, whatever this says. Hardening sets it to off in case an older or modified system still uses it.",
