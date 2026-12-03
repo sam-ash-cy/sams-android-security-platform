@@ -1,0 +1,23 @@
+name: New check
+description: Suggest a setting the app should check or fix
+labels: [catalogue]
+body:
+  - type: input
+    id: setting
+    attributes:
+      label: Setting
+      description: Its name in Android's Settings app, and the settings key if you know it.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: What changing it protects against, and what it might break.
+    validations:
+      required: true
+  - type: input
+    id: phones
+    attributes:
+      label: Phones it applies to
+      placeholder: e.g. all Android 14+, or Samsung One UI 7+
