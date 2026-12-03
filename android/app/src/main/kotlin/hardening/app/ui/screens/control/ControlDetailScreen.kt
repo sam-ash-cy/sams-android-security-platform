@@ -33,6 +33,10 @@ import hardening.app.ui.theme.AppTheme
 import hardening.app.ui.theme.LocalSpacing
 import hardening.core.Status
 import hardening.app.ui.components.ToggleRow
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
+import hardening.app.ui.UiText
+import hardening.app.ui.resolve
 
 /** What the detail screen may offer. [unwritable] is null when the app can write this control itself. */
 @Immutable
@@ -40,8 +44,9 @@ data class ControlWriteUi(
     val unwritable: String?,
     val granted: Boolean,
     val undoable: Boolean,
-    val message: String? = null,
-    val grantHint: String = "",
+    /** Why the switch is off until access is set up. */
+    val grantHint: UiText,
+    val message: UiText? = null,
     /** The "Set up access" button opens the wizard for Shizuku, not just hidden settings. */
     val setupNeedsShizuku: Boolean = false,
     /** The control applies to any app, so the user names one (Shizuku tier). */
@@ -71,8 +76,8 @@ fun ControlDetailScreen(
         ControlDetailUiState.Loading -> LoadingState(modifier.padding(contentPadding))
         is ControlDetailUiState.Error -> ErrorState(state.message, onRetry, modifier.padding(contentPadding))
         ControlDetailUiState.Missing -> EmptyState(
-            "Not available here",
-            "This setting doesn't apply to this device.",
+            stringResource(R.string.control_missing_title),
+            stringResource(R.string.control_missing_body),
             modifier.padding(contentPadding),
         )
         is ControlDetailUiState.Content -> {
@@ -121,59 +126,56 @@ private fun ControlActions(
         val perApp = write != null && write.needsApp && write.unwritable == null
         if (inSettings) {
             Text(
-                if (perApp) {
-                    "Enter an app's package name below to change it for that app, or change it in your phone's Settings."
-                } else {
-                    "This app can't change this one. Tap below to open the right page in your phone's Settings."
-                },
+                stringResource(if (perApp) R.string.control_per_app_in_settings else R.string.control_cant_change_in_app),
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.padding(top = spacing.m),
             )
             if (perApp) {
-                SecondaryButton("Change in Settings", { onOpenSettings(c.settingsAction) }, Modifier.padding(top = spacing.s))
+                SecondaryButton(stringResource(R.string.control_change_in_settings), { onOpenSettings(c.settingsAction) }, Modifier.padding(top = spacing.s))
             } else {
-                PrimaryButton("Change in Settings", { onOpenSettings(c.settingsAction) }, Modifier.padding(top = spacing.s))
+                PrimaryButton(stringResource(R.string.control_change_in_settings), { onOpenSettings(c.settingsAction) }, Modifier.padding(top = spacing.s))
             }
             when (c.confirm) {
-                ConfirmUi.UNCONFIRMED -> SecondaryButton("I've changed it in Settings", { onConfirm(true) }, Modifier.padding(top = spacing.s))
-                ConfirmUi.CONFIRM_AGAIN -> SecondaryButton("Confirm again", { onConfirm(true) }, Modifier.padding(top = spacing.s))
-                ConfirmUi.CONFIRMED -> SecondaryButton("Not changed after all", { onConfirm(false) }, Modifier.padding(top = spacing.s))
+                ConfirmUi.UNCONFIRMED -> SecondaryButton(stringResource(R.string.control_confirm_changed), { onConfirm(true) }, Modifier.padding(top = spacing.s))
+                ConfirmUi.CONFIRM_AGAIN -> SecondaryButton(stringResource(R.string.control_confirm_again), { onConfirm(true) }, Modifier.padding(top = spacing.s))
+                ConfirmUi.CONFIRMED -> SecondaryButton(stringResource(R.string.control_confirm_undo), { onConfirm(false) }, Modifier.padding(top = spacing.s))
                 ConfirmUi.NOT_CONFIRMABLE -> Unit
             }
         }
         if (c.listId != null) {
-            PrimaryButton("Open the list", { onOpenList(c.listId) }, Modifier.padding(top = spacing.m))
+            PrimaryButton(stringResource(R.string.control_open_list), { onOpenList(c.listId) }, Modifier.padding(top = spacing.m))
         }
         if (write != null && appWritable) {
             val hardened = c.status == Status.PASS
             val reason = when {
-                !write.granted -> write.grantHint
-                hardened && !write.undoable -> "Already hardened on this device. There's no earlier value to go back to."
+                !write.granted -> write.grantHint.resolve()
+                hardened && !write.undoable -> stringResource(R.string.control_already_hardened_no_undo)
                 else -> null
             }
+            val stateLabel = stringResource(if (hardened) R.string.status_pass else R.string.status_fail)
             ToggleRow(
-                headline = if (hardened) "Hardened" else "Not hardened",
+                headline = stateLabel,
                 // Current and recommended values are in "Current state" below, so no "Should be X" here.
                 supporting = reason,
                 checked = hardened,
                 enabled = reason == null,
-                stateLabel = if (hardened) "Hardened" else "Not hardened",
+                stateLabel = stateLabel,
                 onCheckedChange = { on -> if (on) onApply() else onUndo() },
                 modifier = Modifier.padding(top = spacing.m),
             )
-            if (!write.granted) SecondaryButton("Set up access", { onOpenSetup(write.setupNeedsShizuku) }, Modifier.padding(top = spacing.s))
+            if (!write.granted) SecondaryButton(stringResource(R.string.setup_set_up_access), { onOpenSetup(write.setupNeedsShizuku) }, Modifier.padding(top = spacing.s))
             if (c.options.isNotEmpty()) {
                 val picked = choice ?: c.currentRaw?.takeIf { it in c.options.map { n -> n.first } } ?: c.options.last().first
                 ValuePicker(c.options, picked, enabled = write.granted, onPick = onChoice, onSet = { onApply() })
             }
-            write.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.s)) }
+            write.message?.let { Text(it.resolve(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.s)) }
         } else if (write != null && !noActions && !(inSettings && write.unwritable != null && !write.undoable)) {
             if (write.needsApp && write.unwritable == null) {
                 OutlinedTextField(
                     value = app,
                     onValueChange = onAppChange,
-                    label = { Text("App package name") },
-                    placeholder = { Text("com.example.app") },
+                    label = { Text(stringResource(R.string.control_package_name)) },
+                    placeholder = { Text(stringResource(R.string.control_package_name_hint)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, autoCorrectEnabled = false),
                     modifier = Modifier.fillMaxWidth().padding(top = spacing.m),
@@ -181,16 +183,16 @@ private fun ControlActions(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(spacing.s), modifier = Modifier.padding(top = spacing.m)) {
                 if (write.unwritable == null) {
-                    PrimaryButton("Apply hardened value", onApply, enabled = write.granted && (!write.needsApp || app.isNotBlank()))
+                    PrimaryButton(stringResource(R.string.control_apply_hardened), onApply, enabled = write.granted && (!write.needsApp || app.isNotBlank()))
                 }
-                if (write.undoable) SecondaryButton("Undo", onUndo)
+                if (write.undoable) SecondaryButton(stringResource(R.string.action_undo), onUndo)
             }
             if (write.unwritable == null && !write.granted) {
-                Text(write.grantHint, style = MaterialTheme.typography.bodyMedium)
-                SecondaryButton("Set up access", { onOpenSetup(write.setupNeedsShizuku) }, Modifier.padding(top = spacing.s))
+                Text(write.grantHint.resolve(), style = MaterialTheme.typography.bodyMedium)
+                SecondaryButton(stringResource(R.string.setup_set_up_access), { onOpenSetup(write.setupNeedsShizuku) }, Modifier.padding(top = spacing.s))
             }
-            if (!inSettings) write.unwritable?.let { Text("The app can't apply this: $it", style = MaterialTheme.typography.bodyMedium) }
-            write.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.s)) }
+            if (!inSettings) write.unwritable?.let { Text(stringResource(R.string.control_cant_apply, it), style = MaterialTheme.typography.bodyMedium) }
+            write.message?.let { Text(it.resolve(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.s)) }
         }
     }
 }
@@ -199,25 +201,27 @@ private fun ControlActions(
 @Composable
 private fun ControlInfoCards(c: ControlDetailUi) {
     val spacing = LocalSpacing.current
-    DetailCard("Current state", Modifier.padding(top = spacing.s)) {
-        if (c.unavailable) LabeledValue("On this phone now", "Not available: this phone doesn't have the hardware")
-        else if (c.currentValue != null) LabeledValue("On this phone now", c.currentValue)
-        else LabeledValue("What to do", c.reason)
-        c.hardenedValue?.let { LabeledValue("Recommended for security", it) }
+    DetailCard(stringResource(R.string.control_current_state), Modifier.padding(top = spacing.s)) {
+        if (c.unavailable) LabeledValue(stringResource(R.string.control_on_phone_now), stringResource(R.string.control_no_hardware))
+        else if (c.currentValue != null) LabeledValue(stringResource(R.string.control_on_phone_now), c.currentValue)
+        else LabeledValue(stringResource(R.string.control_what_to_do), c.reason)
+        c.hardenedValue?.let { LabeledValue(stringResource(R.string.control_recommended), it) }
     }
-    c.details?.let { DetailCard("What it does") { Text(it, style = MaterialTheme.typography.bodyMedium) } }
-    if (c.pros.isNotEmpty()) DetailCard(if (c.reportOnly) "Why it matters" else "Advantages") { BulletList(c.pros) }
-    if (c.cons.isNotEmpty() && !c.reportOnly) DetailCard("Disadvantages") { BulletList(c.cons) }
+    c.details?.let { DetailCard(stringResource(R.string.control_what_it_does)) { Text(it, style = MaterialTheme.typography.bodyMedium) } }
+    if (c.pros.isNotEmpty()) {
+        DetailCard(stringResource(if (c.reportOnly) R.string.control_why_it_matters else R.string.control_advantages)) { BulletList(c.pros) }
+    }
+    if (c.cons.isNotEmpty() && !c.reportOnly) DetailCard(stringResource(R.string.control_disadvantages)) { BulletList(c.cons) }
     if (!c.reportOnly) {
-        DetailCard("Risks") {
-            LabeledValue("Risk of something breaking", c.risk)
-            LabeledValue("May break", c.breaks ?: "Nothing known")
+        DetailCard(stringResource(R.string.control_risks)) {
+            LabeledValue(stringResource(R.string.control_risk_of_breaking), c.risk.resolve())
+            LabeledValue(stringResource(R.string.control_may_break), c.breaks ?: stringResource(R.string.control_nothing_known))
         }
     }
-    DetailCard("About this check", Modifier.padding(bottom = spacing.m)) {
-        LabeledValue("Who can change it", c.access)
-        LabeledValue("How sure we are", c.confidence)
-        if (c.sources.isNotEmpty()) LabeledValue("Sources", c.sources.joinToString("\n"))
+    DetailCard(stringResource(R.string.control_about_check), Modifier.padding(bottom = spacing.m)) {
+        LabeledValue(stringResource(R.string.control_who_can_change), c.access.resolve())
+        LabeledValue(stringResource(R.string.control_how_sure), c.confidence.resolve())
+        if (c.sources.isNotEmpty()) LabeledValue(stringResource(R.string.control_sources), c.sources.joinToString("\n"))
     }
 }
 
@@ -229,9 +233,9 @@ private fun ControlPreview() = AppTheme {
         state = ControlDetailUiState.Content(
             ControlDetailUi(
                 title = "USB debugging", summary = "USB debugging is on. Anyone with physical access can install apps.",
-                status = Status.FAIL, reason = "Should be Off, currently On", currentValue = "On", hardenedValue = "Off", risk = "Low",
-                breaks = "Android Studio and adb stop working until you turn it back on.", access = "Secure settings access (one-time computer setup)",
-                confidence = "Verified", sources = listOf("developer.android.com"), settingsAction = "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
+                status = Status.FAIL, reason = "Should be Off, currently On", currentValue = "On", hardenedValue = "Off", risk = UiText.Raw("Low"),
+                breaks = "Android Studio and adb stop working until you turn it back on.", access = UiText.Raw("Secure settings access (one-time computer setup)"),
+                confidence = UiText.Raw("Verified"), sources = listOf("developer.android.com"), settingsAction = "android.settings.APPLICATION_DEVELOPMENT_SETTINGS",
             ),
         ),
         contentPadding = PaddingValues(), onOpenSettings = {}, onRetry = {},

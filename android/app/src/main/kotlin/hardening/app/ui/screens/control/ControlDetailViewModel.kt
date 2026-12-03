@@ -7,11 +7,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import hardening.app.data.AuditLoad
 import hardening.app.data.AuditRepository
+import hardening.app.R
+import hardening.app.ui.UiText
 import hardening.core.Confidence
 import hardening.core.Confirmations
 import hardening.core.Evaluator
 import hardening.core.Finding
 import hardening.core.Mechanism
+import hardening.core.Risk
 import hardening.core.Status
 import hardening.core.Tier
 import hardening.core.ValueText
@@ -28,10 +31,10 @@ data class ControlDetailUi(
     val reason: String,
     val currentValue: String?,
     val hardenedValue: String?,
-    val risk: String,
+    val risk: UiText,
     val breaks: String?,
-    val access: String,
-    val confidence: String,
+    val access: UiText,
+    val confidence: UiText,
     val sources: List<String>,
     /** Settings screen action, when the catalogue names one. */
     val settingsAction: String?,
@@ -86,15 +89,25 @@ class ControlDetailViewModel(private val audit: AuditRepository, private val con
                 reason = ValueText.comparison(c, f.value) ?: f.reason,
                 currentValue = f.value?.let { ValueText.label(c, it) },
                 hardenedValue = ValueText.target(c),
-                risk = c.risk.name.lowercase().replaceFirstChar { it.uppercase() },
+                risk = UiText.res(
+                    when (c.risk) { Risk.LOW -> R.string.control_risk_low; Risk.MEDIUM -> R.string.control_risk_medium; Risk.HIGH -> R.string.control_risk_high },
+                ),
                 breaks = c.breaks,
-                access = when (c.tier) {
-                    Tier.NONE -> "No special access needed"
-                    Tier.WRITE_SECURE_SETTINGS -> "This app, after a one-time setup from a computer"
-                    Tier.SHIZUKU -> "This app, while the Shizuku helper app is running"
-                    Tier.SETTINGS_UI -> "Only you, in your phone's Settings app"
-                },
-                confidence = when (c.confidence) { Confidence.VERIFIED -> "Confirmed on real phones"; Confidence.PARTIAL -> "Partly confirmed"; Confidence.UNVERIFIED -> "Not confirmed yet" },
+                access = UiText.res(
+                    when (c.tier) {
+                        Tier.NONE -> R.string.control_access_none
+                        Tier.WRITE_SECURE_SETTINGS -> R.string.control_access_secure_settings
+                        Tier.SHIZUKU -> R.string.control_access_shizuku
+                        Tier.SETTINGS_UI -> R.string.control_access_settings_ui
+                    },
+                ),
+                confidence = UiText.res(
+                    when (c.confidence) {
+                        Confidence.VERIFIED -> R.string.control_confidence_verified
+                        Confidence.PARTIAL -> R.string.control_confidence_partial
+                        Confidence.UNVERIFIED -> R.string.control_confidence_unverified
+                    },
+                ),
                 sources = c.sources,
                 settingsAction = intent?.action ?: if (intent != null) Settings.ACTION_SETTINGS else null,
                 listId = (c.mechanism as? Mechanism.DomainList)?.list,

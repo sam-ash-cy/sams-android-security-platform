@@ -7,6 +7,8 @@ import androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import hardening.app.R
+import hardening.app.ui.UiText
 
 /**
  * The app lock's prompt (ADR 0018). Strong biometrics or the screen lock, the pair Google recommends; with
@@ -28,9 +30,10 @@ object Biometrics {
      * How the prompt will look on this phone, read at runtime rather than per model: some phones (reported
      * for the S24) have no strong face unlock, so face isn't offered there.
      */
-    fun method(context: Context): String =
-        if (BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS) "your fingerprint or screen lock"
-        else "your screen lock PIN, pattern or password"
+    fun method(context: Context): UiText = UiText.res(
+        if (BiometricManager.from(context).canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS) R.string.lock_method_biometric
+        else R.string.lock_method_screen_lock,
+    )
 
     sealed interface Result {
         data object Success : Result

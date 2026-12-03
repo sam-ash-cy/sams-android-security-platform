@@ -1,5 +1,6 @@
 package hardening.app.ui.screens.bundle
 
+import androidx.annotation.StringRes
 import hardening.app.ui.components.ChangeGateDialog
 import hardening.app.ui.components.ConfirmText
 import hardening.app.ui.components.Reauth
@@ -44,6 +45,11 @@ import hardening.store.BundlePlanner
 import hardening.core.AppSettings
 import hardening.core.Profiles
 import hardening.store.LogLevel
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
+import hardening.app.ui.UiText
+import hardening.app.ui.resolve
 
 @Composable
 fun BundlePreviewRoute(bundleId: String, nav: Navigator) {
@@ -64,12 +70,14 @@ fun BundlePreviewRoute(bundleId: String, nav: Navigator) {
     ChangeGateDialog(gate)
     val count = (state as? BundlePreviewUiState.Content)?.bundle?.toApply?.size ?: 0
     val applyText = ConfirmText(
-        if (count == 1) "Apply 1 change?" else "Apply $count changes?",
-        (if (container.settings.isOn(AppSettings.AUTO_RESTORE_POINT)) "A restore point is saved first. " else "") +
-            "You can undo the changes here or from the Audit log.",
-        "Apply",
+        pluralStringResource(R.plurals.bundle_apply_confirm_title, count, count),
+        stringResource(
+            if (container.settings.isOn(AppSettings.AUTO_RESTORE_POINT)) R.string.bundle_apply_confirm_body_restore_point
+            else R.string.bundle_apply_confirm_body,
+        ),
+        stringResource(R.string.action_apply),
     )
-    AppScaffold(title = (state as? BundlePreviewUiState.Content)?.bundle?.title ?: "Bundle", nav = nav) { padding ->
+    AppScaffold(title = (state as? BundlePreviewUiState.Content)?.bundle?.title ?: stringResource(R.string.bundle_fallback_title), nav = nav) { padding ->
         BundlePreviewScreen(
             state = state,
             contentPadding = padding,
@@ -99,7 +107,7 @@ fun BundlePreviewScreen(
     when (state) {
         BundlePreviewUiState.Loading -> LoadingState(modifier.padding(contentPadding))
         is BundlePreviewUiState.Error -> ErrorState(state.message, onRetry, modifier.padding(contentPadding))
-        BundlePreviewUiState.Missing -> EmptyState("Bundle not found", "This bundle isn't in the catalogue.", modifier.padding(contentPadding))
+        BundlePreviewUiState.Missing -> EmptyState(stringResource(R.string.bundle_missing_title), stringResource(R.string.bundle_missing_body), modifier.padding(contentPadding))
         is BundlePreviewUiState.Content -> {
             val b = state.bundle
             LazyColumn(modifier, contentPadding = contentPadding) {
@@ -107,22 +115,23 @@ fun BundlePreviewScreen(
                     Column(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.s)) {
                         Text(b.summary, style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "${b.toApply.size} to change, ${b.done.size} already hardened, ${b.skipped.size} left for you",
+                            pluralStringResource(R.plurals.bundle_counts, b.toApply.size, b.toApply.size, b.done.size, b.skipped.size),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = spacing.s),
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(spacing.s), modifier = Modifier.padding(top = spacing.m)) {
                             PrimaryButton(
-                                if (b.toApply.isEmpty()) "Nothing to change" else if (b.toApply.size == 1) "Apply 1 change" else "Apply ${b.toApply.size} changes",
+                                if (b.toApply.isEmpty()) stringResource(R.string.bundle_nothing_to_change)
+                                else pluralStringResource(R.plurals.bundle_apply_changes, b.toApply.size, b.toApply.size),
                                 onApply,
                                 enabled = b.toApply.isNotEmpty() && !b.busy,
                             )
-                            if (b.undoable > 0) SecondaryButton("Undo ${b.undoable}", onUndo, enabled = !b.busy)
+                            if (b.undoable > 0) SecondaryButton(stringResource(R.string.bundle_undo_count, b.undoable), onUndo, enabled = !b.busy)
                         }
                         b.message?.let {
                             Text(
-                                it,
+                                it.resolve(),
                                 style = MaterialTheme.typography.bodyLarge,
                                 modifier = Modifier.padding(top = spacing.s).semantics { liveRegion = LiveRegionMode.Polite },
                             )
@@ -131,17 +140,17 @@ fun BundlePreviewScreen(
                 }
                 if (b.needsShizuku) {
                     item(key = "shizuku") {
-                        InfoBanner("Start Shizuku and allow this app to include the package, app-op and sensor changes.", actionLabel = "Set up Shizuku", onAction = { onOpenSetup(true) })
+                        InfoBanner(stringResource(R.string.bundle_needs_shizuku), actionLabel = stringResource(R.string.bundle_set_up_shizuku), onAction = { onOpenSetup(true) })
                     }
                 }
                 if (b.needsAccess) {
                     item(key = "access") {
-                        InfoBanner("The app needs access to hidden settings before it can change anything.", actionLabel = "Set up access", onAction = { onOpenSetup(false) })
+                        InfoBanner(stringResource(R.string.bundle_needs_access), actionLabel = stringResource(R.string.setup_set_up_access), onAction = { onOpenSetup(false) })
                     }
                 }
-                section("apply", "Will change", b.toApply, onOpenControl, onOpenList)
-                section("skip", "Left for you", b.skipped, onOpenControl, onOpenList)
-                section("done", "Already hardened", b.done, onOpenControl, onOpenList)
+                section("apply", R.string.bundle_will_change, b.toApply, onOpenControl, onOpenList)
+                section("skip", R.string.bundle_left_for_you, b.skipped, onOpenControl, onOpenList)
+                section("done", R.string.bundle_already_hardened, b.done, onOpenControl, onOpenList)
             }
         }
     }
@@ -149,18 +158,18 @@ fun BundlePreviewScreen(
 
 private fun androidx.compose.foundation.lazy.LazyListScope.section(
     key: String,
-    title: String,
+    @StringRes title: Int,
     rows: List<BundleRowUi>,
     onOpenControl: (String) -> Unit,
     onOpenList: (String) -> Unit,
 ) {
     if (rows.isEmpty()) return
-    item(key = "$key-header") { SectionHeader(title) }
+    item(key = "$key-header") { SectionHeader(stringResource(title)) }
     items(rows, key = { "$key-${it.id}" }) { r ->
         StatusRow(
             headline = r.title,
             status = r.status,
-            supporting = r.note,
+            supporting = r.note?.resolve(),
             onClick = { if (r.listId != null) onOpenList(r.listId) else onOpenControl(r.id) },
         )
         RowDivider()
@@ -177,8 +186,8 @@ private fun BundlePreviewPreview() = AppTheme {
                 title = "Recommended", summary = "Low-risk changes for most people.",
                 toApply = listOf(BundleRowUi("adb.wireless.off", "Wireless debugging off", Status.FAIL, null)),
                 done = listOf(BundleRowUi("net.auto-time", "Automatic time", Status.PASS, null)),
-                skipped = listOf(BundleRowUi("pkg.rubin", "Disable Rubin", Status.UNKNOWN, BundlePlanner.NEEDS_SHIZUKU)),
-                undoable = 1, needsAccess = false, message = "1 of 1 applied and verified.",
+                skipped = listOf(BundleRowUi("pkg.rubin", "Disable Rubin", Status.UNKNOWN, UiText.Raw(BundlePlanner.NEEDS_SHIZUKU))),
+                undoable = 1, needsAccess = false, message = UiText.Raw("1 of 1 applied and verified."),
             ),
         ),
         contentPadding = PaddingValues(), onApply = {}, onUndo = {}, onRetry = {}, onOpenControl = {}, onOpenList = {}, onOpenSetup = { _ -> },

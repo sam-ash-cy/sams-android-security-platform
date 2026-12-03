@@ -1,57 +1,65 @@
 package hardening.app.ui
 
+import hardening.app.R
 import hardening.core.Control
 import hardening.store.ChangeResult
 
 /**
  * What the user reads after a change, undo or restore. Kept in one place so every screen words the same
- * result the same way. Failures point to the App log, where the reasons are kept.
+ * result the same way. Failures point to the App log, where the reasons are kept. Reasons come from
+ * `:shared:store` and stay as they are; stored values arrive already turned into labels.
  */
 object ChangeMessages {
     /** One control was set. [shown] turns a stored value into its label. */
-    fun changed(result: ChangeResult, shown: (String) -> String = { it }): String = when (result) {
-        is ChangeResult.Verified -> "Done. It's now ${result.value?.let(shown) ?: "not set"}"
-        is ChangeResult.Rejected -> "Android itself reset this to ${result.readBack?.let(shown) ?: "not set"}, so nothing changed. This isn't a permission the app can ask for. Try changing it in Settings"
-        is ChangeResult.Failed -> "Not changed: ${result.reason}"
+    fun changed(result: ChangeResult, shown: (String) -> String = { it }): UiText = when (result) {
+        is ChangeResult.Verified -> UiText.res(R.string.change_done_now, valueOrNotSet(result.value, shown))
+        is ChangeResult.Rejected -> UiText.res(R.string.change_rejected, valueOrNotSet(result.readBack, shown))
+        is ChangeResult.Failed -> UiText.res(R.string.change_failed, result.reason)
     }
 
-    fun bundleApplied(results: List<Pair<Control, ChangeResult>>, skipped: Int): String {
-        if (results.isEmpty()) return "Nothing to apply."
+    private fun valueOrNotSet(value: String?, shown: (String) -> String): Any =
+        value?.let(shown) ?: UiText.res(R.string.change_not_set)
+
+    /** "N of M applied and verified, …" with only the parts that apply, joined pairwise so it stays a resource. */
+    fun bundleApplied(results: List<Pair<Control, ChangeResult>>, skipped: Int): UiText {
+        if (results.isEmpty()) return UiText.res(R.string.change_bundle_nothing_to_apply)
         val verified = results.count { it.second is ChangeResult.Verified }
         val rejected = results.count { it.second is ChangeResult.Rejected }
         val failed = results.size - verified - rejected
-        return listOfNotNull(
-            "$verified of ${results.size} applied and verified",
-            rejected.takeIf { it > 0 }?.let { "$it rejected by the system" },
-            failed.takeIf { it > 0 }?.let { "$it not changed" },
-            skipped.takeIf { it > 0 }?.let { "$it skipped" },
-        ).joinToString(", ") + "."
+        val parts = listOfNotNull(
+            UiText.plural(R.plurals.change_bundle_applied, verified, verified, results.size),
+            rejected.takeIf { it > 0 }?.let { UiText.plural(R.plurals.change_bundle_rejected, it) },
+            failed.takeIf { it > 0 }?.let { UiText.plural(R.plurals.change_bundle_not_changed, it) },
+            skipped.takeIf { it > 0 }?.let { UiText.plural(R.plurals.change_bundle_skipped, it) },
+        )
+        return UiText.res(R.string.change_sentence, parts.reduce { acc, next -> UiText.res(R.string.change_list_join, acc, next) })
     }
 
-    fun bundleUndone(results: Map<String, ChangeResult>): String {
-        if (results.isEmpty()) return "Nothing to undo."
+    fun bundleUndone(results: Map<String, ChangeResult>): UiText {
+        if (results.isEmpty()) return UiText.res(R.string.change_bundle_nothing_to_undo)
         val ok = results.values.count { it is ChangeResult.Verified }
         return when {
-            ok == results.size -> if (ok == 1) "Undid 1 change." else "Undid $ok changes."
-            else -> "Undid $ok of ${results.size} changes. See the App log for the rest."
+            ok == results.size -> UiText.plural(R.plurals.change_bundle_undid, ok)
+            else -> UiText.plural(R.plurals.change_bundle_undid_some, results.size, ok, results.size)
         }
     }
 
-    fun restored(results: Collection<ChangeResult>): String {
+    fun restored(results: Collection<ChangeResult>): UiText {
         val failed = results.count { it !is ChangeResult.Verified }
         return when {
-            results.isEmpty() -> "Nothing changed since that restore point"
-            failed == 0 -> if (results.size == 1) "Restored 1 setting" else "Restored ${results.size} settings"
-            else -> "Restored ${results.size - failed} of ${results.size}. See the App log for the rest"
+            results.isEmpty() -> UiText.res(R.string.change_restored_nothing)
+            failed == 0 -> UiText.plural(R.plurals.change_restored, results.size)
+            else -> UiText.res(R.string.change_restored_some, results.size - failed, results.size)
         }
     }
 
-    fun allUndone(results: Collection<ChangeResult>): String {
+    fun allUndone(results: Collection<ChangeResult>): UiText {
         val failed = results.count { it !is ChangeResult.Verified }
-        return "Undid ${results.size - failed} of ${results.size}" + if (failed > 0) " ($failed could not be undone)" else ""
+        return if (failed > 0) UiText.plural(R.plurals.change_all_undone_some_failed, failed, results.size - failed, results.size, failed)
+        else UiText.res(R.string.change_all_undone, results.size - failed, results.size)
     }
 
-    fun undone(result: ChangeResult): String =
-        if (result is ChangeResult.Verified) "Undone, put back as it was"
-        else "Couldn't undo it: ${(result as? ChangeResult.Failed)?.reason ?: "Android kept another value"}"
+    fun undone(result: ChangeResult): UiText =
+        if (result is ChangeResult.Verified) UiText.res(R.string.change_undone)
+        else UiText.res(R.string.change_undo_failed, (result as? ChangeResult.Failed)?.reason ?: UiText.res(R.string.change_undo_kept_other))
 }

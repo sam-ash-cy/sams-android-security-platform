@@ -9,6 +9,7 @@ import hardening.core.ImportedProfile
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import hardening.app.HardeningApplication
+import hardening.app.R
 import hardening.app.data.AuditRepository
 import hardening.catalogue.Catalogue
 import hardening.core.Control
@@ -206,10 +207,10 @@ class AppContainer(context: Context) {
         if (out.getOrNull()?.exitCode == 0 && canWriteSettings()) return null
         val why = out.exceptionOrNull()?.let { it.message ?: it::class.simpleName }
             ?: out.getOrNull()?.let { r ->
-                if (r.exitCode == 0) "The command ran, but Android still reports no access"
-                else r.stderr.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: "Exit code ${r.exitCode}"
+                if (r.exitCode == 0) appContext.getString(R.string.setup_grant_reason_no_access)
+                else r.stderr.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: appContext.getString(R.string.setup_grant_reason_exit_code, r.exitCode)
             }
-            ?: "Unknown reason"
+            ?: appContext.getString(R.string.setup_grant_reason_unknown)
         log.report(LogLevel.ERROR, "Shizuku couldn't grant secure settings access", why)
         return why
     }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import hardening.app.security.Biometrics
+import hardening.app.ui.resolve
 import hardening.app.ui.screens.lock.LockScreen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -50,7 +51,7 @@ class MainActivity : FragmentActivity() {
             AppTheme(darkTheme = dark, accent = container.brand.accent) {
                 if (locked) {
                     var message by remember { mutableStateOf<String?>(null) }
-                    val method = remember { Biometrics.method(this) }
+                    val method = remember { Biometrics.method(this).resolve(this) }
                     val promptTitle = stringResource(R.string.lock_prompt_title, container.brand.appName)
                     LockScreen(container.brand.appName, method, message) {
                         container.lock.authenticate(this, promptTitle, null) { r ->

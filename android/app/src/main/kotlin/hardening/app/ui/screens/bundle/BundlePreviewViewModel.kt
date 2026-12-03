@@ -25,10 +25,15 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import hardening.app.ui.ChangeMessages
+import hardening.app.R
+import hardening.app.ui.UiText
 
-/** One control in the preview. [listId] is set for a domain list, which opens its export page. */
+/**
+ * One control in the preview. [listId] is set for a domain list, which opens its export page. [note] is the app's
+ * own "May break" line, or a skip reason from `:shared:store` as [UiText.Raw].
+ */
 @Immutable
-data class BundleRowUi(val id: String, val title: String, val status: Status, val note: String?, val listId: String? = null)
+data class BundleRowUi(val id: String, val title: String, val status: Status, val note: UiText?, val listId: String? = null)
 
 @Immutable
 data class BundlePreviewUi(
@@ -43,7 +48,7 @@ data class BundlePreviewUi(
     /** Some controls would be applied once Shizuku is running. */
     val needsShizuku: Boolean = false,
     val busy: Boolean = false,
-    val message: String? = null,
+    val message: UiText? = null,
 )
 
 sealed interface BundlePreviewUiState {
@@ -54,7 +59,7 @@ sealed interface BundlePreviewUiState {
 }
 
 /** [version] goes up after every run so the state emits again, and `undoable` is re-read, even when the message is the same. */
-private data class RunState(val busy: Boolean = false, val message: String? = null, val version: Int = 0)
+private data class RunState(val busy: Boolean = false, val message: UiText? = null, val version: Int = 0)
 
 class BundlePreviewViewModel(
     private val audit: AuditRepository,
@@ -89,7 +94,7 @@ class BundlePreviewViewModel(
 
     fun undoBundle() = launchChange { _ -> ChangeMessages.bundleUndone(runner.undo(controls.map { it.id })) }
 
-    private fun launchChange(action: (AuditSnapshot) -> String) {
+    private fun launchChange(action: (AuditSnapshot) -> UiText) {
         val snapshot = (audit.state.value as? AuditLoad.Ready)?.snapshot ?: return
         if (runState.value.busy) return
         runState.value = runState.value.copy(busy = true, message = null)
@@ -100,7 +105,7 @@ class BundlePreviewViewModel(
                 } catch (e: Exception) {
                     val why = e.message ?: e::class.simpleName.orEmpty()
                     onError(why)
-                    "Stopped: $why"
+                    UiText.res(R.string.bundle_stopped, why)
                 }
             }
             runState.value = RunState(busy = false, message = message, version = runState.value.version + 1)
@@ -130,7 +135,7 @@ class BundlePreviewViewModel(
             else -> {
                 val s = (load as AuditLoad.Ready).snapshot
                 val steps = plan(s, controls, canWriteSettings, choices)
-                fun row(step: BundleStep, note: String?) = BundleRowUi(
+                fun row(step: BundleStep, note: UiText?) = BundleRowUi(
                     id = step.control.id,
                     title = step.control.title,
                     status = s.finding(step.control.id)?.status ?: Status.UNKNOWN,
@@ -141,9 +146,9 @@ class BundlePreviewViewModel(
                     BundlePreviewUi(
                         title = bundle.title,
                         summary = bundle.summary,
-                        toApply = steps.filterIsInstance<BundleStep.Apply>().map { row(it, it.control.breaks?.let { b -> "May break: $b" }) },
+                        toApply = steps.filterIsInstance<BundleStep.Apply>().map { row(it, it.control.breaks?.let { b -> UiText.res(R.string.bundle_may_break, b) }) },
                         done = steps.filterIsInstance<BundleStep.Done>().map { row(it, null) },
-                        skipped = steps.filterIsInstance<BundleStep.Skip>().map { row(it, it.reason) },
+                        skipped = steps.filterIsInstance<BundleStep.Skip>().map { row(it, UiText.Raw(it.reason)) },
                         undoable = undoable,
                         needsAccess = steps.any { it is BundleStep.Skip && it.reason == BundlePlanner.NEEDS_ACCESS },
                         needsShizuku = s.tier != Tier.SHIZUKU && steps.any { it is BundleStep.Skip && it.reason == BundlePlanner.NEEDS_SHIZUKU },

@@ -66,8 +66,7 @@ fun SettingsRoute(nav: Navigator) {
         if (notificationsAllowed) notificationsRefused = false
         batteryUnrestricted = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
         lockReady = Biometrics.availability(context) == Biometrics.Availability.READY
-        // Biometrics.method returns its own text, not a resource, so it is passed through as is.
-        lockMethod = UiText.Raw(Biometrics.method(context))
+        lockMethod = Biometrics.method(context)
         container.lock.refreshLock()
         onPauseOrDispose { }
     }

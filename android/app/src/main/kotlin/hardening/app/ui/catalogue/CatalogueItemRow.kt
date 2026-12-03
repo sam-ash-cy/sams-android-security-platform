@@ -2,6 +2,8 @@ package hardening.app.ui.catalogue
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import hardening.app.ui.components.StatusRow
 
 /** A catalogue item as a list row. [onOpen] opens the control's detail page. */
@@ -11,6 +13,6 @@ fun CatalogueItemRow(item: ItemUi, onOpen: (String) -> Unit, modifier: Modifier 
     when (item) {
         is ItemUi.Setting, is ItemUi.SystemScreen, is ItemUi.Fact, is ItemUi.Privileged ->
             StatusRow(item.title, item.status, modifier, item.summary, onClick = { onOpen(item.id) })
-        is ItemUi.Unknown -> StatusRow(item.title, item.status, modifier, item.summary, enabled = false)
+        is ItemUi.Unknown -> StatusRow(stringResource(R.string.catalogue_item_unavailable), item.status, modifier, item.summary, enabled = false)
     }
 }

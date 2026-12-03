@@ -22,6 +22,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import hardening.app.ui.ChangeMessages
+import hardening.app.R
+import hardening.app.ui.UiText
 
 class BundleStateTest {
     private fun c(id: String, m: Mechanism, tier: Tier, hardened: String? = "0") =
@@ -49,16 +51,24 @@ class BundleStateTest {
         val s = BundlePreviewViewModel.toUi(snapshot(Tier.NONE), bundle, controls, undoable = 0, canWriteSettings = false) as BundlePreviewUiState.Content
         assertTrue(s.bundle.toApply.isEmpty())
         assertTrue(s.bundle.needsAccess)
-        assertEquals(BundlePlanner.NEEDS_ACCESS, s.bundle.skipped.first().note)
+        assertEquals(UiText.Raw(BundlePlanner.NEEDS_ACCESS), s.bundle.skipped.first().note)
     }
 
     @Test fun missingBundleAndSummaries() {
         assertEquals(BundlePreviewUiState.Missing, BundlePreviewViewModel.toUi(AuditLoad.Loading, null, emptyList(), 0, false))
+        // "1 of 2 applied and verified, 1 rejected by the system, 3 skipped."
         assertEquals(
-            "1 of 2 applied and verified, 1 rejected by the system, 3 skipped.",
+            UiText.res(
+                R.string.change_sentence,
+                UiText.res(
+                    R.string.change_list_join,
+                    UiText.res(R.string.change_list_join, UiText.plural(R.plurals.change_bundle_applied, 1, 1, 2), UiText.plural(R.plurals.change_bundle_rejected, 1)),
+                    UiText.plural(R.plurals.change_bundle_skipped, 3),
+                ),
+            ),
             ChangeMessages.bundleApplied(listOf(w to ChangeResult.Verified("0"), done to ChangeResult.Rejected("1")), skipped = 3),
         )
-        assertEquals("Nothing to undo.", ChangeMessages.bundleUndone(emptyMap()))
+        assertEquals(UiText.res(R.string.change_bundle_nothing_to_undo), ChangeMessages.bundleUndone(emptyMap()))
     }
 
     @Test fun privateDnsHostnameIsFlagged() {

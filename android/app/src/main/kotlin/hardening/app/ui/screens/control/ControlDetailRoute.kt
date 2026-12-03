@@ -38,6 +38,9 @@ import hardening.core.Status
 import hardening.core.ValueText
 import hardening.app.ui.ChangeMessages
 import hardening.app.ui.startFirst
+import hardening.app.R
+import hardening.app.ui.UiText
+import androidx.compose.ui.res.stringResource
 
 @Composable
 fun ControlDetailRoute(controlId: String, nav: Navigator) {
@@ -49,7 +52,7 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
     // Brand-hidden controls are left out of visibleControls, so a deep link to one shows Missing.
     val control = remember(controlId) { container.visibleControls.firstOrNull { it.id == controlId } }
     var version by remember { mutableIntStateOf(0) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<UiText?>(null) }
     val scope = rememberCoroutineScope()
     var app by remember { mutableStateOf("") }
     var choice by remember { mutableStateOf<String?>(null) }
@@ -65,13 +68,13 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
                     unwritable = SettingCommands.unwritableReason(it) ?: BundlePlanner.noUndo(it, unset),
                     granted = container.canWriteSettings(),
                     undoable = it.id in container.changes.pending(),
-                    grantHint = "The app needs a one-time setup before it can change this.",
+                    grantHint = UiText.res(R.string.control_grant_hint_settings),
                 )
                 ShellCommands.handles(it) -> ControlWriteUi(
                     unwritable = DenyList.violation(it),
                     granted = shizukuReady,
                     undoable = undoId in container.changes.pending(),
-                    grantHint = "Shizuku needs to be running and allow this app before the app can change this.",
+                    grantHint = UiText.res(R.string.control_grant_hint_shizuku),
                     setupNeedsShizuku = true,
                     needsApp = ShellCommands.needsApp(it),
                 )
@@ -89,11 +92,11 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
     val gate = rememberChangeGate()
     ChangeGateDialog(gate)
     val applyText = ConfirmText(
-        "Apply this change?",
-        "\"${control?.title.orEmpty()}\" will be changed on your phone. You can undo it here or from the Audit log.",
-        "Apply",
+        stringResource(R.string.control_apply_confirm_title),
+        stringResource(R.string.control_apply_confirm_body, control?.title.orEmpty()),
+        stringResource(R.string.action_apply),
     )
-    AppScaffold(title = (state as? ControlDetailUiState.Content)?.control?.title ?: "Setting", nav = nav) { padding ->
+    AppScaffold(title = (state as? ControlDetailUiState.Content)?.control?.title ?: stringResource(R.string.control_fallback_title), nav = nav) { padding ->
         ControlDetailScreen(
             state, padding,
             onOpenSettings = { container.lock.beforeLeavingApp(); if (!openSystemSettings(context, it)) container.log.report(LogLevel.WARNING, "Couldn't open Settings", it, controlId) },

@@ -25,6 +25,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import hardening.app.R
+import hardening.app.ui.UiText
+import hardening.app.ui.resolve
 import hardening.app.di.appContainer
 import hardening.app.ui.components.DetailCard
 import hardening.app.ui.components.EmptyState
@@ -51,17 +53,15 @@ fun AuditLogRoute(nav: Navigator) {
     val container = appContainer()
     val scope = rememberCoroutineScope()
     var version by remember { mutableIntStateOf(0) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<UiText?>(null) }
     // Read on IO: the history is a file read, and this page reloads it after every undo or restore.
     // produceState keeps the last lists while reloading, so the page doesn't flash empty.
     val loaded by produceState<Loaded?>(null, version) {
         value = withContext(Dispatchers.IO) { Loaded(container.changes.history(), container.changes.pending()) }
     }
-    // Read here: saving a point runs from a click handler, outside composition.
+    // Read here: saving a point runs from a click handler, outside composition. The label is stored with the point.
     val savedByYou = stringResource(R.string.audit_log_saved_by_you)
-    val pointSaved = stringResource(R.string.audit_log_point_saved)
-    val pointFailed = stringResource(R.string.audit_log_point_failed)
-    fun finish(text: String) { message = text; version++; container.audit.refresh() }
+    fun finish(text: UiText) { message = text; version++; container.audit.refresh() }
     var confirm by remember { mutableStateOf<Snapshot?>(null) }
     // Undo and restore make the phone less safe, so with the lock on they can ask again (ADR 0018).
     val gate = rememberChangeGate()
@@ -85,11 +85,11 @@ fun AuditLogRoute(nav: Navigator) {
     AppScaffold(title = stringResource(R.string.audit_log_title), nav = nav) { padding ->
         val (history, pending) = loaded ?: return@AppScaffold LoadingState(Modifier.padding(padding))
         AuditLogScreen(
-            history, pending.size, message, padding,
+            history, pending.size, message?.resolve(), padding,
             onCreatePoint = {
                 scope.launch {
                     val saved = withContext(Dispatchers.IO) { container.changes.createRestorePoint(savedByYou) }
-                    finish(if (saved != null) pointSaved else pointFailed)
+                    finish(UiText.res(if (saved != null) R.string.audit_log_point_saved else R.string.audit_log_point_failed))
                 }
             },
             onRestore = { confirm = it },

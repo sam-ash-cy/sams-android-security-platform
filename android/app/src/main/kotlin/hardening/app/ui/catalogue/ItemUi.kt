@@ -26,9 +26,12 @@ sealed interface ItemUi {
     /** Needs Shizuku to read or change (shell, app ops, permissions, packages, network policy, domain lists). */
     data class Privileged(override val id: String, override val title: String, override val summary: String, override val status: Status) : ItemUi
 
-    /** An entry the app can't show. Rendered disabled so a bad catalogue entry never crashes the app. */
+    /**
+     * An entry the app can't show. Rendered disabled so a bad catalogue entry never crashes the app.
+     * [title] is empty: [CatalogueItemRow] shows R.string.catalogue_item_unavailable instead.
+     */
     data class Unknown(override val id: String) : ItemUi {
-        override val title = "This item can't be shown"
+        override val title = ""
         override val summary = id
         override val status = Status.UNKNOWN
     }

@@ -39,6 +39,9 @@ import hardening.core.Status
 import hardening.store.LogLevel
 import hardening.app.ui.startFirst
 import hardening.app.ui.components.Paragraph
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 
 /** The Private DNS lint (ADR 0015 §9): a hostname set in Private DNS bypasses a DNS-filtering VPN. */
 private const val PRIVATE_DNS_CONTROL = "dns.private-dns-mode"
@@ -75,7 +78,7 @@ fun DomainListRoute(listId: String, nav: Navigator) {
     val status = (audit as? AuditLoad.Ready)?.snapshot?.finding(PRIVATE_DNS_CONTROL)?.status
     val context = LocalContext.current
     val ui = list?.toUi(status)
-    AppScaffold(title = ui?.title ?: "Blocklists", nav = nav) { padding ->
+    AppScaffold(title = ui?.title ?: stringResource(R.string.domain_list_fallback_title), nav = nav) { padding ->
         DomainListScreen(
             list = ui,
             contentPadding = padding,
@@ -95,7 +98,7 @@ fun DomainListScreen(
 ) {
     val spacing = LocalSpacing.current
     if (list == null) {
-        EmptyState("List not found", "This list isn't in the catalogue.", modifier.padding(contentPadding))
+        EmptyState(stringResource(R.string.domain_list_missing_title), stringResource(R.string.domain_list_missing_body), modifier.padding(contentPadding))
         return
     }
     Column(modifier.padding(contentPadding).verticalScroll(rememberScrollState())) {
@@ -106,38 +109,32 @@ fun DomainListScreen(
         )
         if (list.privateDnsConflict) {
             InfoBanner(
-                "Private DNS is set to a hostname. It overrides the DNS of a VPN such as RethinkDNS, so its blocklists " +
-                    "stop working. Set Private DNS to Off or Automatic if you use RethinkDNS.",
-                actionLabel = "Open network settings",
+                stringResource(R.string.domain_list_private_dns_conflict),
+                actionLabel = stringResource(R.string.domain_list_open_network_settings),
                 onAction = onOpenDnsSettings,
             )
         }
-        SectionHeader("With RethinkDNS")
-        Paragraph(
-            "Turn on always-on VPN with \"Block connections without VPN\", keep Private DNS Off or Automatic, " +
-                "then in RethinkDNS turn on these lists:",
-        )
-        list.providerLists.forEach { DetailRow("Blocklist", it) }
-        SectionHeader("Block these ${list.blockCount} domains")
-        Paragraph("Add them as custom rules in your DNS or firewall app. The app has no internet access. This list ships with it.")
+        SectionHeader(stringResource(R.string.domain_list_rethink_header))
+        Paragraph(stringResource(R.string.domain_list_rethink_body))
+        val blocklist = stringResource(R.string.domain_list_blocklist)
+        list.providerLists.forEach { DetailRow(blocklist, it) }
+        SectionHeader(pluralStringResource(R.plurals.domain_list_block_header, list.blockCount, list.blockCount))
+        Paragraph(stringResource(R.string.domain_list_block_body))
         CommandBlock(list.blockText)
-        PrimaryButton("Share list", { onShare(list.blockText) }, Modifier.padding(horizontal = spacing.gutter))
+        PrimaryButton(stringResource(R.string.domain_list_share), { onShare(list.blockText) }, Modifier.padding(horizontal = spacing.gutter))
         list.allowText?.let { allow ->
-            SectionHeader("Never block")
-            Paragraph("Samsung updates stop if these are blocked. Add them as allow rules.")
+            SectionHeader(stringResource(R.string.domain_list_allow_header))
+            Paragraph(stringResource(R.string.domain_list_allow_body))
             CommandBlock(allow)
         }
         if (list.privateDns.isNotEmpty()) {
-            SectionHeader("Without a VPN: Private DNS")
-            Paragraph(
-                "Choose one provider and type its hostname in Settings › Private DNS. The app doesn't set it for you: " +
-                    "a typo there stops all DNS.",
-            )
+            SectionHeader(stringResource(R.string.domain_list_private_dns_header))
+            Paragraph(stringResource(R.string.domain_list_private_dns_body))
             list.privateDns.forEach { p ->
                 DetailRow(p.name, p.note)
                 CommandBlock(p.hostname)
             }
-            SecondaryButton("Open network settings", onOpenDnsSettings, Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s))
+            SecondaryButton(stringResource(R.string.domain_list_open_network_settings), onOpenDnsSettings, Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s))
         }
     }
 }
@@ -145,7 +142,7 @@ fun DomainListScreen(
 /** Plain-text share sheet; the user picks where it goes. No permission and no network needed. False if nothing opened. */
 private fun share(context: Context, text: String): Boolean {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    return startFirst(context, Intent.createChooser(send, "Share blocklist"))
+    return startFirst(context, Intent.createChooser(send, context.getString(R.string.domain_list_share_chooser)))
 }
 
 private fun openNetworkSettings(context: Context): Boolean =

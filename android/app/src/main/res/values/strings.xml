@@ -355,4 +355,170 @@
 
     <!-- Lock screen prompt -->
     <string name="lock_prompt_title">Unlock %1$s</string>
+
+    <!-- Change results (ChangeMessages) -->
+    <string name="change_done_now">Done. It\'s now %1$s</string>
+    <string name="change_not_set">not set</string>
+    <string name="change_rejected">Android itself reset this to %1$s, so nothing changed. This isn\'t a permission the app can ask for. Try changing it in Settings</string>
+    <string name="change_failed">Not changed: %1$s</string>
+    <string name="change_bundle_nothing_to_apply">Nothing to apply.</string>
+    <!-- A bundle's result: the parts below are joined with change_list_join, then closed with change_sentence. -->
+    <!-- Quantity follows the first number. The English is the same for one and other. -->
+    <plurals name="change_bundle_applied">
+        <item quantity="one">%1$d of %2$d applied and verified</item>
+        <item quantity="other">%1$d of %2$d applied and verified</item>
+    </plurals>
+    <plurals name="change_bundle_rejected">
+        <item quantity="one">%1$d rejected by the system</item>
+        <item quantity="other">%1$d rejected by the system</item>
+    </plurals>
+    <plurals name="change_bundle_not_changed">
+        <item quantity="one">%1$d not changed</item>
+        <item quantity="other">%1$d not changed</item>
+    </plurals>
+    <plurals name="change_bundle_skipped">
+        <item quantity="one">%1$d skipped</item>
+        <item quantity="other">%1$d skipped</item>
+    </plurals>
+    <string name="change_list_join">%1$s, %2$s</string>
+    <string name="change_sentence">%1$s.</string>
+    <string name="change_bundle_nothing_to_undo">Nothing to undo.</string>
+    <plurals name="change_bundle_undid">
+        <item quantity="one">Undid %1$d change.</item>
+        <item quantity="other">Undid %1$d changes.</item>
+    </plurals>
+    <!-- Quantity follows the second number, the changes. -->
+    <plurals name="change_bundle_undid_some">
+        <item quantity="one">Undid %1$d of %2$d changes. See the App log for the rest.</item>
+        <item quantity="other">Undid %1$d of %2$d changes. See the App log for the rest.</item>
+    </plurals>
+    <string name="change_restored_nothing">Nothing changed since that restore point</string>
+    <plurals name="change_restored">
+        <item quantity="one">Restored %1$d setting</item>
+        <item quantity="other">Restored %1$d settings</item>
+    </plurals>
+    <string name="change_restored_some">Restored %1$d of %2$d. See the App log for the rest</string>
+    <string name="change_all_undone">Undid %1$d of %2$d</string>
+    <!-- Quantity follows the third number, the ones that could not be undone. -->
+    <plurals name="change_all_undone_some_failed">
+        <item quantity="one">Undid %1$d of %2$d (%3$d could not be undone)</item>
+        <item quantity="other">Undid %1$d of %2$d (%3$d could not be undone)</item>
+    </plurals>
+    <string name="change_undone">Undone, put back as it was</string>
+    <string name="change_undo_failed">Couldn\'t undo it: %1$s</string>
+    <string name="change_undo_kept_other">Android kept another value</string>
+
+    <!-- Control detail -->
+    <string name="control_fallback_title">Setting</string>
+    <string name="control_missing_title">Not available here</string>
+    <string name="control_missing_body">This setting doesn\'t apply to this device.</string>
+    <string name="control_apply_confirm_title">Apply this change?</string>
+    <string name="control_apply_confirm_body">\"%1$s\" will be changed on your phone. You can undo it here or from the Audit log.</string>
+    <string name="action_apply">Apply</string>
+    <string name="control_grant_hint_settings">The app needs a one-time setup before it can change this.</string>
+    <string name="control_grant_hint_shizuku">Shizuku needs to be running and allow this app before the app can change this.</string>
+    <string name="control_per_app_in_settings">Enter an app\'s package name below to change it for that app, or change it in your phone\'s Settings.</string>
+    <string name="control_cant_change_in_app">This app can\'t change this one. Tap below to open the right page in your phone\'s Settings.</string>
+    <string name="control_change_in_settings">Change in Settings</string>
+    <string name="control_confirm_changed">I\'ve changed it in Settings</string>
+    <string name="control_confirm_again">Confirm again</string>
+    <string name="control_confirm_undo">Not changed after all</string>
+    <string name="control_open_list">Open the list</string>
+    <string name="control_already_hardened_no_undo">Already hardened on this device. There\'s no earlier value to go back to.</string>
+    <string name="control_package_name">App package name</string>
+    <string name="control_package_name_hint" translatable="false">com.example.app</string>
+    <string name="control_apply_hardened">Apply hardened value</string>
+    <string name="action_undo">Undo</string>
+    <string name="control_cant_apply">The app can\'t apply this: %1$s</string>
+    <string name="control_current_state">Current state</string>
+    <string name="control_on_phone_now">On this phone now</string>
+    <string name="control_no_hardware">Not available: this phone doesn\'t have the hardware</string>
+    <string name="control_what_to_do">What to do</string>
+    <string name="control_recommended">Recommended for security</string>
+    <string name="control_what_it_does">What it does</string>
+    <string name="control_why_it_matters">Why it matters</string>
+    <string name="control_advantages">Advantages</string>
+    <string name="control_disadvantages">Disadvantages</string>
+    <string name="control_risks">Risks</string>
+    <string name="control_risk_of_breaking">Risk of something breaking</string>
+    <string name="control_may_break">May break</string>
+    <string name="control_nothing_known">Nothing known</string>
+    <string name="control_about_check">About this check</string>
+    <string name="control_who_can_change">Who can change it</string>
+    <string name="control_how_sure">How sure we are</string>
+    <string name="control_sources">Sources</string>
+    <string name="control_access_none">No special access needed</string>
+    <string name="control_access_secure_settings">This app, after a one-time setup from a computer</string>
+    <string name="control_access_shizuku">This app, while the Shizuku helper app is running</string>
+    <string name="control_access_settings_ui">Only you, in your phone\'s Settings app</string>
+    <string name="control_confidence_verified">Confirmed on real phones</string>
+    <string name="control_confidence_partial">Partly confirmed</string>
+    <string name="control_confidence_unverified">Not confirmed yet</string>
+    <string name="control_risk_low">Low</string>
+    <string name="control_risk_medium">Medium</string>
+    <string name="control_risk_high">High</string>
+
+    <!-- Bundle preview -->
+    <string name="bundle_fallback_title">Bundle</string>
+    <plurals name="bundle_apply_confirm_title">
+        <item quantity="one">Apply %1$d change?</item>
+        <item quantity="other">Apply %1$d changes?</item>
+    </plurals>
+    <string name="bundle_apply_confirm_body_restore_point">A restore point is saved first. You can undo the changes here or from the Audit log.</string>
+    <string name="bundle_apply_confirm_body">You can undo the changes here or from the Audit log.</string>
+    <string name="bundle_missing_title">Bundle not found</string>
+    <string name="bundle_missing_body">This bundle isn\'t in the catalogue.</string>
+    <!-- Quantity follows the first number. -->
+    <plurals name="bundle_counts">
+        <item quantity="one">%1$d to change, %2$d already hardened, %3$d left for you</item>
+        <item quantity="other">%1$d to change, %2$d already hardened, %3$d left for you</item>
+    </plurals>
+    <string name="bundle_nothing_to_change">Nothing to change</string>
+    <plurals name="bundle_apply_changes">
+        <item quantity="one">Apply %1$d change</item>
+        <item quantity="other">Apply %1$d changes</item>
+    </plurals>
+    <string name="bundle_undo_count">Undo %1$d</string>
+    <string name="bundle_needs_shizuku">Start Shizuku and allow this app to include the package, app-op and sensor changes.</string>
+    <string name="bundle_set_up_shizuku">Set up Shizuku</string>
+    <string name="bundle_needs_access">The app needs access to hidden settings before it can change anything.</string>
+    <string name="bundle_will_change">Will change</string>
+    <string name="bundle_left_for_you">Left for you</string>
+    <string name="bundle_already_hardened">Already hardened</string>
+    <string name="bundle_may_break">May break: %1$s</string>
+    <string name="bundle_stopped">Stopped: %1$s</string>
+
+    <!-- Domain list (blocklists) -->
+    <string name="domain_list_fallback_title">Blocklists</string>
+    <string name="domain_list_missing_title">List not found</string>
+    <string name="domain_list_missing_body">This list isn\'t in the catalogue.</string>
+    <string name="domain_list_private_dns_conflict">Private DNS is set to a hostname. It overrides the DNS of a VPN such as RethinkDNS, so its blocklists stop working. Set Private DNS to Off or Automatic if you use RethinkDNS.</string>
+    <string name="domain_list_open_network_settings">Open network settings</string>
+    <string name="domain_list_rethink_header">With RethinkDNS</string>
+    <string name="domain_list_rethink_body">Turn on always-on VPN with \"Block connections without VPN\", keep Private DNS Off or Automatic, then in RethinkDNS turn on these lists:</string>
+    <string name="domain_list_blocklist">Blocklist</string>
+    <!-- Wording kept as before for one and other. -->
+    <plurals name="domain_list_block_header">
+        <item quantity="one">Block these %1$d domains</item>
+        <item quantity="other">Block these %1$d domains</item>
+    </plurals>
+    <string name="domain_list_block_body">Add them as custom rules in your DNS or firewall app. The app has no internet access. This list ships with it.</string>
+    <string name="domain_list_share">Share list</string>
+    <string name="domain_list_allow_header">Never block</string>
+    <string name="domain_list_allow_body">Samsung updates stop if these are blocked. Add them as allow rules.</string>
+    <string name="domain_list_private_dns_header">Without a VPN: Private DNS</string>
+    <string name="domain_list_private_dns_body">Choose one provider and type its hostname in Settings › Private DNS. The app doesn\'t set it for you: a typo there stops all DNS.</string>
+    <string name="domain_list_share_chooser">Share blocklist</string>
+
+    <!-- Catalogue rows -->
+    <string name="catalogue_item_unavailable">This item can\'t be shown</string>
+
+    <!-- Setup: why Shizuku couldn't grant access -->
+    <string name="setup_grant_reason_no_access">The command ran, but Android still reports no access</string>
+    <string name="setup_grant_reason_exit_code">Exit code %1$d</string>
+    <string name="setup_grant_reason_unknown">Unknown reason</string>
+
+    <!-- App lock method -->
+    <string name="lock_method_biometric">your fingerprint or screen lock</string>
+    <string name="lock_method_screen_lock">your screen lock PIN, pattern or password</string>
 </resources>
