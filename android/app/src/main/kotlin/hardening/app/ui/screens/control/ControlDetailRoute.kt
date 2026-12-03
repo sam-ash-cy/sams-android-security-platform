@@ -95,7 +95,7 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
     AppScaffold(title = (state as? ControlDetailUiState.Content)?.control?.title ?: "Setting", nav = nav) { padding ->
         ControlDetailScreen(
             state, padding,
-            onOpenSettings = { container.startTrip(); if (!openSystemSettings(context, it)) container.report(LogLevel.WARNING, "Couldn't open Settings", it, controlId) },
+            onOpenSettings = { container.lock.beforeLeavingApp(); if (!openSystemSettings(context, it)) container.log.report(LogLevel.WARNING, "Couldn't open Settings", it, controlId) },
             onRetry = vm::retry,
             write = write?.copy(message = message),
             // Hardening one setting only confirms; undoing makes the phone less safe, so it can ask again (ADR 0018).
@@ -112,7 +112,7 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
             choice = choice,
             onChoice = { choice = it; message = null },
             onOpenList = { nav.open(Route.DomainList(it)) },
-            onConfirm = { container.setConfirmed(controlId, it) },
+            onConfirm = { container.confirmationStore.setConfirmed(controlId, it) },
         )
     }
 }

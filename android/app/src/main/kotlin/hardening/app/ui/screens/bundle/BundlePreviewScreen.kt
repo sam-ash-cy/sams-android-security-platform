@@ -48,10 +48,10 @@ import hardening.store.LogLevel
 fun BundlePreviewRoute(bundleId: String, nav: Navigator) {
     val container = appContainer()
     val vm = viewModel(key = "bundle-$bundleId") {
-        val bundle = container.brandBundles.find { it.id == bundleId }
+        val bundle = container.visibleBundles.find { it.id == bundleId }
         BundlePreviewViewModel(
             container.audit, bundle, bundle?.let(container.catalogue::controlsOf).orEmpty(), container.bundles, container::canWriteSettings,
-            onError = { why -> container.report(LogLevel.ERROR, "Bundle stopped", "${bundle?.title.orEmpty()}: $why") },
+            onError = { why -> container.log.report(LogLevel.ERROR, "Bundle stopped", "${bundle?.title.orEmpty()}: $why") },
             autoRestorePoint = { container.settings.isOn(AppSettings.AUTO_RESTORE_POINT) },
         )
     }
@@ -69,8 +69,8 @@ fun BundlePreviewRoute(bundleId: String, nav: Navigator) {
         BundlePreviewScreen(
             state = state,
             contentPadding = padding,
-            onApply = { gate.run(applyText, Reauth.CHANGES, vm::apply) },
-            onUndo = { gate.run(reauth = Reauth.CHANGES, action = vm::undo) },
+            onApply = { gate.run(applyText, Reauth.CHANGES, vm::applyBundle) },
+            onUndo = { gate.run(reauth = Reauth.CHANGES, action = vm::undoBundle) },
             onRetry = vm::retry,
             onOpenControl = { nav.open(Route.ControlDetail(it)) },
             onOpenList = { nav.open(Route.DomainList(it)) },

@@ -62,7 +62,7 @@ fun SettingsRoute(nav: Navigator) {
         batteryUnrestricted = context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
         lockReady = Biometrics.availability(context) == Biometrics.Availability.READY
         lockMethod = Biometrics.method(context)
-        container.refreshLock()
+        container.lock.refreshLock()
         onPauseOrDispose { }
     }
     val ui = SettingsMapper.toUi(
@@ -72,7 +72,7 @@ fun SettingsRoute(nav: Navigator) {
     )
     fun set(key: String, value: String) {
         container.settings.set(key, value)
-        container.refreshLock()
+        container.lock.refreshLock()
         // Experimental changes which controls are listed, so the audit runs again.
         if (key == AppSettings.SHOW_EXPERIMENTAL) container.audit.refresh()
     }
@@ -88,7 +88,7 @@ fun SettingsRoute(nav: Navigator) {
             onConfirm = {
                 confirmReset = false
                 // Reset can turn the lock and other protections off, so it asks like lowering one does.
-                gate.run(reauth = Reauth.ALWAYS) { container.settings.reset(); container.refreshLock(); container.audit.refresh() }
+                gate.run(reauth = Reauth.ALWAYS) { container.settings.reset(); container.lock.refreshLock(); container.audit.refresh() }
             },
             onDismiss = { confirmReset = false },
         )
@@ -100,20 +100,20 @@ fun SettingsRoute(nav: Navigator) {
                 when {
                     // One successful prompt first, so the user knows the lock works before relying on it.
                     key == AppSettings.LOCK_APP && on -> if (activity == null) {
-                        container.report(LogLevel.WARNING, "Couldn't turn on app lock", "No screen to show the prompt on")
+                        container.log.report(LogLevel.WARNING, "Couldn't turn on app lock", "No screen to show the prompt on")
                     } else {
-                        container.authenticate(activity, "Turn on app lock", "Check that the lock works on this phone") { r ->
+                        container.lock.authenticate(activity, "Turn on app lock", "Check that the lock works on this phone") { r ->
                             when (r) {
                                 Biometrics.Result.Success -> set(key, "true")
                                 Biometrics.Result.Cancelled -> Unit
-                                is Biometrics.Result.Error -> container.report(LogLevel.WARNING, "Couldn't turn on app lock", r.message)
+                                is Biometrics.Result.Error -> container.log.report(LogLevel.WARNING, "Couldn't turn on app lock", r.message)
                             }
                         }
                     }
                     // Android's dialog is asked for only now, when a notification is turned on (ADR 0018).
                     key in NOTIFY_KEYS && on && !notificationsAllowed -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         waitingKey = key
-                        container.startTrip() // in case the dialog stops the activity; expires if it doesn't
+                        container.lock.beforeLeavingApp() // in case the dialog stops the activity; expires if it doesn't
                         askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else {
                         notificationsRefused = true // blocked in the phone's settings; the banner links there
@@ -125,12 +125,12 @@ fun SettingsRoute(nav: Navigator) {
             onLockAfter = { minutes -> gate.run(reauth = Reauth.ALWAYS) { set(AppSettings.LOCK_AFTER, minutes) } },
             onCheckEvery = { set(AppSettings.CHECK_EVERY, it) },
             onOpenNotificationSettings = {
-                container.startTrip()
+                container.lock.beforeLeavingApp()
                 context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
             },
             onOpenBattery = {
                 // Samsung's sleeping-apps lists have no public link; the app's own page has its Battery option.
-                container.startTrip()
+                container.lock.beforeLeavingApp()
                 context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
             },
             onTheme = { container.settings.set(AppSettings.THEME, it) },

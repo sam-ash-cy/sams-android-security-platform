@@ -38,12 +38,12 @@ class MainActivity : FragmentActivity() {
         if (savedInstanceState == null) offerSetupOnce()
         // Window protections follow the Settings page (ADR 0018) for as long as the activity lives.
         container.settings.values.onEach(::applyWindowSettings).launchIn(lifecycleScope)
-        container.refreshLock()
+        container.lock.refreshLock()
         setContent {
             val theme = container.settings.values.collectAsStateWithLifecycle().value[AppSettings.THEME]
             val dark = when (theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
             // Not lifecycle-aware: onStop may lock, and the first frame back must already be the lock screen.
-            val locked = container.locked.collectAsState().value
+            val locked = container.lock.locked.collectAsState().value
             // Keeps the back stack's saved state while the app is locked and its screens aren't composed.
             val saved = rememberSaveableStateHolder()
             AppTheme(darkTheme = dark, accent = container.brand.accent) {
@@ -51,7 +51,7 @@ class MainActivity : FragmentActivity() {
                     var message by remember { mutableStateOf<String?>(null) }
                     val method = remember { Biometrics.method(this) }
                     LockScreen(container.brand.appName, method, message) {
-                        container.authenticate(this, "Unlock ${container.brand.appName}", null) { r ->
+                        container.lock.authenticate(this, "Unlock ${container.brand.appName}", null) { r ->
                             message = (r as? Biometrics.Result.Error)?.message
                         }
                     }
@@ -66,13 +66,13 @@ class MainActivity : FragmentActivity() {
     /** The lock times from when the app leaves the screen (ADR 0018). */
     override fun onStart() {
         super.onStart()
-        container.onAppShown()
+        container.lock.onAppShown()
     }
 
     override fun onStop() {
         super.onStop()
         // A rotation stops and starts the activity; it isn't leaving the app.
-        if (!isChangingConfigurations) container.onAppHidden()
+        if (!isChangingConfigurations) container.lock.onAppHidden()
     }
 
     /**
@@ -110,7 +110,7 @@ class MainActivity : FragmentActivity() {
      * Shizuku, which Setup walks through.
      */
     private fun offerSetupOnce() {
-        if (start != listOf(Route.Overview) || container.canWriteSettings() || container.setupOffered) return
+        if (start != listOf(Route.Overview) || container.canWriteSettings() || container.prefs.setupOffered) return
         start = listOf(Route.Overview, Route.Setup)
     }
 

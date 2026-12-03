@@ -1,7 +1,6 @@
 package hardening.app.ui.screens.bundle
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import hardening.app.data.AuditLoad
@@ -55,7 +54,7 @@ sealed interface BundlePreviewUiState {
 }
 
 /** [version] goes up after every run so the state emits again, and `undoable` is re-read, even when the message is the same. */
-private data class Activity(val busy: Boolean = false, val message: String? = null, val version: Int = 0)
+private data class RunState(val busy: Boolean = false, val message: String? = null, val version: Int = 0)
 
 class BundlePreviewViewModel(
     private val audit: AuditRepository,
@@ -68,9 +67,9 @@ class BundlePreviewViewModel(
     /** "Auto restore point before a bundle" (ADR 0018); on by default. */
     private val autoRestorePoint: () -> Boolean = { true },
 ) : ViewModel() {
-    private val activity = MutableStateFlow(Activity())
+    private val runState = MutableStateFlow(RunState())
 
-    val uiState: StateFlow<BundlePreviewUiState> = combine(audit.state, activity) { load, act ->
+    val uiState: StateFlow<BundlePreviewUiState> = combine(audit.state, runState) { load, act ->
         when (val s = toUi(load, bundle, controls, undoable = runner.undoable(controls.map { it.id }), canWriteSettings = canWriteSettings())) {
             is BundlePreviewUiState.Content -> s.copy(bundle = s.bundle.copy(busy = act.busy, message = act.message))
             else -> s
@@ -81,17 +80,17 @@ class BundlePreviewViewModel(
     fun retry() = audit.refresh()
 
     /** Applies the plan built from the latest audit, so the preview and the writes always agree. */
-    fun apply() = run { snapshot ->
+    fun applyBundle() = launchChange { snapshot ->
         val steps = plan(snapshot, controls, canWriteSettings())
         ChangeMessages.bundleApplied(runner.apply(steps, bundle?.title?.takeIf { autoRestorePoint() }), skipped = steps.count { it is BundleStep.Skip })
     }
 
-    fun undo() = run { _ -> ChangeMessages.bundleUndone(runner.undo(controls.map { it.id })) }
+    fun undoBundle() = launchChange { _ -> ChangeMessages.bundleUndone(runner.undo(controls.map { it.id })) }
 
-    private fun run(action: (AuditSnapshot) -> String) {
+    private fun launchChange(action: (AuditSnapshot) -> String) {
         val snapshot = (audit.state.value as? AuditLoad.Ready)?.snapshot ?: return
-        if (activity.value.busy) return
-        activity.value = activity.value.copy(busy = true, message = null)
+        if (runState.value.busy) return
+        runState.value = runState.value.copy(busy = true, message = null)
         viewModelScope.launch {
             val message = withContext(Dispatchers.IO) {
                 try {
@@ -102,7 +101,7 @@ class BundlePreviewViewModel(
                     "Stopped: $why"
                 }
             }
-            activity.value = Activity(busy = false, message = message, version = activity.value.version + 1)
+            runState.value = RunState(busy = false, message = message, version = runState.value.version + 1)
             audit.refresh()
         }
     }

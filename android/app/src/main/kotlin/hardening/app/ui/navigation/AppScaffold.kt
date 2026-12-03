@@ -42,7 +42,7 @@ fun AppScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val scroll = TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
-    val problems by appContainer().unseenProblems.collectAsStateWithLifecycle()
+    val problems by appContainer().log.unseenProblems.collectAsStateWithLifecycle()
     Scaffold(
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surface,

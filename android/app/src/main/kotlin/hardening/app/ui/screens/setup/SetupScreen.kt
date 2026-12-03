@@ -72,10 +72,10 @@ class SetupViewModel(
         SetupUiState((load as? AuditLoad.Ready)?.snapshot?.tier, sh, canWriteSettings(), msg, off)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SetupUiState(null))
 
-    fun show(text: String) { message.value = text }
+    fun showMessage(text: String) { message.value = text }
 
     /** Any choice on Setup counts: the read-only exit, allowing Shizuku, or a grant. */
-    fun chose() {
+    fun markChoiceMade() {
         if (offered.value) return
         markSetupOffered()
         offered.value = true
@@ -91,7 +91,7 @@ fun SetupRoute(nav: Navigator) {
     val vm = viewModel {
         SetupViewModel(
             container.audit, container.shizuku.state, container::canWriteSettings,
-            { container.setupOffered }, container::markSetupOffered,
+            { container.prefs.setupOffered }, container.prefs::markSetupOffered,
         )
     }
     val state by vm.uiState.collectAsStateWithLifecycle()
@@ -107,7 +107,7 @@ fun SetupRoute(nav: Navigator) {
     LaunchedEffect(state.shizuku) {
         if (state.shizuku == ShizukuState.PERMISSION_NEEDED && !asked) {
             asked = true
-            container.startTrip() // Shizuku's dialog is another app's screen
+            container.lock.beforeLeavingApp() // Shizuku's dialog is another app's screen
             container.shizuku.requestPermission()
         }
     }
@@ -115,19 +115,19 @@ fun SetupRoute(nav: Navigator) {
         SetupScreen(
             state, padding,
             onCheckOnly = {
-                vm.chose()
+                vm.markChoiceMade()
                 nav.back()
             },
             onAllowShizuku = {
-                vm.chose()
-                container.startTrip()
+                vm.markChoiceMade()
+                container.lock.beforeLeavingApp()
                 container.shizuku.requestPermission()
             },
             onGrantWithShizuku = {
-                vm.chose()
+                vm.markChoiceMade()
                 scope.launch {
                     val why = withContext(Dispatchers.IO) { container.grantSettingsWithShizuku() }
-                    vm.show(
+                    vm.showMessage(
                         if (why == null) "Secure settings access granted."
                         else "Shizuku couldn't grant secure settings access: $why. The app log has the details.",
                     )

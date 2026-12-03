@@ -78,8 +78,8 @@ fun DomainListRoute(listId: String, nav: Navigator) {
         DomainListScreen(
             list = list?.toUi(status),
             contentPadding = padding,
-            onShare = { if (!share(context, it)) container.report(LogLevel.WARNING, "Couldn't share the list", "No app on this phone accepts shared text") },
-            onOpenDnsSettings = { if (!openNetworkSettings(context)) container.report(LogLevel.WARNING, "Couldn't open network settings") },
+            onShare = { if (!share(context, it)) container.log.report(LogLevel.WARNING, "Couldn't share the list", "No app on this phone accepts shared text") },
+            onOpenDnsSettings = { if (!openNetworkSettings(context)) container.log.report(LogLevel.WARNING, "Couldn't open network settings") },
         )
     }
 }

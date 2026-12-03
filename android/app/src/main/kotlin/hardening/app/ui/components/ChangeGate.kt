@@ -51,14 +51,14 @@ class ChangeGate internal constructor(private val container: AppContainer, priva
             Reauth.CHANGES -> container.settings.isOn(AppSettings.ASK_BEFORE_CHANGES)
             Reauth.ALWAYS -> true
         }
-        if (!container.lock.needsReauth(container.lockActive(), ask)) return action()
+        if (!container.lock.appLock.needsReauth(container.lock.isLockEnabled(), ask)) return action()
         // No activity to show the prompt from: refuse rather than skip the check.
-        val host = activity ?: return container.report(LogLevel.WARNING, "Couldn't confirm it's you", "No screen to show the prompt on")
-        container.authenticate(host, "Confirm it's you", "Needed before this change") { result ->
+        val host = activity ?: return container.log.report(LogLevel.WARNING, "Couldn't confirm it's you", "No screen to show the prompt on")
+        container.lock.authenticate(host, "Confirm it's you", "Needed before this change") { result ->
             when (result) {
                 Biometrics.Result.Success -> action()
                 Biometrics.Result.Cancelled -> Unit
-                is Biometrics.Result.Error -> container.report(LogLevel.WARNING, "Couldn't confirm it's you", result.message)
+                is Biometrics.Result.Error -> container.log.report(LogLevel.WARNING, "Couldn't confirm it's you", result.message)
             }
         }
     }

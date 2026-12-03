@@ -32,7 +32,7 @@ fun OverviewRoute(nav: Navigator) {
     val vm = viewModel {
         // The brand's default bundle first, then from the smallest preset to the largest (Maximum last).
         val first = container.brand.defaultBundle
-        val ordered = container.brandBundles.sortedWith(compareBy({ it.id != first }, { it.controls.size }))
+        val ordered = container.visibleBundles.sortedWith(compareBy({ it.id != first }, { it.controls.size }))
         OverviewViewModel(audit, ordered.map { BundleSummary(it.id, it.title, it.summary, it.controls.size) })
     }
     val state by vm.uiState.collectAsStateWithLifecycle()

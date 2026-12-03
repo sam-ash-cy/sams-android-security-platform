@@ -25,8 +25,8 @@ import java.util.Date
 @Composable
 fun AppLogRoute(nav: Navigator) {
     val container = appContainer()
-    val entries = remember { container.events.entries() }
-    LaunchedEffect(Unit) { container.markLogSeen() }
+    val entries = remember { container.log.events.entries() }
+    LaunchedEffect(Unit) { container.log.markLogSeen() }
     AppScaffold(title = "App log", nav = nav, showProblemBanner = false) { padding ->
         AppLogScreen(entries, padding, titleOf = { id -> container.catalogue[id.substringBefore('@')]?.title })
     }

@@ -28,7 +28,7 @@ class BackgroundCheckWorker(context: Context, params: WorkerParameters) : Corout
         container.shizuku.refresh()
         val shizukuReady = withTimeoutOrNull(SHIZUKU_WAIT_MS) { container.shizuku.state.first { it == ShizukuState.READY } } != null
         runCatching { container.changes.checkDrift() }
-        val drift = container.events.entries()
+        val drift = container.log.events.entries()
             .filter { it.title == ChangeManager.DRIFT_TITLE }
             .map { e -> e.atEpochMs to (e.controlId?.let { id -> container.catalogue[id.substringBefore('@')]?.title ?: id } ?: "A setting") }
         val s = container.settings
@@ -38,10 +38,10 @@ class BackgroundCheckWorker(context: Context, params: WorkerParameters) : Corout
             if (s.isOn(AppSettings.NOTIFY_OLD_PATCH)) add(BackgroundChecks.Kind.OLD_PATCH)
         }
         val outcome = BackgroundChecks.check(
-            container.backgroundSeen(), notify, drift, shizukuReady, Build.VERSION.SECURITY_PATCH,
+            container.prefs.backgroundSeen(), notify, drift, shizukuReady, Build.VERSION.SECURITY_PATCH,
             TimeUnit.MILLISECONDS.toDays(System.currentTimeMillis()),
         )
-        container.saveBackgroundSeen(outcome.seen)
+        container.prefs.saveBackgroundSeen(outcome.seen)
         outcome.alerts.forEach { Notifier.post(applicationContext, it, container.brand.appName) }
         return Result.success()
     }
