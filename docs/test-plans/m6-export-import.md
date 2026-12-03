@@ -17,6 +17,10 @@ Branch `feat/platform-coverage`. ADR 0010 and 0018 (Update M6).
 | `ProfilesTest.settingsCanOnlyGetStronger` | turning on allowed; turning off a protection, `lock_app` and bad values refused |
 | `ProfilesTest.brandLockedSettingsAreKept` | "theme: set by your organisation" |
 | `BundlesTest.choicesFromAProfileAreWritten` | the picked option is written; one outside the options fails |
+| `BundlesTest.applyThenUndoRestoresEveryValue` | bundle Undo counts and undoes only changes tagged with its id |
+| `BundlesTest.undoLeavesAChangeMadeByHandToTheSameControl` | a hand change to a bundle control stays after bundle Undo |
+| `BundlesTest.bundleIdSurvivesARestartAndOldFilesStillLoad` | `bundleId` is stored; a file without it loads as null |
+| `BundleStateTest.importedChoiceIsShownOnItsRow` | "Set to …" (with "May break") on the preview row |
 | `AuditReportTest` (2) | headings, counts, order, no values, `\|` and line breaks escaped |
 | `AppSettingsTest.protectedRowsAndUnknownNamesRejected` | a brand may hide `profiles` |
 
@@ -30,3 +34,6 @@ Branch `feat/platform-coverage`. ADR 0010 and 0018 (Update M6).
 6. **Brand.** On a brand with `"hidden": ["profiles"]`: Export and Import are gone, Save audit report stays.
 7. **Lock.** With the app lock on and a 1-minute delay, export: returning from the picker doesn't ask to unlock. Import with "Ask again before changes" on: asks once before Import.
 8. **Process death.** Import, then on the preview run `adb shell am kill <package>` from the background and reopen: the preview shows "Bundle not found"; nothing was applied. Import again.
+9. **Chosen option.** Export with Screen timeout set to 30 seconds, change it to 10 minutes, import: the preview row reads "Set to 30 seconds".
+10. **Rotation.** Import, and rotate while the "Import profile?" dialog is open: it stays, and Import still works. Save a report and rotate straight away: "Report saved." still shows.
+11. **Bundle Undo scope.** Turn on one Recommended setting on its own page, then apply Recommended. Tap Undo N on the bundle: N doesn't count that setting, and it stays hardened. The Audit log still lists it under changes you can undo.

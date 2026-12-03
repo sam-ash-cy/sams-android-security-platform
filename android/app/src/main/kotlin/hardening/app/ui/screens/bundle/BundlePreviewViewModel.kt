@@ -12,6 +12,7 @@ import hardening.core.Evaluator
 import hardening.core.Mechanism
 import hardening.core.Status
 import hardening.core.Tier
+import hardening.core.ValueText
 import hardening.store.BundlePlanner
 import hardening.store.BundleRunner
 import hardening.store.BundleStep
@@ -42,7 +43,7 @@ data class BundlePreviewUi(
     val toApply: List<BundleRowUi>,
     val done: List<BundleRowUi>,
     val skipped: List<BundleRowUi>,
-    /** Changes to this bundle's controls that Undo can restore. */
+    /** Changes this bundle made that Undo can restore; changes made by hand aren't counted. */
     val undoable: Int,
     val needsAccess: Boolean,
     /** Some controls would be applied once Shizuku is running. */
@@ -77,7 +78,7 @@ class BundlePreviewViewModel(
     private val runState = MutableStateFlow(RunState())
 
     val uiState: StateFlow<BundlePreviewUiState> = combine(audit.state, runState) { load, act ->
-        when (val s = toUi(load, bundle, controls, undoable = runner.undoable(controls.map { it.id }), canWriteSettings = canWriteSettings(), choices = choices)) {
+        when (val s = toUi(load, bundle, controls, undoable = bundle?.let { runner.undoable(it.id) } ?: 0, canWriteSettings = canWriteSettings(), choices = choices)) {
             is BundlePreviewUiState.Content -> s.copy(bundle = s.bundle.copy(busy = act.busy, message = act.message))
             else -> s
         }
@@ -89,10 +90,10 @@ class BundlePreviewViewModel(
     /** Applies the plan built from the latest audit, so the preview and the writes always agree. */
     fun applyBundle() = launchChange { snapshot ->
         val steps = plan(snapshot, controls, canWriteSettings(), choices)
-        ChangeMessages.bundleApplied(runner.apply(steps, bundle?.title?.takeIf { autoRestorePoint() }), skipped = steps.count { it is BundleStep.Skip })
+        ChangeMessages.bundleApplied(runner.apply(steps, bundle?.title?.takeIf { autoRestorePoint() }, bundle?.id), skipped = steps.count { it is BundleStep.Skip })
     }
 
-    fun undoBundle() = launchChange { _ -> ChangeMessages.bundleUndone(runner.undo(controls.map { it.id })) }
+    fun undoBundle() = launchChange { _ -> ChangeMessages.bundleUndone(bundle?.let { runner.undo(it.id) }.orEmpty()) }
 
     private fun launchChange(action: (AuditSnapshot) -> UiText) {
         val snapshot = (audit.state.value as? AuditLoad.Ready)?.snapshot ?: return
@@ -114,6 +115,18 @@ class BundlePreviewViewModel(
     }
 
     companion object {
+        /** An imported profile's option is shown, so the user sees the value they confirm, not only the control. */
+        private fun applyNote(step: BundleStep.Apply): UiText? {
+            val choice = step.choice?.let { ValueText.label(step.control, it) }
+            val breaks = step.control.breaks
+            return when {
+                choice != null && breaks != null -> UiText.res(R.string.bundle_set_to_may_break, choice, breaks)
+                choice != null -> UiText.res(R.string.bundle_set_to, choice)
+                breaks != null -> UiText.res(R.string.bundle_may_break, breaks)
+                else -> null
+            }
+        }
+
         fun plan(s: AuditSnapshot, controls: List<Control>, canWriteSettings: Boolean, choices: Map<String, String> = emptyMap()): List<BundleStep> = BundlePlanner.plan(
             controls,
             s.tier,
@@ -146,7 +159,7 @@ class BundlePreviewViewModel(
                     BundlePreviewUi(
                         title = bundle.title,
                         summary = bundle.summary,
-                        toApply = steps.filterIsInstance<BundleStep.Apply>().map { row(it, it.control.breaks?.let { b -> UiText.res(R.string.bundle_may_break, b) }) },
+                        toApply = steps.filterIsInstance<BundleStep.Apply>().map { row(it, applyNote(it)) },
                         done = steps.filterIsInstance<BundleStep.Done>().map { row(it, null) },
                         skipped = steps.filterIsInstance<BundleStep.Skip>().map { row(it, UiText.Raw(it.reason)) },
                         undoable = undoable,

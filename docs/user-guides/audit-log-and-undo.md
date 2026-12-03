@@ -12,7 +12,7 @@ There are two logs, both in the menu (three dots):
 | What to undo | Where |
 |---|---|
 | One setting | Its page: turn the switch off, or tap **Undo**. Or **Undo this change** in the Audit log. |
-| One bundle | The bundle's page: tap **Undo N**. Only that bundle's changes are undone. |
+| One bundle | The bundle's page: tap **Undo N**. Only the changes that bundle made are undone, not ones you made on a setting's own page. |
 | Everything | Audit log: tap **Undo all**. |
 | Back to a moment in time | Audit log: **Restore to this point** on a restore point. |
 

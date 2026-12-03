@@ -22,7 +22,7 @@ class ShellChangeManager(
 ) {
     private data class Current(val state: String, val uid: Int?)
 
-    fun apply(c: Control, app: String?): ChangeResult {
+    fun apply(c: Control, app: String?, bundleId: String? = null): ChangeResult {
         DenyList.violation(c)?.let { return ChangeResult.Failed(it) }
         val t = try {
             ShellCommands.target(c, app)
@@ -45,7 +45,7 @@ class ShellChangeManager(
             return ChangeResult.Failed("The current state can't be restored safely, so it was left alone")
         }
         try {
-            store.record(snapshot(id, t, now.state, want, SnapshotKind.APPLY))
+            store.record(snapshot(id, t, now.state, want, SnapshotKind.APPLY).copy(bundleId = bundleId))
         } catch (_: Exception) {
             return ChangeResult.Failed("Couldn't save the undo snapshot, so nothing was changed")
         }

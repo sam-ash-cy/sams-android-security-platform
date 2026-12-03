@@ -505,6 +505,8 @@
     <string name="bundle_left_for_you">Left for you</string>
     <string name="bundle_already_hardened">Already hardened</string>
     <string name="bundle_may_break">May break: %1$s</string>
+    <string name="bundle_set_to">Set to %1$s</string>
+    <string name="bundle_set_to_may_break">Set to %1$s. May break: %2$s</string>
     <string name="bundle_stopped">Stopped: %1$s</string>
 
     <!-- Domain list (blocklists) -->

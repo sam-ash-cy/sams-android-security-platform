@@ -66,7 +66,7 @@ If the switch is greyed out, the line under it says why, for example "Grant secu
 
 Items are left for you with a reason, such as "Needs Shizuku", "Change it in Settings", "Not on this device" or "Applies per app. Choose the app on its page". If a banner says **Set up access** or **Set up Shizuku**, tap it to open Setup and get more of the bundle applied.
 
-To undo, tap **Undo N** on the same bundle page. It undoes only this bundle's changes. See [Audit log and undo](audit-log-and-undo.md) for other ways.
+To undo, tap **Undo N** on the same bundle page. It undoes only the changes this bundle made. A setting you changed yourself on its own page, or with another bundle, stays as it is; undo it from its page or the Audit log. An imported profile's page shows the value it picked, for example "Set to 30 seconds". See [Audit log and undo](audit-log-and-undo.md) for other ways.
 
 ## If something goes wrong
 

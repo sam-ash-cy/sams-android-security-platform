@@ -29,7 +29,7 @@ Package `hardening.store`.
 - `EventLog`, `LogEntry`, `LogLevel`; `FileEventLog` keeps the newest entries in one JSON file. A broken log is replaced, since nothing depends on it to undo.
 - `LogRetention`: age and count limits for both logs. `prune(now, maxAgeMs)` and `clear()` on both stores. The audit history never drops a snapshot `pending()` returns, so Undo still works after pruning or clearing.
 - `BundlePlanner.plan(...)` returns a `BundleStep` per control: apply, already hardened, or skipped with a reason. Nothing touches the device.
-- `BundleRunner.apply(steps, title)` writes each step through `ChangeManager` and makes a restore point first. `undo(controlIds)` undoes only that bundle's changes.
+- `BundleRunner.apply(steps, title, bundleId)` writes each step through `ChangeManager`, tagging each APPLY snapshot with `bundleId`, and makes a restore point first. `undo(bundleId)` and `undoable(bundleId)` cover only pending changes with that tag, so a change made by hand to the same control is left alone.
 
 ## How to test
 ```sh

@@ -49,3 +49,10 @@ The store can export and import its data as JSON, so a hardened profile can move
 - The app stores the build fingerprint in its preferences (`build_fingerprint`). On the first start after it changes, it logs "Android was updated" at info level (no banner). The audit runs on every start and every return to the app, so no separate re-audit is needed; the drift check then logs any change the update reset.
 - Settings-only controls (an `intent` mechanism, or `info` with no source) show "I've changed it in Settings" on their page. A confirmation is stored per control as `<epochMs>|<fingerprint>` in the app-internal `confirmations` preferences file. While the fingerprint matches, the control reads "You confirmed you changed this in Settings". After an OS update it reads "Confirm again: Android was updated since you confirmed this", with a "Confirm again" button. "Not changed after all" clears it.
 - Confirmations never change the score: these controls stay "check yourself", because the app only scores what it has read.
+
+## Update (bundle undo scope, 2026-12-03)
+- `Snapshot` has an optional `bundleId`. `BundleRunner.apply` sets it on each APPLY snapshot a bundle writes; changes made on a control's page leave it null.
+- A bundle's Undo now restores only pending changes with its own `bundleId`. Before this it restored every pending change to the bundle's controls, including ones made by hand. Those stay for the control's page or the audit log's Undo and Undo all.
+- If a bundle writes a control that already had a pending change made by hand, the hand change stays pending (it holds the original value), so bundle Undo leaves that control alone.
+- Files written before this have no `bundleId` and load as null (`ignoreUnknownKeys` and a default). An older build reading a newer file ignores the field.
+- Each import gets its own bundle id (`profile-<epochMs>`), so a later import's preview can't undo an earlier one's changes.

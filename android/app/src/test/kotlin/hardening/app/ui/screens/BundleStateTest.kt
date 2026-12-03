@@ -47,6 +47,16 @@ class BundleStateTest {
         assertFalse(s.bundle.needsAccess)
     }
 
+    @Test fun importedChoiceIsShownOnItsRow() {
+        val picked = w.copy(options = listOf("0", "2"), breaks = "Nearby share")
+        val s = BundlePreviewViewModel.toUi(
+            snapshot(Tier.WRITE_SECURE_SETTINGS), bundle, listOf(picked, done, list), undoable = 0, canWriteSettings = true, choices = mapOf("w.key" to "2"),
+        ) as BundlePreviewUiState.Content
+        assertEquals(UiText.res(R.string.bundle_set_to_may_break, "2", "Nearby share"), s.bundle.toApply.single().note)
+        val plain = BundlePreviewViewModel.toUi(snapshot(Tier.WRITE_SECURE_SETTINGS), bundle, controls, undoable = 0, canWriteSettings = true) as BundlePreviewUiState.Content
+        assertEquals(null, plain.bundle.toApply.single().note)
+    }
+
     @Test fun readOnlyAccessAsksForSetup() {
         val s = BundlePreviewViewModel.toUi(snapshot(Tier.NONE), bundle, controls, undoable = 0, canWriteSettings = false) as BundlePreviewUiState.Content
         assertTrue(s.bundle.toApply.isEmpty())

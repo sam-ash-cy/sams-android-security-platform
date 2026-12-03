@@ -8,10 +8,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.res.stringResource
 import hardening.app.R
 import hardening.app.BuildConfig
@@ -50,15 +51,29 @@ class DataActions internal constructor(
     val clearAuditLog: () -> Unit,
 )
 
-private enum class ClearTarget { APP_LOG, AUDIT_LOG }
+internal enum class ClearTarget { APP_LOG, AUDIT_LOG }
+
+/**
+ * The open dialog, the parsed profile and the last message. Held in the Settings entry's ViewModel, not in
+ * `remember`, so rotating the phone keeps them, and a save or clear that is still running finishes and shows its
+ * message on the new screen. Process death drops them; nothing is written until the user confirms, so they pick the file again.
+ */
+internal class DataActionsState : ViewModel() {
+    var message by mutableStateOf<UiText?>(null)
+    var clearing by mutableStateOf<ClearTarget?>(null)
+    var pending by mutableStateOf<ImportedProfile?>(null)
+}
 
 @Composable
 fun rememberDataActions(container: AppContainer, nav: Navigator, gate: ChangeGate): DataActions {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var message by remember { mutableStateOf<UiText?>(null) }
-    var clearing by remember { mutableStateOf<ClearTarget?>(null) }
-    var pending by remember { mutableStateOf<ImportedProfile?>(null) }
+    // The application context: work in the ViewModel's scope can outlive this Activity.
+    val context = LocalContext.current.applicationContext
+    val state = viewModel { DataActionsState() }
+    // Work outlives the screen, so a rotation mid-save doesn't cancel it or lose its message.
+    val scope = state.viewModelScope
+    var message by state::message
+    var clearing by state::clearing
+    var pending by state::pending
 
     fun ready() = (container.audit.state.value as? AuditLoad.Ready)?.snapshot
 

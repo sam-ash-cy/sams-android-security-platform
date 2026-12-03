@@ -30,6 +30,11 @@ data class Snapshot(
     val kind: SnapshotKind = SnapshotKind.APPLY,
     /** Name of a restore point; null for every other kind. */
     val label: String? = null,
+    /**
+     * The bundle that made this APPLY, so the bundle's Undo leaves changes made on a control's own page alone
+     * (ADR 0007 Update). Null for a change made by hand, for every other kind, and in files written before it.
+     */
+    val bundleId: String? = null,
 )
 
 /** Storage for snapshots. Platform implementations keep it in app-internal storage only. */
