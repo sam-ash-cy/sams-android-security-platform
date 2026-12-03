@@ -35,3 +35,11 @@ Research: [Compose app UI and navigation](../../reports/Compose%20app%20UI%20and
 - Navigation is a list, so it can be unit-tested without a device.
 - The sealed renderer makes the catalogue the growth path, so the catalogue schema and its CI test matter more than navigation code.
 - Deep-link handling must stay validated; it is reviewed with the rest of the input boundaries (ADR 0010).
+
+## Update (platform coverage M3a, 2026-12-03)
+- `Route.Settings` is added. The overflow menu is now Setup, Settings, Audit log, App log, About, and About has an "App settings" row. There is still no bottom bar (ADR 0018).
+
+## Update (platform coverage M4, 2026-12-03)
+- Setup is split in two. `Route.SetupWizard(needsShizuku, welcome)` is a one-step-per-page wizard: Welcome (first run only), then Get Shizuku, Wireless debugging, Start Shizuku, Allow access, and a "You're set" summary. `Route.Setup` is now the access status page reached from the menu, with one next action per state (for example "Start Shizuku again" after a restart).
+- The wizard has no step state of its own. `SetupFlow.step` works the page out from live access state, so returning from Shizuku or Settings moves it on and back leaves it at any step. Only Wireless debugging can't always be read, so the user can also say it's on.
+- Setup is no longer "rarely visited": first run opens the wizard on top of Overview, and Control Detail, Bundle Preview and the Overview banner have a "Set up access" button that opens it. `needsShizuku` is true when hidden settings access alone isn't enough.

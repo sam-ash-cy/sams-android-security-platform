@@ -12,8 +12,8 @@ import hardening.core.Tier
 sealed interface BundleStep {
     val control: Control
 
-    /** Will be written through [ChangeManager] (snapshot, write, read back). */
-    data class Apply(override val control: Control) : BundleStep
+    /** Will be written through [ChangeManager] (snapshot, write, read back); [choice] is one of its `options`. */
+    data class Apply(override val control: Control, val choice: String? = null) : BundleStep
     /** Already at its hardened value; nothing to do. */
     data class Done(override val control: Control) : BundleStep
     /** Left alone, with the reason shown to the user. */
@@ -43,9 +43,11 @@ object BundlePlanner {
         // Settings writes need the app's own grant even at tier `shizuku` (ADR 0006).
         canWriteSettings: Boolean = tier == Tier.WRITE_SECURE_SETTINGS,
         unset: Set<String> = emptySet(),
+        /** Options picked for some controls, e.g. by an imported profile; checked again when written. */
+        choices: Map<String, String> = emptyMap(),
     ): List<BundleStep> = controls.map { c ->
         skipReason(c, tier, canWriteSettings, available, passing, unset)?.let { BundleStep.Skip(c, it) }
-            ?: if (c.id in passing) BundleStep.Done(c) else BundleStep.Apply(c)
+            ?: if (c.id in passing) BundleStep.Done(c) else BundleStep.Apply(c, choices[c.id])
     }
 
     /**
@@ -85,20 +87,23 @@ object BundlePlanner {
 class BundleRunner(private val changes: ChangeManager) {
     /**
      * Writes each [BundleStep.Apply] in order. One failure never stops the rest. When [title] is given and
-     * there is something to write, a restore point named after the bundle is made first.
+     * there is something to write, a restore point named after the bundle is made first. Each write is tagged
+     * with [bundleId], so [undo] can tell it from a change made by hand.
      */
-    fun apply(steps: List<BundleStep>, title: String? = null): List<Pair<Control, ChangeResult>> {
+    fun apply(steps: List<BundleStep>, title: String? = null, bundleId: String? = null): List<Pair<Control, ChangeResult>> {
         val writes = steps.filterIsInstance<BundleStep.Apply>()
         if (title != null && writes.isNotEmpty()) changes.createRestorePoint("Before $title")
-        return writes.map { it.control to changes.apply(it.control, null) }
+        return writes.map { it.control to changes.apply(it.control, null, it.choice, bundleId) }
     }
 
-    /** Restores every pending change to [controlIds], newest first, like "Undo all" limited to one bundle. */
-    fun undo(controlIds: Collection<String>): Map<String, ChangeResult> {
-        val ids = controlIds.toSet()
-        return changes.pending().values.filter { it.controlId in ids }.sortedByDescending { it.atEpochMs }
-            .associate { it.controlId to changes.revert(it.controlId) }
-    }
+    /**
+     * Restores each pending change [bundleId] made, newest first. A change to the same controls made on a
+     * control's own page, by another bundle or by a restore point is left for the audit log's Undo.
+     */
+    fun undo(bundleId: String): Map<String, ChangeResult> =
+        ownPending(bundleId).sortedByDescending { it.atEpochMs }.associate { it.controlId to changes.revert(it.controlId) }
 
-    fun undoable(controlIds: Collection<String>): Int = changes.pending().keys.count { it in controlIds }
+    fun undoable(bundleId: String): Int = ownPending(bundleId).size
+
+    private fun ownPending(bundleId: String) = changes.pending().values.filter { it.bundleId == bundleId }
 }

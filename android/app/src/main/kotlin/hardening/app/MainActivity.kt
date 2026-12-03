@@ -1,12 +1,27 @@
 package hardening.app
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import hardening.core.AppSettings
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import hardening.app.security.Biometrics
+import hardening.app.ui.resolve
+import hardening.app.ui.screens.lock.LockScreen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import hardening.app.ui.navigation.AppNavDisplay
@@ -14,18 +29,72 @@ import hardening.app.ui.navigation.DeepLinks
 import hardening.app.ui.navigation.Route
 import hardening.app.ui.theme.AppTheme
 
-class MainActivity : ComponentActivity() {
+/** A FragmentActivity because BiometricPrompt needs one for the app lock (ADR 0018). */
+class MainActivity : FragmentActivity() {
     private val container get() = (application as HardeningApplication).container
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Before any prompt, and on every recreation, so a prompt left open by a rotation still reports back.
+        container.lock.attach(this)
         start = initialStack()
         if (savedInstanceState == null) offerSetupOnce()
+        // Window protections follow the Settings page (ADR 0018) for as long as the activity lives.
+        container.settings.values.onEach(::applyWindowSettings).launchIn(lifecycleScope)
+        container.lock.refreshLock()
         setContent {
-            // A new link resets the stack; rotation keeps the same key, so the saved stack is restored.
-            AppTheme(accent = container.brand.accent) { key(start) { AppNavDisplay(start) } }
+            val theme = container.settings.values.collectAsStateWithLifecycle().value[AppSettings.THEME]
+            val dark = when (theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+            // Not lifecycle-aware: onStop may lock, and the first frame back must already be the lock screen.
+            val locked = container.lock.locked.collectAsState().value
+            // Keeps the back stack's saved state while the app is locked and its screens aren't composed.
+            val saved = rememberSaveableStateHolder()
+            AppTheme(darkTheme = dark, accent = container.brand.accent) {
+                if (locked) {
+                    val message = container.lock.unlockError.collectAsState().value
+                    val method = remember { Biometrics.method(this).resolve(this) }
+                    val promptTitle = stringResource(R.string.lock_prompt_title, container.brand.appName)
+                    LockScreen(container.brand.appName, method, message) {
+                        container.lock.unlock(this, promptTitle)
+                    }
+                } else {
+                    // A new link resets the stack; rotation keeps the same key, so the saved stack is restored.
+                    saved.SaveableStateProvider("app") { key(start) { AppNavDisplay(start) } }
+                }
+            }
         }
+    }
+
+    override fun onDestroy() {
+        container.lock.detach()
+        super.onDestroy()
+    }
+
+    /** The lock times from when the app leaves the screen (ADR 0018). */
+    override fun onStart() {
+        super.onStart()
+        container.lock.onAppShown()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // A rotation stops and starts the activity; it isn't leaving the app.
+        if (!isChangingConfigurations) container.lock.onAppHidden()
+    }
+
+    /**
+     * Hide in Recents uses setRecentsScreenshotEnabled on Android 13+, else FLAG_SECURE, which also blocks
+     * screenshots. Overlay hiding needs Android 12 and the normal HIDE_OVERLAY_WINDOWS permission.
+     */
+    private fun applyWindowSettings(values: Map<String, String>) {
+        // With the lock on, Recents never shows a screen the lock is there to hide.
+        val hideRecents = values[AppSettings.HIDE_IN_RECENTS] == "true" || values[AppSettings.LOCK_APP] == "true"
+        val noScreenshots = values[AppSettings.BLOCK_SCREENSHOTS] == "true"
+        val secure = noScreenshots || (hideRecents && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
+        if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!hideRecents)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setHideOverlayWindows(values[AppSettings.BLOCK_OVERLAYS] == "true")
     }
 
     /** singleTop: a link while the app is open replaces the stack instead of opening a second copy. */
@@ -44,19 +113,13 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * First launch without write access opens Setup over Overview, once. The app needs no runtime
-     * permission dialogs: write access comes from adb or Shizuku, which Setup walks through.
+     * First launch without write access opens the Setup wizard's welcome over Overview until the user makes a
+     * choice there (the wizard marks it). The app needs no runtime permission dialogs: write access comes
+     * from Shizuku or a computer, which the wizard walks through.
      */
     private fun offerSetupOnce() {
-        if (start != listOf(Route.Overview) || container.canWriteSettings()) return
-        val prefs = getSharedPreferences("app", MODE_PRIVATE)
-        if (prefs.getBoolean(SETUP_OFFERED, false)) return
-        prefs.edit().putBoolean(SETUP_OFFERED, true).apply()
-        start = listOf(Route.Overview, Route.Setup)
-    }
-
-    private companion object {
-        const val SETUP_OFFERED = "setup_offered"
+        if (start != listOf(Route.Overview) || container.canWriteSettings() || container.prefs.setupOffered) return
+        start = listOf(Route.Overview, Route.SetupWizard(welcome = true))
     }
 
     /** A validated deep link becomes the starting stack; anything else starts at Overview. */

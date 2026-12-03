@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import hardening.core.AppSettings
 import hardening.core.Brand
 
 /** Loads the real catalogue/ directory: schema-shaped, deny-list clean, bundles resolve (ADR 0010, 0014). */
@@ -19,6 +20,7 @@ class RepoCatalogueTest {
         val brands = texts("brands").map { Catalogue.json.decodeFromString(Brand.serializer(), it) }
         assertTrue(brands.any { it.id == "default" }, "default brand missing")
         brands.forEach { b ->
+            b.settings?.let { assertEquals(emptyList(), AppSettings.violations(it), "${b.id}: settings block") }
             assertTrue(b.defaultBundle in catalogue.bundles.map { it.id }, "${b.id}: unknown bundle ${b.defaultBundle}")
             b.hiddenControls.forEach { assertTrue(catalogue[it] != null, "${b.id}: unknown control $it") }
             val categories = catalogue.files.map { it.category }
@@ -64,6 +66,26 @@ class RepoCatalogueTest {
         assertEquals(emptyList(), bad)
     }
 
+    /** Controls ADR 0015 names by behaviour. Add an id here when a promised control lands (M7 adds more). */
+    @Test fun adr0015NamedControlsExist() {
+        val named = listOf(
+            "android.advanced-protection", "install.device-admins", "perm.background-data", "perm.clipboard-read",
+            "perm.hibernation", "sensor.camera-kill", "sensor.mic-kill", "radio.2g-off", "radio.nfc-off",
+        )
+        assertEquals(emptyList(), named.filter { catalogue[it] == null })
+    }
+
+    /** Auto-revoke protects when allowed; without an explicit `allow` the app would write `ignore` (turning it off). */
+    @Test fun hibernationHardensToAllow() = assertEquals("allow", catalogue["perm.hibernation"]?.hardened)
+
+    /** Tier `shizuku` must mean the app changes it with Shizuku, so Settings-only mechanisms can't claim it. */
+    @Test fun shizukuTierMatchesMechanism() {
+        val bad = catalogue.controls.filter { it.tier == hardening.core.Tier.SHIZUKU }
+            .filter { it.mechanism is hardening.core.Mechanism.Intent || it.mechanism is hardening.core.Mechanism.Info }
+            .map { it.id }
+        assertEquals(emptyList(), bad)
+    }
+
     @Test fun catalogueCoversV1Categories() {
         assertTrue(catalogue.controls.size >= 110, "expected the ADR 0015 v1 catalogue, got ${catalogue.controls.size}")
         assertEquals(10, catalogue.files.size)
@@ -80,6 +102,30 @@ class RepoCatalogueTest {
         val all = catalogue.visible("android", 36, "samsung", showExperimental = true)
         val safe = catalogue.visible("android", 36, "samsung")
         assertTrue(safe.size <= all.size)
+    }
+
+    /** M7: Caution packages are listed only with "Show advanced controls" on, and no bundle may include one. */
+    @Test fun cautionPackagesNeedShowAdvanced() {
+        val caution = catalogue.controls.filter(Catalogue::isAdvanced).map { it.id }.toSet()
+        assertTrue(caution.isNotEmpty())
+        assertTrue(caution.all { it.startsWith("pkg.caution.") }, "only Caution packages should be advanced: $caution")
+        assertTrue(catalogue.visible("android", 36, "samsung").none { it.id in caution })
+        assertEquals(caution, catalogue.visible("android", 36, "samsung", showAdvanced = true).map { it.id }.filter { it in caution }.toSet())
+        val bad = hardening.core.Bundle("x", "X", "S", listOf("pkg.caution.dqagent"))
+        assertTrue(Catalogue(catalogue.files, listOf(bad)).validate().any { "includes advanced pkg.caution.dqagent" in it })
+    }
+
+    /** M7: the cheap keys from the platform coverage report exist, Android 16-only ones are hidden until checked. */
+    @Test fun platformCoverageKeysExist() {
+        listOf("privacy.clipboard-access-notice", "dev.gpu-debug-app-unset", "dev.global-proxy-host-unset", "radio.wifi-direct-name",
+            "radio.airplane-toggleable", "radio.captive-portal-https-default", "radio.captive-portal-http-default", "radio.captive-portal-https",
+            "lock.otp-redaction-wifi", "adb.disconnect-on-revoke", "samsung.theft.failed-auth-lock", "samsung.theft.security-delay",
+        ).forEach { assertTrue(catalogue[it] != null, "missing $it") }
+        // Keys that aren't @Readable and whose namespace isn't confirmed stay experimental and Android 16+.
+        listOf("lock.otp-redaction-wifi", "adb.disconnect-on-revoke").forEach {
+            assertEquals(hardening.core.Confidence.UNVERIFIED, catalogue[it]!!.confidence)
+            assertEquals(36, catalogue[it]!!.minOs)
+        }
     }
 
     /** M5: the ADR 0015 bundles exist, and every list a control names ships with the APK. */

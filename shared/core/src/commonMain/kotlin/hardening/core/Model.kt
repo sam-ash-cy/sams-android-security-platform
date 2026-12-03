@@ -110,6 +110,8 @@ data class Brand(
     val defaultBundle: String = "recommended",
     /** Optional single accent for state, as "#RRGGBB" per theme (ADR 0008, 0009); null keeps the app monochrome. */
     val accent: Accent? = null,
+    /** Defaults, locks and hidden rows for the app's own Settings page (ADR 0018). */
+    val settings: BrandSettings? = null,
 )
 
 @Serializable

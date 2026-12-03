@@ -436,18 +436,23 @@
       "summary": "Only Find My Mobile and Google should be device admins.",
       "category": "debug-install",
       "mechanism": {
-        "type": "info"
+        "type": "info",
+        "source": "device_admin:packages"
       },
-      "tier": "shizuku",
+      "tier": "settings_ui",
       "risk": "medium",
-      "details": "Device admin apps can lock or wipe the phone and enforce policies. Only Find My Mobile, Google and your work apps should be listed. Check this in Settings. Not confirmed on every phone.",
+      "details": "Device admin apps can lock or wipe the phone and enforce policies. Only Find My Mobile, Google and your work apps should be listed. The list comes from Android's device policy service. Remove an admin in Settings.",
       "pros": [
         "Spots apps holding powerful admin rights."
       ],
       "cons": [
         "Removing an admin app can break remote lock or work access."
       ],
-      "confidence": "unverified",
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "sources": [
         "reports/Android security toggle catalogue.md"
       ]
@@ -473,6 +478,101 @@
       "confidence": "partial",
       "sources": [
         "reports/Android security toggle catalogue.md"
+      ]
+    },
+    {
+      "id": "dev.gpu-debug-app-unset",
+      "title": "No GPU debug app selected",
+      "summary": "Checks no app is set to load GPU debug layers.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "gpu_debug_app"
+      },
+      "hardened": "",
+      "default": "",
+      "tier": "write_secure_settings",
+      "risk": "low",
+      "details": "Developer options can pick an app that loads extra GPU debugging layers. Normally none is selected. Hardening clears it.",
+      "pros": [
+        "No app loads GPU debug code it wasn't shipped with."
+      ],
+      "cons": [
+        "None, unless you're developing graphics apps."
+      ],
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "AOSP Settings.Global.GPU_DEBUG_APP",
+        "reports/Platform coverage and missed features.md"
+      ]
+    },
+    {
+      "id": "dev.global-proxy-host-unset",
+      "title": "No global proxy host",
+      "summary": "Checks no system-wide proxy host is set.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "global_http_proxy_host"
+      },
+      "hardened": "",
+      "default": "",
+      "tier": "write_secure_settings",
+      "risk": "medium",
+      "breaks": "Breaks proxies you set on purpose.",
+      "details": "A global proxy host sends web traffic through another server, usually set by a device manager. Hardening checks none is set and clears it.",
+      "pros": [
+        "Stops traffic being quietly routed through someone else's server."
+      ],
+      "cons": [
+        "Breaks a proxy you or your work set on purpose."
+      ],
+      "confidence": "partial",
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.WIFI_SETTINGS"
+      },
+      "sources": [
+        "AOSP Settings.Global.GLOBAL_HTTP_PROXY_HOST",
+        "reports/Platform coverage and missed features.md"
+      ]
+    },
+    {
+      "id": "adb.disconnect-on-revoke",
+      "title": "End debugging sessions on revoke",
+      "summary": "Ends open USB and wireless debugging sessions when you revoke authorisations.",
+      "category": "debug-install",
+      "mechanism": {
+        "type": "setting",
+        "namespace": "global",
+        "key": "adb_disconnect_sessions_on_revoke"
+      },
+      "hardened": "1",
+      "tier": "write_secure_settings",
+      "risk": "medium",
+      "breaks": "Revoking authorisations stops Shizuku too.",
+      "details": "When you tap Revoke USB debugging authorisations, Android can also end the sessions that are already open. Without this, a computer that is still connected keeps its access.",
+      "pros": [
+        "Revoking really cuts off a connected computer."
+      ],
+      "cons": [
+        "Revoking also stops Shizuku, so this app can't change apps or permissions until you start Shizuku again."
+      ],
+      "confidence": "unverified",
+      "minOs": 36,
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
+      },
+      "sources": [
+        "AOSP Settings.java android16-qpr2-release (not @Readable: needs Shizuku to read)",
+        "reports/Platform coverage and missed features.md"
       ]
     }
   ]

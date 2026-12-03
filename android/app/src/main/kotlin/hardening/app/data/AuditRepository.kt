@@ -1,5 +1,7 @@
 package hardening.app.data
 
+import hardening.core.Confirmation
+import hardening.core.Confirmations
 import hardening.core.Control
 import hardening.core.ControlFile
 import hardening.core.Evaluator
@@ -40,6 +42,9 @@ class AuditRepository(
     private val tier: () -> Tier,
     private val scope: CoroutineScope,
     private val dispatcher: CoroutineDispatcher,
+    /** The user's confirmations of Settings-only controls, and this build's fingerprint (ADR 0007). */
+    private val confirmations: () -> Map<String, Confirmation> = { emptyMap() },
+    private val fingerprint: String = "",
 ) {
     private val mutableState = MutableStateFlow<AuditLoad>(AuditLoad.Loading)
     val state: StateFlow<AuditLoad> = mutableState.asStateFlow()
@@ -51,7 +56,8 @@ class AuditRepository(
         running?.cancel()
         running = scope.launch(dispatcher) {
             val next = try {
-                AuditLoad.Ready(AuditSnapshot(tier(), files(), Evaluator.evaluate(visibleControls(), stateSource)))
+                val findings = Confirmations.annotate(Evaluator.evaluate(visibleControls(), stateSource), confirmations(), fingerprint)
+                AuditLoad.Ready(AuditSnapshot(tier(), files(), findings))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IllegalArgumentException) {

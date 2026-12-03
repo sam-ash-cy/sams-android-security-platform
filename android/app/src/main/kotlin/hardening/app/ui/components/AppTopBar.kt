@@ -1,5 +1,7 @@
 package hardening.app.ui.components
 
+import androidx.compose.ui.res.stringResource
+import hardening.app.R
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
@@ -42,12 +44,12 @@ fun AppTopBar(
         title = { Text(title, maxLines = 1) },
         navigationIcon = {
             if (onBack != null) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.top_bar_back)) }
             }
         },
         actions = {
             if (menu.isNotEmpty()) {
-                IconButton(onClick = { expanded = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "More options") }
+                IconButton(onClick = { expanded = true }) { Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.top_bar_more_options)) }
                 DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                     menu.forEach { item ->
                         DropdownMenuItem(text = { Text(item.label) }, onClick = { expanded = false; item.onClick() })

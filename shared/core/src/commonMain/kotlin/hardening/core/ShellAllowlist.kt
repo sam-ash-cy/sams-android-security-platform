@@ -13,7 +13,8 @@ object ShellAllowlist {
     private val MODE = Regex("^(allow|ignore|deny|default|foreground)$")
     private val PERM = Regex("^android\\.permission\\.[A-Z_]{2,64}$")
     private val ONOFF = Regex("^(enabled|disabled|enable|disable|on|off)$")
-    private val DUMP = Regex("^[a-z_]{2,40}$")
+    // Only services the app parses. A free-form name would let it read e.g. `dumpsys account` (ADR 0010).
+    private val DUMP = Regex("^(sensor_privacy)$")
 
     data class Verb(val template: List<String>, val args: List<Regex>, val write: Boolean)
 

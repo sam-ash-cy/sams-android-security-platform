@@ -21,3 +21,12 @@ Backlog after v1:
 - A Quick Settings tile for the mic and camera kill switches.
 - A scheduled re-audit through WorkManager, with no network.
 - More OEM catalogues, such as Pixel and OnePlus.
+
+## Update (P1 fixes, 2026-12-03)
+- M3's "radios work and revert" is not met: `cmd nfc`, `cmd wifi`, `cmd bluetooth_manager` and `cmd location` syntax is unconfirmed on One UI 8.5, so no radio is written through Shizuku. `radio.nfc-off` now reads NFC through `NfcAdapter.isEnabled` and is changed in Settings (tier `settings_ui`). `sensor.location` is report-only and changed in Settings. The `nfc.state`, `location.set`, `wifi.*` and `bluetooth.state` verbs stay allowlisted but unused until a device check confirms their syntax.
+- `install.device-admins` reads its list from `DevicePolicyManager.getActiveAdmins` (no permission) and is no longer hidden as `unverified`.
+- A catalogue test now requires that tier `shizuku` is never used for `intent` or `info` controls, and that the controls ADR 0015 names exist.
+## Update (platform coverage M1b and M2, 2026-12-03)
+- M1b: the audit reads packages and kill switches through Shizuku while it runs, and the drift check covers Shizuku changes (ADR 0007). Advanced Protection is read through `AdvancedProtectionManager` (ADR 0010). Test plan: `docs/test-plans/platform-coverage-m1b-m2.md`.
+- M2: "Confirm again" for Settings-only controls after an OS update, and an "Android was updated" log entry (ADR 0007).
+- Next: M3 (in-app Settings page, ADR 0018) starts only after review of M1a–M2.

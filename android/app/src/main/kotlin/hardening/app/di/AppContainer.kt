@@ -5,14 +5,15 @@ import android.os.Build
 import hardening.app.BuildConfig
 import hardening.core.Brand
 import hardening.core.Bundle
+import hardening.core.ImportedProfile
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import hardening.app.HardeningApplication
+import hardening.app.R
 import hardening.app.data.AuditRepository
 import hardening.catalogue.Catalogue
 import hardening.core.Control
 import hardening.executors.AndroidStateSource
-import hardening.core.Tier
 import hardening.executors.SettingsWriter
 import hardening.privilege.ShizukuAccess
 import hardening.privilege.TierDetector
@@ -20,28 +21,33 @@ import hardening.core.Mechanism
 import hardening.core.ShellAllowlist
 import hardening.executors.ShellExecutor
 import hardening.store.ShellChangeManager
+import hardening.core.ShellState
+import hardening.core.AppSettings
+import hardening.app.data.SettingsRepository
+import hardening.app.work.BackgroundCheckWorker
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import hardening.core.StateSource
+import hardening.privilege.ShizukuState
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import hardening.store.BundleRunner
 import hardening.store.ChangeManager
 import hardening.store.FileSnapshotStore
-import hardening.store.EventLog
-import hardening.store.FileEventLog
-import hardening.store.LogEntry
+import hardening.store.LogRetention
 import hardening.store.LogLevel
 import hardening.app.data.AuditLoad
+import hardening.app.data.AppLogger
+import hardening.app.data.AppPrefs
+import hardening.app.data.ConfirmationStore
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The container, for Route composables. Stateless Screens never call this. */
+/** The container, for Route composables. Only Routes and the shared AppScaffold call it; Screens take plain state so previews and tests need no container. */
 @Composable
 fun appContainer(): AppContainer = (LocalContext.current.applicationContext as HardeningApplication).container
 
@@ -54,6 +60,12 @@ class AppContainer(context: Context) {
     val shizuku = ShizukuAccess(appContext)
     private val tiers = TierDetector(appContext, shizuku)
     private val shell = ShellExecutor(shizuku::newProcess)
+
+    /** The app log and the banner count of unseen problems. */
+    val log = AppLogger(appContext, appScope)
+
+    /** First-run Setup, the last build seen and what background checks saw. */
+    val prefs = AppPrefs(appContext, appScope, log)
 
     /** Read from the APK's assets only (ADR 0010). Parsing validates it and the deny list. */
     val catalogue: Catalogue by lazy {
@@ -70,7 +82,7 @@ class AppContainer(context: Context) {
     }
 
     /** Bundles narrowed to the controls this brand shows; a bundle left empty is dropped (ADR 0008). */
-    val brandBundles: List<Bundle> by lazy {
+    val visibleBundles: List<Bundle> by lazy {
         catalogue.bundles.map { b ->
             b.copy(controls = b.controls.filter { id ->
                 id !in brand.hiddenControls && catalogue[id]?.category !in brand.hiddenCategories
@@ -78,75 +90,98 @@ class AppContainer(context: Context) {
         }.filter { it.controls.isNotEmpty() }
     }
 
-    /** Controls that apply to this device's OS version and maker, minus any the brand hides. */
-    val visibleControls: List<Control> by lazy {
-        catalogue.visible("android", Build.VERSION.SDK_INT, Build.MANUFACTURER, brand = brand)
+    /**
+     * The last checked import, previewed as a bundle before anything changes (ADR 0010 Update M6). Memory only:
+     * an import isn't kept once the app's process ends.
+     */
+    @Volatile var importedProfile: ImportedProfile? = null
+
+    /**
+     * The app's own settings (ADR 0018). A brand `settings` block that breaks the rules (lowers a security
+     * default, hides a protected row) is ignored and logged; CI rejects such a brand before release.
+     */
+    val settings: SettingsRepository by lazy {
+        val block = brand.settings
+        val problems = block?.let(AppSettings::violations).orEmpty()
+        if (problems.isNotEmpty()) log.report(LogLevel.WARNING, "Brand settings ignored", problems.joinToString("; "))
+        SettingsRepository(appContext.getSharedPreferences("settings", Context.MODE_PRIVATE), block.takeIf { problems.isEmpty() })
     }
 
-    val audit = AuditRepository(
+    /** The app lock (ADR 0018). */
+    val lock = LockController(appContext) { settings }
+
+    @Volatile private var visibleCache: Pair<Pair<Boolean, Boolean>, List<Control>>? = null
+
+    /**
+     * Controls that apply to this device's OS version and maker, minus any the brand hides. Unverified
+     * controls show only with "Show experimental controls" on, Caution packages only with "Show advanced controls".
+     */
+    val visibleControls: List<Control> get() {
+        val flags = settings.isOn(AppSettings.SHOW_EXPERIMENTAL) to settings.isOn(AppSettings.SHOW_ADVANCED)
+        visibleCache?.let { (cached, list) -> if (cached == flags) return list }
+        return catalogue.visible(
+            "android", Build.VERSION.SDK_INT, Build.MANUFACTURER, brand = brand,
+            showExperimental = flags.first, showAdvanced = flags.second,
+        ).also { visibleCache = flags to it }
+    }
+
+    /** Shizuku-tier snapshot, write, read back and undo; also answers the audit's read-only shell reads. */
+    private val shellChanges: ShellChangeManager by lazy {
+        ShellChangeManager(snapshotStore, shell, Build.FINGERPRINT, System::currentTimeMillis)
+    }
+    private val snapshotStore by lazy { FileSnapshotStore(File(appContext.filesDir, "snapshots.json")) }
+
+    /**
+     * Public reads, plus Shizuku reads of packages and kill switches while Shizuku is ready (ADR 0007).
+     * When it isn't, those controls show "Not checked" rather than a guess.
+     */
+    private val stateSource = object : StateSource by AndroidStateSource(appContext) {
+        override fun shellState(c: Control): ShellState =
+            if (shizuku.state.value == ShizukuState.READY) shellChanges.state(c) else ShellState.NotChecked
+    }
+
+    /** Settings-only controls the user said they changed (ADR 0007). A change re-runs the audit. */
+    val confirmationStore: ConfirmationStore = ConfirmationStore(appContext) { audit.refresh() }
+
+    val audit: AuditRepository = AuditRepository(
         files = { catalogue.files },
         visibleControls = { visibleControls },
-        stateSource = AndroidStateSource(appContext),
+        stateSource = stateSource,
         tier = { tiers.current() },
         scope = appScope,
         dispatcher = Dispatchers.Default,
+        confirmations = confirmationStore::confirmations,
+        fingerprint = Build.FINGERPRINT,
     )
 
     /** Snapshot, write, read back, undo (ADR 0007). Snapshots stay in app-internal storage (ADR 0010). */
     val changes: ChangeManager by lazy {
-        val store = FileSnapshotStore(File(appContext.filesDir, "snapshots.json"))
         ChangeManager(
-            store,
+            snapshotStore,
             SettingsWriter(appContext.contentResolver),
             Build.FINGERPRINT,
-            shell = ShellChangeManager(store, shell, Build.FINGERPRINT, System::currentTimeMillis),
-            log = events,
+            shell = shellChanges,
+            log = log.events,
             clock = System::currentTimeMillis,
         )
-    }
-
-    /** What the app did and what went wrong, newest last. App-internal storage only (ADR 0010). */
-    val events: EventLog by lazy { FileEventLog(File(appContext.filesDir, "events.json")) }
-
-    private val prefs by lazy { appContext.getSharedPreferences("app", Context.MODE_PRIVATE) }
-    private val problemsFlow = MutableStateFlow(0)
-
-    /** Warnings and errors logged since the user last opened the log; drives the banner. */
-    val unseenProblems: StateFlow<Int> = problemsFlow.asStateFlow()
-
-    private fun countUnseen() {
-        val seen = prefs.getLong(LOG_SEEN_AT, 0L)
-        problemsFlow.value = events.entries().count { it.level != LogLevel.INFO && it.atEpochMs > seen }
-    }
-
-    /**
-     * Writes a warning or error to the app log (ADR 0007) and updates the banner. For failures outside
-     * [changes], which logs its own. The same problem twice in a row is written once.
-     */
-    fun report(level: LogLevel, title: String, detail: String = "", controlId: String? = null) {
-        appScope.launch(Dispatchers.IO) {
-            val last = events.entries().lastOrNull()
-            if (last == null || last.title != title || last.detail != detail || last.controlId != controlId) {
-                runCatching { events.add(LogEntry(System.currentTimeMillis(), level, title, detail, controlId)) }
-            }
-            countUnseen()
-        }
-    }
-
-    fun markLogSeen() {
-        prefs.edit().putLong(LOG_SEEN_AT, System.currentTimeMillis()).apply()
-        problemsFlow.value = 0
-    }
-
-    private companion object {
-        const val LOG_SEEN_AT = "log_seen_at"
     }
 
     /** Bundle apply and undo, one control at a time through [changes]. */
     val bundles: BundleRunner by lazy { BundleRunner(changes) }
 
     init {
+        prefs.noteOsUpdate()
         shizuku.start()
+        // Keeps the background check scheduled exactly while it is on, at the chosen interval.
+        settings.values
+            .map { (it[AppSettings.BACKGROUND_CHECK] == "true") to (it[AppSettings.CHECK_EVERY]?.toLongOrNull() ?: 24L) }
+            .distinctUntilChanged()
+            .onEach { (on, hours) -> BackgroundCheckWorker.sync(appContext, on, hours) }
+            .launchIn(appScope)
+        // Old log entries go at start and whenever the retention changes; pending changes always stay.
+        settings.values.map { it[AppSettings.LOG_RETENTION] }.distinctUntilChanged()
+            .onEach { withContext(Dispatchers.IO) { pruneLogs() } }
+            .launchIn(appScope)
         // Re-run the audit when Shizuku starts, stops or is allowed, so the tier shown stays true.
         shizuku.state.drop(1).onEach { audit.refresh() }.launchIn(appScope)
         // Screens re-run the audit after every change and on resume, so this is where the log is checked:
@@ -155,34 +190,51 @@ class AppContainer(context: Context) {
             withContext(Dispatchers.IO) {
                 when (load) {
                     is AuditLoad.Ready -> runCatching { changes.checkDrift() }
-                    is AuditLoad.Failed -> report(LogLevel.ERROR, "Couldn't check settings", load.message)
+                    is AuditLoad.Failed -> log.report(LogLevel.ERROR, "Couldn't check settings", load.message)
                     AuditLoad.Loading -> Unit
                 }
-                runCatching { countUnseen() }
+                runCatching { log.countUnseen() }
             }
         }.launchIn(appScope)
     }
 
-    fun tier(): Tier = tiers.current()
-
     fun canWriteSettings(): Boolean = tiers.canWriteSettings()
 
-    /** Uses Shizuku to give this app secure settings access, so Setup needs no computer step. */
-    fun grantSettingsWithShizuku(): Boolean {
+    /** Applies "Keep logs for" to both logs. Blocking file IO: call off the main thread. */
+    fun pruneLogs(now: Long = System.currentTimeMillis()) {
+        val maxAge = (settings.get(AppSettings.LOG_RETENTION).toLongOrNull() ?: 90L) * LogRetention.DAY_MS
+        runCatching { log.events.prune(now, maxAge) }
+        // A failed rewrite leaves the old history file in place, so nothing an undo needs is lost.
+        runCatching { snapshotStore.prune(now, maxAge) }.onFailure { log.report(LogLevel.WARNING, "Couldn't trim the audit log", it.message.orEmpty()) }
+        log.countUnseen()
+    }
+
+    /** Empties the App log. Blocking file IO. */
+    fun clearAppLog() {
+        log.events.clear()
+        log.countUnseen()
+    }
+
+    /** Empties the Audit log apart from changes that can still be undone; restore points go. Blocking file IO, may throw. */
+    fun clearAuditLog() = snapshotStore.clear()
+
+    /**
+     * Uses Shizuku to give this app secure settings access, so Setup needs no computer step.
+     * Returns null on success, else the reason, which Setup shows and the app log keeps.
+     */
+    fun grantSettingsWithShizuku(): String? {
         val argv = ShellAllowlist.argv(
             Mechanism.Shell("pm.grant", listOf(appContext.packageName, "android.permission.WRITE_SECURE_SETTINGS")),
         )
         val out = runCatching { shell.run(argv) }
-        val ok = out.getOrNull()?.exitCode == 0 && canWriteSettings()
-        if (!ok) {
-            val why = out.exceptionOrNull()?.let { it.message ?: it::class.simpleName }
-                ?: out.getOrNull()?.let { r ->
-                    if (r.exitCode == 0) "The command ran, but Android still reports no access"
-                    else r.stderr.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: "Exit code ${r.exitCode}"
-                }
-                ?: "Unknown reason"
-            report(LogLevel.ERROR, "Shizuku couldn't grant secure settings access", why)
-        }
-        return ok
+        if (out.getOrNull()?.exitCode == 0 && canWriteSettings()) return null
+        val why = out.exceptionOrNull()?.let { it.message ?: it::class.simpleName }
+            ?: out.getOrNull()?.let { r ->
+                if (r.exitCode == 0) appContext.getString(R.string.setup_grant_reason_no_access)
+                else r.stderr.lineSequence().firstOrNull { it.isNotBlank() }?.trim() ?: appContext.getString(R.string.setup_grant_reason_exit_code, r.exitCode)
+            }
+            ?: appContext.getString(R.string.setup_grant_reason_unknown)
+        log.report(LogLevel.ERROR, "Shizuku couldn't grant secure settings access", why)
+        return why
     }
 }

@@ -106,6 +106,10 @@ dependencies {
     implementation(project(":android:executors"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
+    // App lock (ADR 0018): BiometricPrompt needs a FragmentActivity.
+    implementation(libs.androidx.biometric)
+    // Opt-in background check (ADR 0018); its merged manifest entries are listed there.
+    implementation(libs.androidx.work.runtime)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)

@@ -3,7 +3,6 @@ package hardening.executors
 import android.content.ContentResolver
 import android.net.Uri
 import android.provider.Settings
-import hardening.core.Mechanism
 import hardening.core.Namespace
 import hardening.core.SettingCommands
 import hardening.core.SettingsAccess

@@ -28,6 +28,11 @@ data class LogEntry(
 interface EventLog {
     fun add(entry: LogEntry)
     fun entries(): List<LogEntry>
+
+    /** Drops entries older than [maxAgeMs] ([LogRetention.events]). */
+    fun prune(now: Long, maxAgeMs: Long)
+
+    fun clear()
 }
 
 class InMemoryEventLog(private val cap: Int = EVENT_LOG_CAP) : EventLog {
@@ -37,6 +42,11 @@ class InMemoryEventLog(private val cap: Int = EVENT_LOG_CAP) : EventLog {
         while (items.size > cap) items.removeFirst()
     }
     override fun entries(): List<LogEntry> = items.toList()
+    override fun prune(now: Long, maxAgeMs: Long) {
+        val kept = LogRetention.events(items.toList(), now, maxAgeMs, cap)
+        items.clear(); items += kept
+    }
+    override fun clear() = items.clear()
 }
 
 const val EVENT_LOG_CAP = 500

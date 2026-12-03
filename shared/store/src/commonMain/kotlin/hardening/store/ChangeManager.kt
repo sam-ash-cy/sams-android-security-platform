@@ -37,9 +37,9 @@ class ChangeManager(
     fun history(): List<Snapshot> = store.history()
 
     /** Applies [c]; [app] picks the app for controls that apply to any app (ADR 0006, Shizuku tier). */
-    fun apply(c: Control, app: String?, choice: String? = null): ChangeResult = logApply(c.id) {
-        if (c.mechanism is Mechanism.Setting) applyValue(c, choice)
-        else shell?.apply(c, app) ?: ChangeResult.Failed("Needs Shizuku")
+    fun apply(c: Control, app: String?, choice: String? = null, bundleId: String? = null): ChangeResult = logApply(c.id) {
+        if (c.mechanism is Mechanism.Setting) applyValue(c, choice, bundleId)
+        else shell?.apply(c, app, bundleId) ?: ChangeResult.Failed("Needs Shizuku")
     }
 
     fun apply(c: Control): ChangeResult = logApply(c.id) { applyValue(c, null) }
@@ -60,7 +60,7 @@ class ChangeManager(
     private fun String?.text(): String = when { this == null -> "not set"; isEmpty() -> "empty"; else -> this }
 
     /** [choice], when given, must be one of the control's catalogue `options` (a value the user picked). */
-    fun applyValue(c: Control, choice: String?): ChangeResult {
+    fun applyValue(c: Control, choice: String?, bundleId: String? = null): ChangeResult {
         SettingCommands.unwritableReason(c)?.let { return ChangeResult.Failed(it) }
         DenyList.violation(c)?.let { return ChangeResult.Failed(it) }
         val m = c.mechanism as Mechanism.Setting
@@ -94,7 +94,7 @@ class ChangeManager(
         }
 
         try {
-            store.record(snapshot(c.id, m, before, want, SnapshotKind.APPLY))
+            store.record(snapshot(c.id, m, before, want, SnapshotKind.APPLY).copy(bundleId = bundleId))
         } catch (e: Exception) {
             return ChangeResult.Failed("Couldn't save the undo snapshot, so nothing was changed")
         }
@@ -231,9 +231,15 @@ class ChangeManager(
         history.forEach { if (it.kind == SnapshotKind.APPLY || it.kind == SnapshotKind.RESTORE) latest[it.controlId] = it }
         val drifted = store.pending().keys.mapNotNull { id ->
             val s = latest[id] ?: return@mapNotNull null
-            val ns = Namespace.entries.firstOrNull { it.wire == s.namespace } ?: return@mapNotNull null
-            val key = s.key ?: return@mapNotNull null
-            val now = try { access.read(ns, key) } catch (_: SecurityException) { return@mapNotNull null }
+            val ns = Namespace.entries.firstOrNull { it.wire == s.namespace }
+            val now = if (ns == null) {
+                // A Shizuku change: checked only while Shizuku runs; unreadable means not checked, never drifted.
+                if (ShellKind.fromWire(s.namespace) == null) return@mapNotNull null
+                shell?.stateNow(s) ?: return@mapNotNull null
+            } else {
+                val key = s.key ?: return@mapNotNull null
+                try { access.read(ns, key) } catch (_: SecurityException) { return@mapNotNull null }
+            }
             if (now == s.after) null else Triple(s, now, id)
         }
         val logged = log?.entries().orEmpty()

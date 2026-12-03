@@ -544,6 +544,118 @@
       "sources": [
         "reports/Android security toggle catalogue.md"
       ]
+    },
+    {
+      "id": "pkg.caution.dqagent",
+      "title": "Samsung device quality agent",
+      "summary": "Disable com.samsung.android.dqagent.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.dqagent"
+      },
+      "tier": "shizuku",
+      "risk": "high",
+      "breaks": "Some Samsung diagnostics stop.",
+      "details": "Collects device quality and usage data for Samsung. It's a Caution package, shown only with Show advanced controls on. You can re-enable it.",
+      "pros": [
+        "Less data sent to Samsung."
+      ],
+      "cons": [
+        "Samsung Members diagnostics may fail."
+      ],
+      "confidence": "partial",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md (Caution group)",
+        "UAD-NG uad_lists.json"
+      ]
+    },
+    {
+      "id": "pkg.caution.aware",
+      "title": "Samsung Aware service",
+      "summary": "Disable com.samsung.android.aware.service.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.aware.service"
+      },
+      "tier": "shizuku",
+      "risk": "high",
+      "breaks": "Quick Share to nearby devices may stop.",
+      "details": "Runs nearby-device discovery for Quick Share and similar features. It's a Caution package, shown only with Show advanced controls on. You can re-enable it.",
+      "pros": [
+        "Less nearby scanning."
+      ],
+      "cons": [
+        "Quick Share and nearby features may stop."
+      ],
+      "confidence": "partial",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md (Caution group)",
+        "UAD-NG uad_lists.json"
+      ]
+    },
+    {
+      "id": "pkg.caution.mcfserver",
+      "title": "Samsung continuity server",
+      "summary": "Disable com.samsung.android.mcfserver.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.samsung.android.mcfserver"
+      },
+      "tier": "shizuku",
+      "risk": "high",
+      "breaks": "Continuity with other Samsung devices stops.",
+      "details": "Links the phone with your other Samsung devices. It's a Caution package, shown only with Show advanced controls on. You can re-enable it.",
+      "pros": [
+        "Fewer background links to other devices."
+      ],
+      "cons": [
+        "Continue apps on other devices and similar features stop."
+      ],
+      "confidence": "partial",
+      "oem": [
+        "samsung"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md (Caution group)",
+        "UAD-NG uad_lists.json"
+      ]
+    },
+    {
+      "id": "pkg.caution.wellbeing",
+      "title": "Digital Wellbeing",
+      "summary": "Disable com.google.android.apps.wellbeing.",
+      "category": "debloat",
+      "mechanism": {
+        "type": "package",
+        "pkg": "com.google.android.apps.wellbeing"
+      },
+      "tier": "shizuku",
+      "risk": "high",
+      "breaks": "Screen time, Focus mode and Bedtime mode stop.",
+      "details": "Tracks how long you use each app. It's a Caution package, shown only with Show advanced controls on. You can re-enable it.",
+      "pros": [
+        "App usage isn't recorded."
+      ],
+      "cons": [
+        "Screen time, Focus mode and Bedtime mode stop."
+      ],
+      "confidence": "partial",
+      "oem": [
+        "any"
+      ],
+      "sources": [
+        "reports/Android security toggle catalogue.md (Caution group)",
+        "UAD-NG uad_lists.json"
+      ]
     }
   ]
 }

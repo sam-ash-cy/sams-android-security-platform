@@ -8,13 +8,14 @@
       "summary": "Turns on Google's strongest device protections and locks them.",
       "category": "android-protections",
       "mechanism": {
-        "type": "intent",
-        "action": "android.settings.SECURITY_SETTINGS"
+        "type": "info",
+        "source": "advanced_protection:enabled"
       },
+      "hardened": "true",
       "tier": "settings_ui",
       "risk": "high",
       "breaks": "Locks sub-settings, blocks sideloads and USB data while locked.",
-      "details": "Advanced Protection turns on Android's strongest protections together and stops them being turned off one by one. Hardening means turning it on in Settings (Android 16 and later).",
+      "details": "Advanced Protection turns on Android's strongest protections together and stops them being turned off one by one. Hardening means turning it on in Settings (Android 16 and later). The app reads whether it's on through Android's own Advanced Protection API.",
       "pros": [
         "Blocks sideloading, risky 2G connections and USB data while locked.",
         "Settings can't be weakened quietly by an attacker or an app."
@@ -26,6 +27,10 @@
       ],
       "confidence": "partial",
       "minOs": 36,
+      "fallback": {
+        "type": "intent",
+        "action": "android.settings.SECURITY_SETTINGS"
+      },
       "sources": [
         "reports/Android security toggle catalogue.md"
       ]
