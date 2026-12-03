@@ -2,7 +2,7 @@ package hardening.app.ui.screens
 
 import hardening.app.data.AuditLoad
 import hardening.app.data.AuditSnapshot
-import hardening.app.ui.screens.blocklist.toUi
+import hardening.app.ui.screens.domainlist.toUi
 import hardening.app.ui.screens.bundle.BundlePreviewUiState
 import hardening.app.ui.screens.bundle.BundlePreviewViewModel
 import hardening.core.Bundle
@@ -21,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import hardening.app.ui.ChangeMessages
 
 class BundleStateTest {
     private fun c(id: String, m: Mechanism, tier: Tier, hardened: String? = "0") =
@@ -55,9 +56,9 @@ class BundleStateTest {
         assertEquals(BundlePreviewUiState.Missing, BundlePreviewViewModel.toUi(AuditLoad.Loading, null, emptyList(), 0, false))
         assertEquals(
             "1 of 2 applied and verified, 1 rejected by the system, 3 skipped.",
-            BundlePreviewViewModel.describeApply(listOf(w to ChangeResult.Verified("0"), done to ChangeResult.Rejected("1")), skipped = 3),
+            ChangeMessages.bundleApplied(listOf(w to ChangeResult.Verified("0"), done to ChangeResult.Rejected("1")), skipped = 3),
         )
-        assertEquals("Nothing to undo.", BundlePreviewViewModel.describeUndo(emptyMap()))
+        assertEquals("Nothing to undo.", ChangeMessages.bundleUndone(emptyMap()))
     }
 
     @Test fun privateDnsHostnameIsFlagged() {

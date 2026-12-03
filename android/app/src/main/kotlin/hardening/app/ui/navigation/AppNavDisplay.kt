@@ -18,12 +18,12 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import hardening.app.ui.screens.about.AboutScreen
 import hardening.app.ui.screens.settings.SettingsRoute
-import hardening.app.ui.screens.blocklist.DomainListRoute
+import hardening.app.ui.screens.domainlist.DomainListRoute
 import hardening.app.ui.screens.bundle.BundlePreviewRoute
 import hardening.app.ui.screens.category.CategoryListRoute
 import hardening.app.ui.screens.control.ControlDetailRoute
-import hardening.app.ui.screens.history.HistoryScreen
-import hardening.app.ui.screens.log.LogRoute
+import hardening.app.ui.screens.auditlog.AuditLogRoute
+import hardening.app.ui.screens.applog.AppLogRoute
 import hardening.app.ui.screens.overview.OverviewRoute
 import hardening.app.ui.screens.review.ReviewRoute
 import hardening.app.ui.screens.setup.SetupRoute
@@ -54,8 +54,8 @@ fun AppNavDisplay(initialStack: List<Route>) {
             entry<Route.BundlePreview> { BundlePreviewRoute(it.bundleId, nav) }
             entry<Route.DomainList> { DomainListRoute(it.listId, nav) }
             entry<Route.Setup> { SetupRoute(nav) }
-            entry<Route.History> { HistoryScreen(nav) }
-            entry<Route.Log> { LogRoute(nav) }
+            entry<Route.History> { AuditLogRoute(nav) }
+            entry<Route.Log> { AppLogRoute(nav) }
             entry<Route.About> { AboutScreen(nav) }
             entry<Route.Settings> { SettingsRoute(nav) }
             entry<Route.Review> { ReviewRoute(nav) }
@@ -76,7 +76,7 @@ internal class BackStackNavigator(private val stack: NavBackStack<NavKey>) : Nav
     override val canGoBack: Boolean get() = stack.size > 1
 
     override fun open(route: Route) {
-        // A page already on the stack is returned to, not stacked again (e.g. Setup ↔ History from
+        // A page already on the stack is returned to, not stacked again (e.g. Setup ↔ Audit log from
         // the menu), so back never has to walk through repeats.
         val existing = stack.lastIndexOf(route)
         if (existing >= 0) {

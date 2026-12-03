@@ -15,6 +15,7 @@ sealed interface Route : NavKey {
     @Serializable data class BundlePreview(val bundleId: String) : Route
     @Serializable data class DomainList(val listId: String) : Route
     @Serializable data object Setup : Route
+    /** The Audit log. Named History because the name is saved in back-stack state and matches the `hardening://history` link. */
     @Serializable data object History : Route
     /** What the app did and what went wrong, with warnings and errors. */
     @Serializable data object Log : Route

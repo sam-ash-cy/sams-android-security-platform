@@ -1,8 +1,6 @@
 package hardening.app.ui.components
 
 import androidx.activity.compose.LocalActivity
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -76,11 +74,5 @@ fun rememberChangeGate(): ChangeGate {
 @Composable
 fun ChangeGateDialog(gate: ChangeGate) {
     val (text, go) = gate.pending ?: return
-    AlertDialog(
-        onDismissRequest = { gate.pending = null },
-        title = { Text(text.title) },
-        text = { Text(text.text) },
-        confirmButton = { LinkButton(text.confirmLabel, onClick = { gate.pending = null; go() }) },
-        dismissButton = { LinkButton("Cancel", onClick = { gate.pending = null }) },
-    )
+    ConfirmDialog(text, onConfirm = { gate.pending = null; go() }, onDismiss = { gate.pending = null })
 }

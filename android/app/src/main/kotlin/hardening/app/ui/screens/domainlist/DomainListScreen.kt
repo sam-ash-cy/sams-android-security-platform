@@ -1,8 +1,7 @@
-package hardening.app.ui.screens.blocklist
+package hardening.app.ui.screens.domainlist
 
 import hardening.app.ui.components.PrimaryButton
 import hardening.app.ui.components.SecondaryButton
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -39,6 +37,8 @@ import hardening.core.DomainRules
 import hardening.core.PrivateDnsProvider
 import hardening.core.Status
 import hardening.store.LogLevel
+import hardening.app.ui.startFirst
+import hardening.app.ui.components.Paragraph
 
 /** The Private DNS lint (ADR 0015 §9): a hostname set in Private DNS bypasses a DNS-filtering VPN. */
 private const val PRIVATE_DNS_CONTROL = "dns.private-dns-mode"
@@ -112,37 +112,25 @@ fun DomainListScreen(
             )
         }
         SectionHeader("With RethinkDNS")
-        Text(
+        Paragraph(
             "Turn on always-on VPN with \"Block connections without VPN\", keep Private DNS Off or Automatic, " +
                 "then in RethinkDNS turn on these lists:",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s),
         )
         list.providerLists.forEach { DetailRow("Blocklist", it) }
         SectionHeader("Block these ${list.blockCount} domains")
-        Text(
-            "Add them as custom rules in your DNS or firewall app. The app has no internet access. This list ships with it.",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s),
-        )
+        Paragraph("Add them as custom rules in your DNS or firewall app. The app has no internet access. This list ships with it.")
         CommandBlock(list.blockText)
         PrimaryButton("Share list", { onShare(list.blockText) }, Modifier.padding(horizontal = spacing.gutter))
         list.allowText?.let { allow ->
             SectionHeader("Never block")
-            Text(
-                "Samsung updates stop if these are blocked. Add them as allow rules.",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s),
-            )
+            Paragraph("Samsung updates stop if these are blocked. Add them as allow rules.")
             CommandBlock(allow)
         }
         if (list.privateDns.isNotEmpty()) {
             SectionHeader("Without a VPN: Private DNS")
-            Text(
+            Paragraph(
                 "Choose one provider and type its hostname in Settings › Private DNS. The app doesn't set it for you: " +
                     "a typo there stops all DNS.",
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s),
             )
             list.privateDns.forEach { p ->
                 DetailRow(p.name, p.note)
@@ -161,18 +149,6 @@ private fun share(context: Context, text: String): Boolean {
 
 private fun openNetworkSettings(context: Context): Boolean =
     startFirst(context, Intent(Settings.ACTION_WIRELESS_SETTINGS), Intent(Settings.ACTION_SETTINGS))
-
-/** Starts the first intent something can handle; false when none could be opened. */
-private fun startFirst(context: Context, vararg intents: Intent): Boolean = intents.any { intent ->
-    try {
-        context.startActivity(intent)
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    } catch (_: SecurityException) {
-        false
-    }
-}
 
 @Preview(name = "Blocklist light")
 @Preview(name = "Blocklist dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)

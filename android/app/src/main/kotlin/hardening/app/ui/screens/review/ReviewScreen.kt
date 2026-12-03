@@ -16,7 +16,7 @@ import hardening.app.data.AuditLoad
 import hardening.app.data.AuditRepository
 import hardening.app.di.appContainer
 import hardening.app.ui.catalogue.CatalogueMapper
-import hardening.app.ui.catalogue.ItemRenderer
+import hardening.app.ui.catalogue.CatalogueItemRow
 import hardening.app.ui.catalogue.ItemUi
 import hardening.app.ui.components.EmptyState
 import hardening.app.ui.components.ErrorState
@@ -103,7 +103,7 @@ fun ReviewScreen(
                 state.sections.forEach { section ->
                     item(key = "header-" + section.title) { SectionHeader(section.title) }
                     items(section.items, key = { it.id }) { item ->
-                        ItemRenderer(item, onOpen = onOpenControl)
+                        CatalogueItemRow(item, onOpen = onOpenControl)
                         RowDivider()
                     }
                 }

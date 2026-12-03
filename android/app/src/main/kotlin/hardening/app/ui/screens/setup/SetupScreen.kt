@@ -9,9 +9,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -47,6 +45,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import hardening.app.ui.components.Paragraph
+import hardening.app.ui.components.accessLabel
 
 /** Current access, or null while the first read is still running. */
 data class SetupUiState(
@@ -163,13 +163,7 @@ fun SetupScreen(
         }
         DetailRow(
             "Current access",
-            when (state.tier) {
-                null -> "Checking…"
-                // SETTINGS_UI is a control tier, never a detected one (TierDetector), so it reads as read-only.
-                Tier.NONE, Tier.SETTINGS_UI -> "Read-only"
-                Tier.WRITE_SECURE_SETTINGS -> "Secure settings"
-                Tier.SHIZUKU -> if (state.canWriteSettings) "Shizuku and secure settings" else "Shizuku"
-            },
+            accessLabel(state.tier, state.canWriteSettings),
         )
         SectionHeader("Secure settings access")
         Step("1. On the phone, turn on Developer options and USB debugging.")
@@ -214,11 +208,9 @@ private fun ActionButton(label: String, onClick: () -> Unit) {
     PrimaryButton(label, onClick, Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s))
 }
 
+/** Setup is read step by step, so its paragraphs use the larger body size. */
 @Composable
-private fun Step(text: String) {
-    val spacing = LocalSpacing.current
-    Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s))
-}
+private fun Step(text: String) = Paragraph(text, style = MaterialTheme.typography.bodyLarge)
 
 @Preview(name = "Setup light")
 @Preview(name = "Setup dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)

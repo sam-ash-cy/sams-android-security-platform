@@ -1,22 +1,17 @@
-package hardening.app.ui.screens.history
+package hardening.app.ui.screens.auditlog
 
 import hardening.app.ui.components.Reauth
 import hardening.app.ui.components.rememberChangeGate
-import hardening.app.ui.components.LinkButton
 import hardening.app.ui.components.PrimaryButton
 import hardening.app.ui.components.SecondaryButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import hardening.app.ui.components.SectionHeader
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,7 +29,6 @@ import hardening.core.ValueText
 import hardening.app.ui.navigation.AppScaffold
 import hardening.app.ui.navigation.Navigator
 import hardening.app.ui.theme.LocalSpacing
-import hardening.store.ChangeResult
 import hardening.store.Snapshot
 import hardening.store.SnapshotKind
 import kotlinx.coroutines.Dispatchers
@@ -42,10 +36,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
+import hardening.app.ui.components.ConfirmDialog
+import hardening.app.ui.components.ConfirmText
+import hardening.app.ui.ChangeMessages
 
 /** Audit log: every recorded change, newest first, each undoable on its own while still applied (ADR 0007). */
 @Composable
-fun HistoryScreen(nav: Navigator) {
+fun AuditLogRoute(nav: Navigator) {
     val container = appContainer()
     val scope = rememberCoroutineScope()
     var version by remember { mutableIntStateOf(0) }
@@ -57,31 +54,23 @@ fun HistoryScreen(nav: Navigator) {
     // Undo and restore make the phone less safe, so with the lock on they can ask again (ADR 0018).
     val gate = rememberChangeGate()
     confirm?.let { point ->
-        AlertDialog(
-            onDismissRequest = { confirm = null },
-            title = { Text("Restore to this point?") },
-            text = { Text("Every setting this app changed after \"${point.label.orEmpty()}\" is put back to how it was then. You can undo this afterwards.") },
-            confirmButton = {
-                LinkButton("Restore", onClick = {
-                    confirm = null
-                    gate.run(reauth = Reauth.CHANGES) { scope.launch {
-                        val results = withContext(Dispatchers.IO) { container.changes.restoreTo(point).values }
-                        val failed = results.count { it !is ChangeResult.Verified }
-                        finish(
-                            when {
-                                results.isEmpty() -> "Nothing changed since that restore point"
-                                failed == 0 -> if (results.size == 1) "Restored 1 setting" else "Restored ${results.size} settings"
-                                else -> "Restored ${results.size - failed} of ${results.size}. See the App log for the rest"
-                            },
-                        )
-                    } }
-                })
+        ConfirmDialog(
+            ConfirmText(
+                "Restore to this point?",
+                "Every setting this app changed after \"${point.label.orEmpty()}\" is put back to how it was then. You can undo this afterwards.",
+                "Restore",
+            ),
+            onConfirm = {
+                confirm = null
+                gate.run(reauth = Reauth.CHANGES) { scope.launch {
+                    finish(ChangeMessages.restored(withContext(Dispatchers.IO) { container.changes.restoreTo(point).values }))
+                } }
             },
-            dismissButton = { LinkButton("Cancel", { confirm = null }) },
+            onDismiss = { confirm = null },
         )
     }
     AppScaffold(title = "Audit log", nav = nav) { padding ->
-        HistoryContent(
+        AuditLogScreen(
             history, pending.size, message, padding,
             onCreatePoint = {
                 scope.launch {
@@ -108,16 +97,13 @@ fun HistoryScreen(nav: Navigator) {
             },
             onUndoAll = {
                 gate.run(reauth = Reauth.CHANGES) { scope.launch {
-                    val results = withContext(Dispatchers.IO) { container.changes.revertAll().values }
-                    val failed = results.count { it !is ChangeResult.Verified }
-                    finish("Undid ${results.size - failed} of ${results.size}" + if (failed > 0) " ($failed could not be undone)" else "")
+                    finish(ChangeMessages.allUndone(withContext(Dispatchers.IO) { container.changes.revertAll().values }))
                 } }
             },
             isUndoable = { s -> pending[s.controlId] == s },
             onUndo = { s ->
                 gate.run(reauth = Reauth.CHANGES) { scope.launch {
-                    val r = withContext(Dispatchers.IO) { container.changes.revert(s.controlId) }
-                    finish(if (r is ChangeResult.Verified) "Undone, put back as it was" else "Couldn't undo it: ${(r as? ChangeResult.Failed)?.reason ?: "Android kept another value"}")
+                    finish(ChangeMessages.undone(withContext(Dispatchers.IO) { container.changes.revert(s.controlId) }))
                 } }
             },
         )
@@ -125,7 +111,7 @@ fun HistoryScreen(nav: Navigator) {
 }
 
 @Composable
-fun HistoryContent(
+fun AuditLogScreen(
     history: List<Snapshot>,
     pendingCount: Int,
     message: String?,

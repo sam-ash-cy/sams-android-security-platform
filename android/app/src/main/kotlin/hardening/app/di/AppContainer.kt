@@ -12,7 +12,6 @@ import hardening.app.data.AuditRepository
 import hardening.catalogue.Catalogue
 import hardening.core.Control
 import hardening.executors.AndroidStateSource
-import hardening.core.Tier
 import hardening.executors.SettingsWriter
 import hardening.privilege.ShizukuAccess
 import hardening.privilege.TierDetector
@@ -56,7 +55,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The container, for Route composables. Stateless Screens never call this. */
+/** The container, for Route composables. Only Routes and the shared AppScaffold call it; Screens take plain state so previews and tests need no container. */
 @Composable
 fun appContainer(): AppContainer = (LocalContext.current.applicationContext as HardeningApplication).container
 
@@ -326,8 +325,6 @@ class AppContainer(context: Context) {
             }
         }.launchIn(appScope)
     }
-
-    fun tier(): Tier = tiers.current()
 
     fun canWriteSettings(): Boolean = tiers.canWriteSettings()
 

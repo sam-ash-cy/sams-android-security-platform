@@ -1,4 +1,4 @@
-package hardening.app.ui.screens.log
+package hardening.app.ui.screens.applog
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
@@ -23,17 +23,17 @@ import java.util.Date
 
 /** App log: what the app did and what went wrong, newest first. Opening it clears the problem banner. */
 @Composable
-fun LogRoute(nav: Navigator) {
+fun AppLogRoute(nav: Navigator) {
     val container = appContainer()
     val entries = remember { container.events.entries() }
     LaunchedEffect(Unit) { container.markLogSeen() }
-    AppScaffold(title = "App log", nav = nav) { padding ->
-        LogScreen(entries, padding, titleOf = { id -> container.catalogue[id.substringBefore('@')]?.title })
+    AppScaffold(title = "App log", nav = nav, showProblemBanner = false) { padding ->
+        AppLogScreen(entries, padding, titleOf = { id -> container.catalogue[id.substringBefore('@')]?.title })
     }
 }
 
 @Composable
-fun LogScreen(entries: List<LogEntry>, contentPadding: PaddingValues, titleOf: (String) -> String? = { null }) {
+fun AppLogScreen(entries: List<LogEntry>, contentPadding: PaddingValues, titleOf: (String) -> String? = { null }) {
     // Successful changes belong to the audit log; this page lists only warnings and errors.
     val shown = entries.asReversed().filter { it.level != LogLevel.INFO }
     val fmt = remember { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM) }
@@ -65,8 +65,8 @@ private fun levelLabel(level: LogLevel): String? = when (level) {
 
 @Preview(name = "Log light")
 @Composable
-private fun LogPreview() = AppTheme {
-    LogScreen(
+private fun AppLogPreview() = AppTheme {
+    AppLogScreen(
         listOf(
             LogEntry(1_000, LogLevel.INFO, "Changed", "Now 0", "radio.wifi-wakeup-off"),
             LogEntry(2_000, LogLevel.WARNING, "Changed back outside this app", "This app set 0, it's now 1", "radio.wifi-wakeup-off"),

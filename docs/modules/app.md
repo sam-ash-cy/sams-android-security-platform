@@ -26,8 +26,8 @@ Package `hardening.app`.
 - `di/AppContainer`: catalogue, brand, brand-narrowed bundles, settings, lock state, tier, `ChangeManager`, audit.
 - `data/AuditRepository` runs the audit and exposes it as a `StateFlow`. `data/SettingsRepository` stores app settings in the `settings` SharedPreferences file and applies brand locks.
 - `ui/navigation`: `Route` (one `@Serializable` case per screen), `Navigator`, `DeepLinks` (`hardening://control/<id>`, `hardening://category/<id>`; unknown ids open Overview).
-- `ui/screens/<feature>`: overview, category, control, bundle, blocklist (domain list), review, history, log, setup, settings, lock, about. Each has a ViewModel and a `UiState`.
-- `ui/catalogue`: `ItemUi` (sealed, one case per mechanism) and `ItemRenderer`. A new mechanism won't compile until it has a case.
+- `ui/screens/<feature>`: overview, category, control, bundle, domainlist, review, auditlog (Audit log), applog (App log), setup, settings, lock, about. Each has a ViewModel and a `UiState`.
+- `ui/catalogue`: `ItemUi` (sealed, one case per mechanism), `CatalogueMapper` and `CatalogueItemRow`. A new mechanism won't compile until the row handles it.
 - `ui/components`: shared rows and `StatusDefaults`; `ChangeGate` asks again before changes when the lock is on.
 - `security/Biometrics`, `work/BackgroundCheckWorker` (unique periodic job, reads only), `work/Notifier`.
 

@@ -1,18 +1,7 @@
 package hardening.app.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Button
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -140,71 +129,6 @@ fun DetailRow(label: String, value: String, modifier: Modifier = Modifier) {
         colors = rowColors(true),
         modifier = modifier,
     )
-}
-
-/** A bordered box with a heading, grouping one topic on a detail page (monochrome, ADR 0017). */
-@Composable
-fun DetailCard(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val spacing = LocalSpacing.current
-    OutlinedCard(
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.s),
-    ) {
-        Column(Modifier.padding(spacing.m), verticalArrangement = Arrangement.spacedBy(spacing.s)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.semantics { heading() },
-            )
-            content()
-        }
-    }
-}
-
-/** A small label above a value, for use inside a [DetailCard]. */
-@Composable
-fun LabeledValue(label: String, value: String) {
-    Column {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyLarge)
-    }
-}
-
-/** Lets the user pick one hardened value ([options] as raw to readable pairs), then set it. */
-@Composable
-fun ValuePicker(
-    options: List<Pair<String, String>>,
-    picked: String,
-    enabled: Boolean,
-    onPick: (String) -> Unit,
-    onSet: () -> Unit,
-) {
-    DetailCard("Choose a value", Modifier.padding(top = LocalSpacing.current.s)) {
-        Column(Modifier.selectableGroup()) {
-            options.forEach { (raw, label) ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                        .selectable(selected = raw == picked, enabled = enabled, role = Role.RadioButton) { onPick(raw) },
-                ) {
-                    RadioButton(selected = raw == picked, onClick = null, enabled = enabled)
-                    Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = LocalSpacing.current.s))
-                }
-            }
-        }
-        PrimaryButton("Set to ${options.firstOrNull { it.first == picked }?.second ?: picked}", onSet, enabled = enabled)
-    }
-}
-
-/** One short paragraph per item, spaced apart, for advantages and disadvantages. */
-@Composable
-fun BulletList(items: List<String>) {
-    Column(verticalArrangement = Arrangement.spacedBy(LocalSpacing.current.s)) {
-        items.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-    }
 }
 
 @Composable
