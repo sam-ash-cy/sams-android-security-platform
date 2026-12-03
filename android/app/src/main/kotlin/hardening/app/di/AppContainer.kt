@@ -23,6 +23,8 @@ import hardening.store.ShellChangeManager
 import hardening.core.ShellState
 import hardening.core.Confirmation
 import hardening.core.Confirmations
+import hardening.core.AppSettings
+import hardening.app.data.SettingsRepository
 import hardening.core.StateSource
 import hardening.privilege.ShizukuState
 import kotlinx.coroutines.flow.drop
@@ -83,9 +85,28 @@ class AppContainer(context: Context) {
         }.filter { it.controls.isNotEmpty() }
     }
 
-    /** Controls that apply to this device's OS version and maker, minus any the brand hides. */
-    val visibleControls: List<Control> by lazy {
-        catalogue.visible("android", Build.VERSION.SDK_INT, Build.MANUFACTURER, brand = brand)
+    /**
+     * The app's own settings (ADR 0018). A brand `settings` block that breaks the rules (lowers a security
+     * default, hides a protected row) is ignored and logged; CI rejects such a brand before release.
+     */
+    val settings: SettingsRepository by lazy {
+        val block = brand.settings
+        val problems = block?.let(AppSettings::violations).orEmpty()
+        if (problems.isNotEmpty()) report(LogLevel.WARNING, "Brand settings ignored", problems.joinToString("; "))
+        SettingsRepository(appContext.getSharedPreferences("settings", Context.MODE_PRIVATE), block.takeIf { problems.isEmpty() })
+    }
+
+    @Volatile private var visibleCache: Pair<Boolean, List<Control>>? = null
+
+    /**
+     * Controls that apply to this device's OS version and maker, minus any the brand hides. Unverified
+     * controls show only with "Show experimental controls" on.
+     */
+    val visibleControls: List<Control> get() {
+        val experimental = settings.isOn(AppSettings.SHOW_EXPERIMENTAL)
+        visibleCache?.let { (exp, list) -> if (exp == experimental) return list }
+        return catalogue.visible("android", Build.VERSION.SDK_INT, Build.MANUFACTURER, brand = brand, showExperimental = experimental)
+            .also { visibleCache = experimental to it }
     }
 
     /** Shizuku-tier snapshot, write, read back and undo; also answers the audit's read-only shell reads. */

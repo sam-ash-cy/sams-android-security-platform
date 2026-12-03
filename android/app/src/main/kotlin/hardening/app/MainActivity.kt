@@ -1,7 +1,15 @@
 package hardening.app
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import hardening.core.AppSettings
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -22,10 +30,27 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         start = initialStack()
         if (savedInstanceState == null) offerSetupOnce()
+        // Window protections follow the Settings page (ADR 0018) for as long as the activity lives.
+        container.settings.values.onEach(::applyWindowSettings).launchIn(lifecycleScope)
         setContent {
+            val theme = container.settings.values.collectAsStateWithLifecycle().value[AppSettings.THEME]
+            val dark = when (theme) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
             // A new link resets the stack; rotation keeps the same key, so the saved stack is restored.
-            AppTheme(accent = container.brand.accent) { key(start) { AppNavDisplay(start) } }
+            AppTheme(darkTheme = dark, accent = container.brand.accent) { key(start) { AppNavDisplay(start) } }
         }
+    }
+
+    /**
+     * Hide in Recents uses setRecentsScreenshotEnabled on Android 13+, else FLAG_SECURE, which also blocks
+     * screenshots. Overlay hiding needs Android 12 and the normal HIDE_OVERLAY_WINDOWS permission.
+     */
+    private fun applyWindowSettings(values: Map<String, String>) {
+        val hideRecents = values[AppSettings.HIDE_IN_RECENTS] == "true"
+        val noScreenshots = values[AppSettings.BLOCK_SCREENSHOTS] == "true"
+        val secure = noScreenshots || (hideRecents && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
+        if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!hideRecents)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setHideOverlayWindows(values[AppSettings.BLOCK_OVERLAYS] == "true")
     }
 
     /** singleTop: a link while the app is open replaces the stack instead of opening a second copy. */

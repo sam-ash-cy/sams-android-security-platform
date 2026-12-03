@@ -35,6 +35,7 @@ import hardening.app.ui.components.MenuAction
 /** Pages reached from the overflow menu on every screen. */
 private val MenuPages = listOf(
     "Setup" to Route.Setup,
+    "Settings" to Route.Settings,
     "Audit log" to Route.History,
     "App log" to Route.Log,
     "About" to Route.About,

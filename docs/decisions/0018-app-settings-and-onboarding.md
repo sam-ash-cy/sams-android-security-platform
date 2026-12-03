@@ -1,0 +1,25 @@
+# 0018. App settings page, brand settings and new manifest entries
+
+Status: Accepted · Date: 2026-12-03
+
+## Context
+Until now the app stored one preference (`setup_offered`) and had no Settings page. Unverified controls were hidden with no way to show them, and the app's own protections (Recents, screenshots, overlays) weren't configurable. The planned additions also need new manifest entries, which ADR 0010 limits: `HIDE_OVERLAY_WINDOWS`, `POST_NOTIFICATIONS`, `androidx.biometric`, and WorkManager, whose merged manifest adds permissions and two exported components. This ADR records those decisions once, so the exceptions don't pile up unrecorded.
+
+## Decision
+**Settings page (M3a).** `Route.Settings`, reached from the overflow menu (between Setup and the logs) and an "App settings" row on About. There is no bottom bar or gear, per ADR 0017. It is built from the existing rows (`SectionHeader`, `ToggleRow`, `NavRow`, `DetailRow`), not `androidx.preference`.
+- Values are stored in app-internal SharedPreferences (`settings` file) by `SettingsRepository`. The key names are stable, because they appear in brand files and a later export: `hide_in_recents` (on), `block_screenshots` (off), `block_overlays` (on), `show_experimental` (off), `auto_restore_point` (on), and `theme` (`system|light|dark`). The rules live in shared core (`AppSettings`).
+- Hide in Recents uses `setRecentsScreenshotEnabled(false)` on Android 13+. On older versions it falls back to `FLAG_SECURE`, which also blocks screenshots. Block screenshots sets `FLAG_SECURE`. Block overlays calls `Window.setHideOverlayWindows` on Android 12+ and needs `HIDE_OVERLAY_WINDOWS`, a normal permission granted at install.
+- Show experimental lists `unverified` controls, which the deny list still covers, and re-runs the audit. Restore point before a bundle controls the bundle's automatic restore point.
+- The page also has: current access with "Check again" and "Open Setup"; Theme (no dynamic colour, per ADR 0009); version and a no-telemetry statement; and "Reset app settings", which asks for confirmation and doesn't undo device changes.
+
+**Brand `settings` block.** `Brand.settings` holds `defaults`, `locked` and `hidden`. A brand may raise a security default but never lower one. A security setting can't be locked or hidden while it is off. The version, no-telemetry, Reset and access rows can never be hidden. `AppSettings.violations` checks these rules. `RepoCatalogueTest.everyBrandIsValid` fails CI on any violation, and at runtime a block with violations is ignored and logged. Locked rows are shown disabled, with "Set by <appName>".
+
+**Approved, to be built in later milestones:**
+- M3b: biometric app lock with `androidx.biometric`, and `MainActivity` becomes a `FragmentActivity`. The lock is off by default and labelled recommended. It uses `BIOMETRIC_STRONG or DEVICE_CREDENTIAL` with no `CryptoObject`. "Ask again before changes" and "Confirm before applying" are also part of M3b. It needs an appsec review before merge.
+- M3c: notifications are off by default. `POST_NOTIFICATIONS` is requested only when the user turns a notification switch on. Background checks use WorkManager.
+- **WorkManager exception to ADR 0010.** WorkManager merges `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK`, `FOREGROUND_SERVICE`, `ACCESS_NETWORK_STATE` and two exported, permission-guarded components (its diagnostics receiver and a boot or reschedule receiver). These are accepted as a recorded exception. They are guarded by system permissions and carry no app data, and the app still has no INTERNET permission. M3c will list the exact merged entries from the merged manifest.
+
+## Consequences
+- ADR 0010's "no exported components except the launcher" now has one recorded exception (WorkManager, from M3c). Any other exported component needs its own ADR.
+- Settings keys are part of the brand schema and the future export format, so renaming one is a breaking change.
+- Deferred to later milestones: Show advanced controls (M7, which adds the "Caution" packages), Clear log and the other Data rows, and Export/Import (M6).

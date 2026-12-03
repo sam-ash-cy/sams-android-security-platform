@@ -21,6 +21,8 @@ sealed interface Route : NavKey {
     /** Everything that needs fixing or checking, from every category, on one page. */
     @Serializable data object Review : Route
     @Serializable data object About : Route
+    /** The app's own settings (ADR 0018). */
+    @Serializable data object Settings : Route
 }
 
 /** What screens may do to navigation. Screens never see the back stack itself. */

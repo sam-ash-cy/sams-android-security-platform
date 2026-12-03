@@ -4,6 +4,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import hardening.core.AppSettings
 import hardening.core.Brand
 
 /** Loads the real catalogue/ directory: schema-shaped, deny-list clean, bundles resolve (ADR 0010, 0014). */
@@ -19,6 +20,7 @@ class RepoCatalogueTest {
         val brands = texts("brands").map { Catalogue.json.decodeFromString(Brand.serializer(), it) }
         assertTrue(brands.any { it.id == "default" }, "default brand missing")
         brands.forEach { b ->
+            b.settings?.let { assertEquals(emptyList(), AppSettings.violations(it), "${b.id}: settings block") }
             assertTrue(b.defaultBundle in catalogue.bundles.map { it.id }, "${b.id}: unknown bundle ${b.defaultBundle}")
             b.hiddenControls.forEach { assertTrue(catalogue[it] != null, "${b.id}: unknown control $it") }
             val categories = catalogue.files.map { it.category }

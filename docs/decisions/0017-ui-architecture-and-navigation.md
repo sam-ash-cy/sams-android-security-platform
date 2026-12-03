@@ -35,3 +35,6 @@ Research: [Compose app UI and navigation](../../reports/Compose%20app%20UI%20and
 - Navigation is a list, so it can be unit-tested without a device.
 - The sealed renderer makes the catalogue the growth path, so the catalogue schema and its CI test matter more than navigation code.
 - Deep-link handling must stay validated; it is reviewed with the rest of the input boundaries (ADR 0010).
+
+## Update (platform coverage M3a, 2026-12-03)
+- `Route.Settings` is added. The overflow menu is now Setup, Settings, Audit log, App log, About, and About has an "App settings" row. There is still no bottom bar (ADR 0018).

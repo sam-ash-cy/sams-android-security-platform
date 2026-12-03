@@ -50,6 +50,7 @@ import hardening.core.Status
 import hardening.core.Tier
 import hardening.store.BundlePlanner
 import hardening.store.BundleRunner
+import hardening.core.AppSettings
 import hardening.store.BundleStep
 import hardening.store.ChangeResult
 import hardening.store.LogLevel
@@ -100,6 +101,8 @@ class BundlePreviewViewModel(
     private val canWriteSettings: () -> Boolean = { false },
     /** Writes an unexpected stop to the app log; each control's own failure is logged by the change manager. */
     private val onError: (String) -> Unit = {},
+    /** "Auto restore point before a bundle" (ADR 0018); on by default. */
+    private val autoRestorePoint: () -> Boolean = { true },
 ) : ViewModel() {
     private val activity = MutableStateFlow(Activity())
 
@@ -116,7 +119,7 @@ class BundlePreviewViewModel(
     /** Applies the plan built from the latest audit, so the preview and the writes always agree. */
     fun apply() = run { snapshot ->
         val steps = plan(snapshot, controls, canWriteSettings())
-        describeApply(runner.apply(steps, bundle?.title), skipped = steps.count { it is BundleStep.Skip })
+        describeApply(runner.apply(steps, bundle?.title?.takeIf { autoRestorePoint() }), skipped = steps.count { it is BundleStep.Skip })
     }
 
     fun undo() = run { _ -> describeUndo(runner.undo(controls.map { it.id })) }
@@ -209,9 +212,11 @@ fun BundlePreviewRoute(bundleId: String, nav: Navigator) {
     val container = appContainer()
     val vm = viewModel(key = "bundle-$bundleId") {
         val bundle = container.brandBundles.find { it.id == bundleId }
-        BundlePreviewViewModel(container.audit, bundle, bundle?.let(container.catalogue::controlsOf).orEmpty(), container.bundles, container::canWriteSettings) { why ->
-            container.report(LogLevel.ERROR, "Bundle stopped", "${bundle?.title.orEmpty()}: $why")
-        }
+        BundlePreviewViewModel(
+            container.audit, bundle, bundle?.let(container.catalogue::controlsOf).orEmpty(), container.bundles, container::canWriteSettings,
+            onError = { why -> container.report(LogLevel.ERROR, "Bundle stopped", "${bundle?.title.orEmpty()}: $why") },
+            autoRestorePoint = { container.settings.isOn(AppSettings.AUTO_RESTORE_POINT) },
+        )
     }
     val state by vm.uiState.collectAsStateWithLifecycle()
     AppScaffold(title = (state as? BundlePreviewUiState.Content)?.bundle?.title ?: "Bundle", nav = nav) { padding ->

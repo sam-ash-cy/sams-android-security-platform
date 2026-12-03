@@ -37,3 +37,6 @@ A brand is configuration only: `catalogue/brands/<brand>.json` plus an asset fol
 
 ## Update (M6, 2026-12-02)
 As built, the brand file is smaller than the sketch above: `id`, `appName`, `applicationIdSuffix` (appended to `org.hardening.app`), `hiddenCategories`, `hiddenControls`, `defaultBundle` and an optional `accent` with a light and a dark `#RRGGBB` value. The accent replaces only the Material `primary` colour. Launcher icons, `extraControls`, `supportUrl` and `about` are deferred until a brand needs them. Bundles are narrowed to the controls a brand shows, and a bundle left empty is hidden. The flavor name is the brand id, so `assembleSampleRelease` builds the `sample` brand.
+
+## Update (platform coverage M3a, 2026-12-03)
+- Brands may add an optional `settings` block (`defaults`, `locked`, `hidden`) for the app's own Settings page. A brand may raise security defaults but never lower them, and the version, no-telemetry, Reset and access rows can't be hidden. The rules and the CI check are in ADR 0018.

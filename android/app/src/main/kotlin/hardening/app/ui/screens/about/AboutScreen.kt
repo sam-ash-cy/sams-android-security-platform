@@ -11,6 +11,8 @@ import hardening.app.ui.components.DetailRow
 import hardening.app.ui.components.SectionHeader
 import hardening.app.ui.navigation.AppScaffold
 import hardening.app.ui.navigation.Navigator
+import hardening.app.ui.navigation.Route
+import hardening.app.ui.components.NavRow
 
 /** Static page; no ViewModel. */
 @Composable
@@ -18,6 +20,7 @@ fun AboutScreen(nav: Navigator) {
     AppScaffold(title = "About", nav = nav) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
             DetailRow("Version", BuildConfig.VERSION_NAME)
+            NavRow("App settings", { nav.open(Route.Settings) })
             SectionHeader("Privacy")
             DetailRow("Network", "This app has no internet permission. Nothing it reads leaves the phone.")
             DetailRow("Telemetry", "None. No analytics, crash reporting or ads.")

@@ -33,3 +33,7 @@ The owner wants a simple UI: "no slop, no generic AI gradients or colours, just 
 ## Consequences
 - The UI is small and fast, and every screen is accessible.
 - The design tokens live in one `Theme.kt` file, and on iOS later in one Swift file built from the same token JSON.
+
+## Update (platform coverage M3a, 2026-12-03)
+- The theme still follows the system by default. The Settings page (ADR 0018) can now force Light or Dark. There is still no dynamic colour.
+- New screen: Settings, built from the existing rows only.

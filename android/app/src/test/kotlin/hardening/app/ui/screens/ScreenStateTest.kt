@@ -11,6 +11,8 @@ import hardening.app.ui.screens.control.ControlDetailViewModel
 import hardening.app.ui.screens.overview.OverviewUiState
 import hardening.app.ui.screens.overview.OverviewViewModel
 import hardening.core.Confidence
+import hardening.core.AppSettings
+import hardening.app.ui.screens.settings.SettingsMapper
 import hardening.core.Confirmations
 import hardening.core.Control
 import hardening.core.ControlFile
@@ -79,6 +81,19 @@ class ScreenStateTest {
         assertEquals(ConfirmUi.CONFIRMED, confirm(Confirmations.CONFIRMED))
         assertEquals(ConfirmUi.CONFIRM_AGAIN, confirm(Confirmations.CONFIRM_AGAIN))
         assertEquals(ConfirmUi.NOT_CONFIRMABLE, (ControlDetailViewModel.toUi(ready, "b") as ControlDetailUiState.Content).control.confirm)
+    }
+
+    @Test fun settingsPageHonoursBrandLocksAndHiddenRows() {
+        val values = AppSettings.keys.mapValues { it.value.default }
+        val ui = SettingsMapper.toUi(
+            values, locked = { it == AppSettings.HIDE_IN_RECENTS }, hidden = { it == AppSettings.SHOW_EXPERIMENTAL || it == AppSettings.THEME },
+            appName = "Device Guard", tier = Tier.NONE, sdk = 30, version = "1.0",
+        )
+        assertEquals("Device Guard", ui.security.single { it.key == AppSettings.HIDE_IN_RECENTS }.lockedBy)
+        assertTrue(ui.changes.none { it.key == AppSettings.SHOW_EXPERIMENTAL })
+        assertNull(ui.theme)
+        assertTrue(!ui.security.single { it.key == AppSettings.BLOCK_OVERLAYS }.enabled) // Android 11: no overlay hiding
+        assertEquals("Read-only", ui.access)
     }
 
     @Test fun loadingAndFailurePassThrough() {
