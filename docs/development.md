@@ -1,0 +1,146 @@
+# Building, brands and releases
+
+For developers. If you only want to use the app, see the [README](../README.md).
+
+## Requirements
+
+Versions live in the Gradle files (`gradle/libs.versions.toml` and the module build files). Check there if this table looks out of date.
+
+| Tool | Version |
+|------|---------|
+| JDK | 17 |
+| Android Gradle Plugin | 8.13.0 |
+| Kotlin | 2.2.21 |
+| Min SDK | 30 (Android 11) |
+| Target and compile SDK | 36 |
+
+You also need the Android SDK, found through `ANDROID_HOME` or `local.properties`.
+
+## Modules
+
+Shared logic is Kotlin Multiplatform. Only the `jvm()` target is built for now, because iOS has not started ([ADR 0012](decisions/0012-ios-strategy.md)).
+
+| Module | What it does | Doc |
+|--------|--------------|-----|
+| `:shared:core` | Data model, deny list, shell allowlist | [core](modules/core.md) |
+| `:shared:catalogue` | Loads and checks the catalogue | [catalogue](modules/catalogue.md) |
+| `:shared:store` | Applies, verifies and reverts changes; snapshots and restore points | [store](modules/store.md) |
+| `:android:app` | The Compose app | [app](modules/app.md) |
+| `:android:executors` | Reads and writes Android state for each mechanism | [executors](modules/executors.md) |
+| `:android:privilege` | Shizuku and access-level detection | [privilege](modules/privilege.md) |
+| `catalogue/` (data) | Controls, bundles, lists, brands | [catalogue data](modules/catalogue-data.md) |
+
+Why this split: [ADR 0004](decisions/0004-module-structure.md).
+
+## Build
+
+```bash
+./gradlew build
+```
+
+This builds every brand and runs lint and all unit tests, including the catalogue and deny-list checks. It is what CI runs.
+
+One brand, debug:
+
+```bash
+./gradlew :android:app:assembleDefaultDebug
+```
+
+## Test
+
+Unit tests only. There are no instrumented tests yet.
+
+```bash
+./gradlew :shared:core:jvmTest :shared:store:jvmTest :shared:catalogue:jvmTest
+```
+
+```bash
+./gradlew :android:app:testDefaultDebugUnitTest :android:executors:testDebugUnitTest
+```
+
+The app task needs a brand in its name (`Default`), because each brand is a product flavor.
+
+Lint:
+
+```bash
+./gradlew :android:app:lintDefaultDebug :android:executors:lintDebug
+```
+
+On-device checks are in the [test plans](test-plans/) and the [on-device runbook](../tools/on-device-runbook.md).
+
+## Brands (white-label)
+
+Each file in `catalogue/brands/` becomes a Gradle product flavor. Adding a brand needs no code change ([ADR 0008](decisions/0008-white-labelling.md)).
+
+```json
+{
+  "id": "sample",
+  "appName": "Device Guard",
+  "applicationIdSuffix": ".sample",
+  "hiddenCategories": ["debloat", "samsung-protections"],
+  "hiddenControls": [],
+  "defaultBundle": "privacy",
+  "accent": { "light": "#0B5CAD", "dark": "#8EC1F5" }
+}
+```
+
+| Field | Meaning |
+|-------|---------|
+| `id` | Flavor name and the release secret prefix |
+| `appName` | Name on the home screen |
+| `applicationIdSuffix` | Added to `org.hardening.app`. Must be unique across brands. Empty for the default brand. |
+| `hiddenCategories`, `hiddenControls` | Parts of the catalogue this brand doesn't show |
+| `defaultBundle` | Bundle suggested first |
+| `accent` | Light and dark accent colours |
+| `settings` | Optional defaults for the in-app Settings page ([ADR 0018](decisions/0018-app-settings-and-onboarding.md)) |
+
+The build fails if a suffix is malformed or two brands share one.
+
+## Releases
+
+Releases are built by CI, never by hand ([ADR 0013](decisions/0013-distribution-and-updates.md)).
+
+1. Push a SemVer tag, for example `v1.0.0` or `v1.0.0-rc1`.
+2. CI builds a signed APK for every brand, runs the tests, and checks the v2 and v3 signatures.
+3. CI creates a **draft** GitHub release. The owner reviews it and publishes it.
+
+Assets per brand:
+
+- `app-<brand>-release-<tag>.apk`
+- `app-<brand>-release-<tag>.apk.sha256`
+- `app-<brand>-release-<tag>.cert.txt` (the `apksigner` certificate output)
+- `SHA256SUMS.txt` for all APKs
+
+Secrets per brand, where `<BRAND>` is the brand `id` in upper case:
+
+- `<BRAND>_KEYSTORE_BASE64`
+- `<BRAND>_KEYSTORE_PASSWORD`
+- `<BRAND>_KEY_ALIAS`
+- `<BRAND>_KEY_PASSWORD`
+
+CI deletes the keystore at the end of the job.
+
+### Version code
+
+The tag sets `versionName`. `versionCode` is worked out from it, so it always rises:
+
+```
+major × 10,000,000 + minor × 100,000 + patch × 100 + stage
+```
+
+`stage` is the trailing number of a pre-release (`rc2` → 2, capped at 98) and 99 for a final release. So `v1.0.0` always installs over `v1.0.0-rc2`. Local builds use `0.0.0-dev`.
+
+## Tools
+
+| Tool | What it does |
+|------|--------------|
+| `tools/manage-android-app.ps1` | PowerShell helper. Tasks: `build-app`, `run-tests`, `start-emulator`, `build-and-open`, `test-build-and-open`, `stop-emulator`, `show-logs`, `clean-build`, `list-flavors`, `help`. |
+| `tools/settings-diff/` | Finds the settings key behind a toggle: snapshot, flip it, snapshot, diff. ADB only, read-only. |
+| `tools/settings-activities/` | Lists Settings activities and their intent actions. ADB only, read-only. |
+| [`tools/on-device-runbook.md`](../tools/on-device-runbook.md) | How to check controls on a real phone ([ADR 0011](decisions/0011-samsung-key-discovery.md)). |
+
+Each tool under `settings-diff` and `settings-activities` has a `.sh` and a `.ps1` version.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push. It fails if any source manifest declares `INTERNET`, then runs `./gradlew build`.
