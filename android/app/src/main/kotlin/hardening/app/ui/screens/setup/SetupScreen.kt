@@ -1,7 +1,7 @@
 package hardening.app.ui.screens.setup
 
-import hardening.app.ui.components.PrimaryButton
-import hardening.app.ui.components.SecondaryButton
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -11,14 +11,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -27,16 +29,23 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import hardening.app.data.AuditLoad
 import hardening.app.data.AuditRepository
+import hardening.app.di.AppContainer
 import hardening.app.di.appContainer
 import hardening.app.ui.components.CommandBlock
 import hardening.app.ui.components.DetailRow
+import hardening.app.ui.components.LinkButton
+import hardening.app.ui.components.Paragraph
+import hardening.app.ui.components.PrimaryButton
+import hardening.app.ui.components.SecondaryButton
 import hardening.app.ui.components.SectionHeader
 import hardening.app.ui.navigation.AppScaffold
 import hardening.app.ui.navigation.Navigator
+import hardening.app.ui.navigation.Route
+import hardening.app.ui.startFirst
 import hardening.app.ui.theme.AppTheme
 import hardening.app.ui.theme.LocalSpacing
-import hardening.core.Tier
 import hardening.privilege.ShizukuState
+import hardening.store.LogLevel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -45,95 +54,118 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import hardening.app.ui.components.Paragraph
-import hardening.app.ui.components.accessLabel
 
-/** Current access, or null while the first read is still running. */
+/** The catalogue control that reads Wireless debugging; Shizuku's wireless start needs it on. */
+private const val WIRELESS_DEBUGGING_CONTROL = "adb.wireless.off"
+
+/** Access as Setup and its wizard see it. */
 data class SetupUiState(
-    val tier: Tier?,
-    val shizuku: ShizukuState = ShizukuState.NOT_INSTALLED,
     val canWriteSettings: Boolean = false,
+    val shizuku: ShizukuState = ShizukuState.NOT_INSTALLED,
+    val wirelessDebuggingOn: Boolean = false,
     val message: String? = null,
-    /** False until the user makes a choice on first run; shows the read-only way out. */
-    val setupOffered: Boolean = true,
+    /** The last Shizuku grant failed: the wizard offers "Try again" and the app log. */
+    val grantFailed: Boolean = false,
+    val granting: Boolean = false,
 )
 
+private data class GrantResult(val message: String? = null, val failed: Boolean = false, val running: Boolean = false)
+
+/** Shared by the status page and the wizard, which each get their own copy per back-stack entry. */
 class SetupViewModel(
     audit: AuditRepository,
     shizuku: StateFlow<ShizukuState>,
     private val canWriteSettings: () -> Boolean,
-    private val setupOffered: () -> Boolean,
-    private val markSetupOffered: () -> Unit,
+    private val grantWithShizuku: () -> String?,
+    private val refresh: () -> Unit,
 ) : ViewModel() {
-    private val message = MutableStateFlow<String?>(null)
-    private val offered = MutableStateFlow(setupOffered())
+    private val grant = MutableStateFlow(GrantResult())
 
-    val uiState: StateFlow<SetupUiState> = combine(audit.state, shizuku, message, offered) { load, sh, msg, off ->
-        SetupUiState((load as? AuditLoad.Ready)?.snapshot?.tier, sh, canWriteSettings(), msg, off)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SetupUiState(null))
+    // The audit re-runs on every resume, so a grant made from a computer shows up here too.
+    val uiState: StateFlow<SetupUiState> = combine(audit.state, shizuku, grant) { load, sh, g ->
+        val wireless = (load as? AuditLoad.Ready)?.snapshot?.finding(WIRELESS_DEBUGGING_CONTROL)?.value == "1"
+        SetupUiState(canWriteSettings(), sh, wireless, g.message, g.failed, g.running)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SetupUiState())
 
-    fun showMessage(text: String) { message.value = text }
-
-    /** Any choice on Setup counts: the read-only exit, allowing Shizuku, or a grant. */
-    fun markChoiceMade() {
-        if (offered.value) return
-        markSetupOffered()
-        offered.value = true
+    /** Uses Shizuku to grant hidden settings access. Ignored while a grant is already running. */
+    fun grant() {
+        if (grant.value.running) return
+        grant.value = GrantResult(running = true)
+        viewModelScope.launch {
+            val why = withContext(Dispatchers.IO) { grantWithShizuku() }
+            grant.value = if (why == null) {
+                GrantResult("Hidden settings access granted.")
+            } else {
+                GrantResult("Shizuku couldn't grant access: $why.", failed = true)
+            }
+            refresh()
+        }
     }
+}
+
+@Composable
+internal fun setupViewModel(container: AppContainer = appContainer()): SetupViewModel = viewModel {
+    SetupViewModel(container.audit, container.shizuku.state, container::canWriteSettings, container::grantSettingsWithShizuku) {
+        container.shizuku.refresh()
+        container.audit.refresh()
+    }
+}
+
+/** Re-reads access whenever the user comes back, e.g. from Shizuku, Settings or a computer. */
+@Composable
+internal fun RefreshOnResume(container: AppContainer) {
+    LifecycleResumeEffect(Unit) {
+        container.shizuku.refresh()
+        container.audit.refresh()
+        onPauseOrDispose { }
+    }
+}
+
+/** Opens other apps for Setup. Each one leaves the app, so the lock gets its grace first (ADR 0018). */
+internal class SetupLinks(private val container: AppContainer, private val context: android.content.Context) {
+    fun openShizuku() = open("Couldn't open Shizuku", listOfNotNull(container.shizuku.openAppIntent()))
+    fun getShizuku() = open("Couldn't open an app store or browser for Shizuku", container.shizuku.getAppIntents())
+
+    /** No public intent opens Wireless debugging itself, so this opens Developer options, else About phone. */
+    fun openDeveloperOptions() = open(
+        "Couldn't open Developer options",
+        listOf(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, Settings.ACTION_DEVICE_INFO_SETTINGS, Settings.ACTION_SETTINGS).map(::Intent),
+    )
+
+    fun askShizukuPermission() {
+        container.lock.beforeLeavingApp() // Shizuku's dialog is another app's screen
+        container.shizuku.requestPermission()
+    }
+
+    private fun open(failure: String, intents: List<Intent>) {
+        container.lock.beforeLeavingApp()
+        if (!startFirst(context, *intents.toTypedArray())) container.log.report(LogLevel.WARNING, failure)
+    }
+}
+
+@Composable
+internal fun rememberSetupLinks(container: AppContainer = appContainer()): SetupLinks {
+    val context = LocalContext.current
+    return remember(container, context) { SetupLinks(container, context) }
 }
 
 /** Uses the installed package, since each brand flavour has its own application id. */
 fun grantCommand(packageName: String) = "adb shell pm grant $packageName android.permission.WRITE_SECURE_SETTINGS"
 
+/** Access status, reached from the menu after first run (ADR 0017 Update M4). The wizard does the setting up. */
 @Composable
 fun SetupRoute(nav: Navigator) {
     val container = appContainer()
-    val vm = viewModel {
-        SetupViewModel(
-            container.audit, container.shizuku.state, container::canWriteSettings,
-            { container.prefs.setupOffered }, container.prefs::markSetupOffered,
-        )
-    }
+    val vm = setupViewModel(container)
     val state by vm.uiState.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    LifecycleResumeEffect(Unit) {
-        // The user may have started Shizuku or run the adb grant while away from the app.
-        container.shizuku.refresh()
-        container.audit.refresh()
-        onPauseOrDispose { }
-    }
-    // Shizuku's own permission is the only dialog the app can show; ask once per visit when it's waiting.
-    var asked by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(state.shizuku) {
-        if (state.shizuku == ShizukuState.PERMISSION_NEEDED && !asked) {
-            asked = true
-            container.lock.beforeLeavingApp() // Shizuku's dialog is another app's screen
-            container.shizuku.requestPermission()
-        }
-    }
+    val links = rememberSetupLinks(container)
+    RefreshOnResume(container)
     AppScaffold(title = "Setup", nav = nav) { padding ->
         SetupScreen(
             state, padding,
-            onCheckOnly = {
-                vm.markChoiceMade()
-                nav.back()
-            },
-            onAllowShizuku = {
-                vm.markChoiceMade()
-                container.lock.beforeLeavingApp()
-                container.shizuku.requestPermission()
-            },
-            onGrantWithShizuku = {
-                vm.markChoiceMade()
-                scope.launch {
-                    val why = withContext(Dispatchers.IO) { container.grantSettingsWithShizuku() }
-                    vm.showMessage(
-                        if (why == null) "Secure settings access granted."
-                        else "Shizuku couldn't grant secure settings access: $why. The app log has the details.",
-                    )
-                    container.audit.refresh()
-                }
-            },
+            onSetUp = { nav.open(Route.SetupWizard(needsShizuku = state.canWriteSettings)) },
+            onOpenShizuku = links::openShizuku,
+            onAllowShizuku = links::askShizukuPermission,
         )
     }
 }
@@ -143,76 +175,68 @@ fun SetupScreen(
     state: SetupUiState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
-    onCheckOnly: () -> Unit = {},
+    onSetUp: () -> Unit = {},
+    onOpenShizuku: () -> Unit = {},
     onAllowShizuku: () -> Unit = {},
-    onGrantWithShizuku: () -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
     Column(modifier.padding(contentPadding).verticalScroll(rememberScrollState())) {
-        Step(
-            "The app can check your settings without any permissions. To change them it needs one of the two " +
-                "below. Android doesn't offer these as a normal permission pop-up, so they're set up once here. " +
-                "The app never asks for internet, location, contacts, camera or other personal data.",
-        )
-        if (!state.setupOffered) {
-            SecondaryButton(
-                "Check my phone only",
-                onCheckOnly,
-                Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s),
-            )
+        Step("The app checks your settings without any permissions. To change them it needs the access below. It never asks for internet, location, contacts, camera or other personal data.")
+        SectionHeader("Access")
+        Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+            DetailRow("Hidden settings", if (state.canWriteSettings) "On, even after a restart" else "Not set up")
+            DetailRow("Apps and permissions (Shizuku)", SetupFlow.shizukuStatus(state.shizuku))
         }
-        DetailRow(
-            "Current access",
-            accessLabel(state.tier, state.canWriteSettings),
-        )
-        SectionHeader("Secure settings access")
-        Step("1. On the phone, turn on Developer options and USB debugging.")
-        Step("2. Connect the phone to a computer with Android platform tools installed.")
-        Step("3. Run this command once. It stays granted until the app is uninstalled.")
-        CommandBlock(grantCommand(LocalContext.current.packageName))
-        Step("4. Turn USB debugging off again when you are done.")
-        Step("If Shizuku is ready, you can skip the computer and use the button in the Shizuku section instead.")
-
-        SectionHeader("Shizuku")
-        Step("Shizuku lets the app change app permissions, turn off preinstalled apps and limit background data. It runs with the same rights as a computer connected over adb.")
-        DetailRow(
-            "Shizuku status",
-            when (state.shizuku) {
-                ShizukuState.NOT_INSTALLED -> "Not installed"
-                ShizukuState.NOT_RUNNING -> "Installed, not running"
-                ShizukuState.UNSUPPORTED -> "Too old, update Shizuku"
-                ShizukuState.PERMISSION_NEEDED -> "Running, but this app isn't allowed yet"
-                ShizukuState.PERMISSION_DENIED -> "Running, but this app was denied"
-                ShizukuState.READY -> "Ready"
-            },
-        )
-        Step("1. Install Shizuku from Google Play or its GitHub releases.")
-        Step("2. In Developer options, turn on Wireless debugging. Auto Blocker can block USB debugging, so wireless is the reliable way.")
-        Step("3. Open Shizuku and choose Start via Wireless debugging. Pair it with the code Android shows.")
-        Step("4. Come back here and allow this app.")
-        when (state.shizuku) {
-            ShizukuState.PERMISSION_NEEDED -> ActionButton("Allow Shizuku access", onAllowShizuku)
-            ShizukuState.PERMISSION_DENIED -> Step("Android won't ask again. Open Shizuku, go to Authorized applications and allow this app.")
-            ShizukuState.READY -> if (!state.canWriteSettings) ActionButton("Grant secure settings access with Shizuku", onGrantWithShizuku)
+        // One next action per state; starting Shizuku after a restart is one tap, unlike first-time pairing.
+        when {
+            state.shizuku == ShizukuState.NOT_RUNNING && state.canWriteSettings -> {
+                Step("Shizuku stops when the phone restarts. Open it and tap Start to change apps and permissions again.")
+                ActionButton("Start Shizuku again", onOpenShizuku)
+            }
+            state.shizuku == ShizukuState.PERMISSION_NEEDED -> ActionButton("Allow Shizuku access", onAllowShizuku)
+            state.shizuku == ShizukuState.PERMISSION_DENIED -> {
+                Step("Android won't ask again. In Shizuku, open Authorized applications and turn this app on.")
+                ActionButton("Open Shizuku", onOpenShizuku)
+            }
+            !state.canWriteSettings || state.shizuku != ShizukuState.READY -> ActionButton("Set up access", onSetUp)
             else -> Unit
         }
-        state.message?.let { Step(it) }
-        Step("5. Turn Wireless debugging off when you are done. Shizuku stops and your changes stay. The app never turns debugging off for you. Start Shizuku again when you need it.")
+        if (!state.canWriteSettings) ComputerRoute()
         Spacer(Modifier.height(spacing.l))
     }
 }
 
+/** The no-Shizuku way: a one-time command from a computer. Collapsed, because it's the harder route. */
 @Composable
-private fun ActionButton(label: String, onClick: () -> Unit) {
+internal fun ComputerRoute() {
     val spacing = LocalSpacing.current
-    PrimaryButton(label, onClick, Modifier.padding(horizontal = spacing.gutter, vertical = spacing.s))
+    var open by rememberSaveable { mutableStateOf(false) }
+    LinkButton(
+        if (open) "Hide the computer steps" else "No Shizuku? Use a computer instead",
+        { open = !open },
+        Modifier.padding(horizontal = spacing.gutter),
+    )
+    if (open) {
+        Step("1. On the phone, turn on Developer options and USB debugging.")
+        Step("2. Connect the phone to a computer with Android platform tools installed.")
+        Step("3. On the computer, run this command once. Access stays until the app is uninstalled.")
+        CommandBlock(grantCommand(LocalContext.current.packageName))
+        Step("If the command is refused, Auto Blocker may be on. Turn it off in Settings, Security and privacy, Auto Blocker, then try again.")
+        Step("4. Turn USB debugging off again when you're done.")
+    }
+}
+
+@Composable
+internal fun ActionButton(label: String, onClick: () -> Unit, primary: Boolean = true) {
+    val modifier = Modifier.padding(horizontal = LocalSpacing.current.gutter, vertical = LocalSpacing.current.s)
+    if (primary) PrimaryButton(label, onClick, modifier) else SecondaryButton(label, onClick, modifier)
 }
 
 /** Setup is read step by step, so its paragraphs use the larger body size. */
 @Composable
-private fun Step(text: String) = Paragraph(text, style = MaterialTheme.typography.bodyLarge)
+internal fun Step(text: String) = Paragraph(text, style = MaterialTheme.typography.bodyLarge)
 
 @Preview(name = "Setup light")
 @Preview(name = "Setup dark", uiMode = android.content.res.Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun SetupPreview() = AppTheme { SetupScreen(SetupUiState(Tier.NONE, ShizukuState.PERMISSION_NEEDED), PaddingValues()) }
+private fun SetupPreview() = AppTheme { SetupScreen(SetupUiState(canWriteSettings = true, shizuku = ShizukuState.NOT_RUNNING), PaddingValues()) }

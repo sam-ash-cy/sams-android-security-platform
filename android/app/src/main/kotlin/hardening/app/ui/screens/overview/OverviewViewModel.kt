@@ -7,11 +7,13 @@ import hardening.app.data.AuditLoad
 import hardening.app.data.AuditRepository
 import hardening.app.data.AuditSnapshot
 import hardening.app.ui.components.StatusDefaults
+import hardening.app.ui.screens.setup.AccessNote
+import hardening.app.ui.screens.setup.SetupFlow
 import hardening.core.Status
-import hardening.core.Tier
+import hardening.privilege.ShizukuState
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 @Immutable
@@ -31,29 +33,35 @@ sealed interface OverviewUiState {
         val caption: String,
         /** Items to fix or check across every category; the primary action opens them all on one page. */
         val attention: Int,
-        /** Set only while access still needs setting up. */
-        val accessNote: String?,
-        val canChangeSettings: Boolean,
+        /** Set only while access still needs setting up, or Shizuku has stopped after setup. */
+        val access: AccessNote?,
         val categories: List<CategorySummary>,
         val bundles: List<BundleSummary> = emptyList(),
     ) : OverviewUiState
 }
 
-class OverviewViewModel(private val audit: AuditRepository, private val bundles: List<BundleSummary> = emptyList()) : ViewModel() {
-    val uiState: StateFlow<OverviewUiState> = audit.state
-        .map { load -> toUi(load).let { if (it is OverviewUiState.Content) it.copy(bundles = bundles) else it } }
+class OverviewViewModel(
+    private val audit: AuditRepository,
+    shizuku: StateFlow<ShizukuState>,
+    private val canWriteSettings: () -> Boolean,
+    private val bundles: List<BundleSummary> = emptyList(),
+) : ViewModel() {
+    // The audit re-runs on every resume, so a grant made elsewhere updates the banner too.
+    val uiState: StateFlow<OverviewUiState> = combine(audit.state, shizuku) { load, sh ->
+        toUi(load, canWriteSettings(), sh).let { if (it is OverviewUiState.Content) it.copy(bundles = bundles) else it }
+    }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), OverviewUiState.Loading)
 
     fun retry() = audit.refresh()
 
     companion object {
-        fun toUi(load: AuditLoad): OverviewUiState = when (load) {
+        fun toUi(load: AuditLoad, canWriteSettings: Boolean, shizuku: ShizukuState): OverviewUiState = when (load) {
             AuditLoad.Loading -> OverviewUiState.Loading
             is AuditLoad.Failed -> OverviewUiState.Error(load.message)
-            is AuditLoad.Ready -> content(load.snapshot)
+            is AuditLoad.Ready -> content(load.snapshot, SetupFlow.overviewNote(canWriteSettings, shizuku))
         }
 
-        private fun content(s: AuditSnapshot): OverviewUiState.Content {
+        private fun content(s: AuditSnapshot, access: AccessNote?): OverviewUiState.Content {
             val pass = s.findings.count { it.status == Status.PASS }
             val fail = s.findings.count { it.status == Status.FAIL }
             val manual = s.findings.count { it.status == Status.MANUAL }
@@ -80,8 +88,7 @@ class OverviewViewModel(private val audit: AuditRepository, private val bundles:
                     if (unknown > 0) add("$unknown need more access to read")
                 }.joinToString(", "),
                 attention = attention,
-                accessNote = "Read-only. The app can check settings but not change them.".takeIf { s.tier == Tier.NONE },
-                canChangeSettings = s.tier != Tier.NONE,
+                access = access,
                 categories = categories,
             )
         }

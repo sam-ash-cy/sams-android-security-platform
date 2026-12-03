@@ -74,7 +74,7 @@ fun BundlePreviewRoute(bundleId: String, nav: Navigator) {
             onRetry = vm::retry,
             onOpenControl = { nav.open(Route.ControlDetail(it)) },
             onOpenList = { nav.open(Route.DomainList(it)) },
-            onOpenSetup = { nav.open(Route.Setup) },
+            onOpenSetup = { needsShizuku -> nav.open(Route.SetupWizard(needsShizuku)) },
         )
     }
 }
@@ -88,7 +88,7 @@ fun BundlePreviewScreen(
     onRetry: () -> Unit,
     onOpenControl: (String) -> Unit,
     onOpenList: (String) -> Unit,
-    onOpenSetup: () -> Unit,
+    onOpenSetup: (needsShizuku: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val spacing = LocalSpacing.current
@@ -127,12 +127,12 @@ fun BundlePreviewScreen(
                 }
                 if (b.needsShizuku) {
                     item(key = "shizuku") {
-                        InfoBanner("Start Shizuku and allow this app to include the package, app-op and sensor changes.", actionLabel = "Set up Shizuku", onAction = onOpenSetup)
+                        InfoBanner("Start Shizuku and allow this app to include the package, app-op and sensor changes.", actionLabel = "Set up Shizuku", onAction = { onOpenSetup(true) })
                     }
                 }
                 if (b.needsAccess) {
                     item(key = "access") {
-                        InfoBanner("The app needs secure settings access before it can change anything.", actionLabel = "Set up access", onAction = onOpenSetup)
+                        InfoBanner("The app needs access to hidden settings before it can change anything.", actionLabel = "Set up access", onAction = { onOpenSetup(false) })
                     }
                 }
                 section("apply", "Will change", b.toApply, onOpenControl, onOpenList)
@@ -177,6 +177,6 @@ private fun BundlePreviewPreview() = AppTheme {
                 undoable = 1, needsAccess = false, message = "1 of 1 applied and verified.",
             ),
         ),
-        contentPadding = PaddingValues(), onApply = {}, onUndo = {}, onRetry = {}, onOpenControl = {}, onOpenList = {}, onOpenSetup = {},
+        contentPadding = PaddingValues(), onApply = {}, onUndo = {}, onRetry = {}, onOpenControl = {}, onOpenList = {}, onOpenSetup = { _ -> },
     )
 }

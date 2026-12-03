@@ -14,7 +14,13 @@ sealed interface Route : NavKey {
     @Serializable data class ControlDetail(val controlId: String) : Route
     @Serializable data class BundlePreview(val bundleId: String) : Route
     @Serializable data class DomainList(val listId: String) : Route
+    /** Access status: one row per access level, with the next action (ADR 0017 Update M4). */
     @Serializable data object Setup : Route
+    /**
+     * The step-by-step access wizard. [welcome] adds the first-run choice between checking only and fixing;
+     * [needsShizuku] is set when a Shizuku-tier control opened it, so hidden settings access alone doesn't finish it.
+     */
+    @Serializable data class SetupWizard(val needsShizuku: Boolean = false, val welcome: Boolean = false) : Route
     /** The Audit log. Named History because the name is saved in back-stack state and matches the `hardening://history` link. */
     @Serializable data object History : Route
     /** What the app did and what went wrong, with warnings and errors. */

@@ -22,6 +22,7 @@ import hardening.core.Namespace
 import hardening.core.Risk
 import hardening.core.Status
 import hardening.core.Tier
+import hardening.privilege.ShizukuState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -43,14 +44,13 @@ class ScreenStateTest {
     )
 
     @Test fun overviewScoresAndSkipsEmptyCategories() {
-        val ui = OverviewViewModel.toUi(ready) as OverviewUiState.Content
+        val ui = OverviewViewModel.toUi(ready, canWriteSettings = false, shizuku = ShizukuState.NOT_INSTALLED) as OverviewUiState.Content
         assertEquals(1, ui.hardened)
         assertEquals(2, ui.scored)
         assertEquals(2, ui.attention)
-        assertTrue(ui.accessNote != null)
+        assertEquals(false, ui.access?.needsShizuku)
         assertEquals(listOf("cat"), ui.categories.map { it.id })
         assertEquals("1/2", ui.categories.single().count)
-        assertTrue(!ui.canChangeSettings)
     }
 
     @Test fun categoryListsAttentionFirstAndMapsMechanisms() {
@@ -135,7 +135,7 @@ class ScreenStateTest {
     }
 
     @Test fun loadingAndFailurePassThrough() {
-        assertEquals(OverviewUiState.Loading, OverviewViewModel.toUi(AuditLoad.Loading))
-        assertEquals(OverviewUiState.Error("x"), OverviewViewModel.toUi(AuditLoad.Failed("x")))
+        assertEquals(OverviewUiState.Loading, OverviewViewModel.toUi(AuditLoad.Loading, false, ShizukuState.READY))
+        assertEquals(OverviewUiState.Error("x"), OverviewViewModel.toUi(AuditLoad.Failed("x"), false, ShizukuState.READY))
     }
 }

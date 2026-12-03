@@ -37,3 +37,7 @@ The owner wants a simple UI: "no slop, no generic AI gradients or colours, just 
 ## Update (platform coverage M3a, 2026-12-03)
 - The theme still follows the system by default. The Settings page (ADR 0018) can now force Light or Dark. There is still no dynamic colour.
 - New screen: Settings, built from the existing rows only.
+
+## Update (platform coverage M4, 2026-12-03)
+- New screen: the Setup wizard. It shows "Step n of 4" and one heading per step, built from the existing `Paragraph`, `DetailRow`, `PrimaryButton`, `SecondaryButton` and `LinkButton`. Setup text uses `bodyLarge`.
+- The step heading and the status rows are polite live regions, so TalkBack reads out a step or status that changes while the user waits.

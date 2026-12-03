@@ -27,6 +27,7 @@ import hardening.app.ui.screens.applog.AppLogRoute
 import hardening.app.ui.screens.overview.OverviewRoute
 import hardening.app.ui.screens.review.ReviewRoute
 import hardening.app.ui.screens.setup.SetupRoute
+import hardening.app.ui.screens.setup.SetupWizardRoute
 
 /**
  * The app's only back stack, rooted at Overview. The top-bar arrow and the back gesture both
@@ -54,6 +55,7 @@ fun AppNavDisplay(initialStack: List<Route>) {
             entry<Route.BundlePreview> { BundlePreviewRoute(it.bundleId, nav) }
             entry<Route.DomainList> { DomainListRoute(it.listId, nav) }
             entry<Route.Setup> { SetupRoute(nav) }
+            entry<Route.SetupWizard> { SetupWizardRoute(it.needsShizuku, it.welcome, nav) }
             entry<Route.History> { AuditLogRoute(nav) }
             entry<Route.Log> { AppLogRoute(nav) }
             entry<Route.About> { AboutScreen(nav) }

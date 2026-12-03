@@ -1,7 +1,9 @@
 package hardening.privilege
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -47,6 +49,18 @@ class ShizukuAccess(private val context: Context) {
     fun requestPermission() {
         if (refresh() == ShizukuState.PERMISSION_NEEDED) Shizuku.requestPermission(REQUEST_CODE)
     }
+
+    /** Opens the Shizuku app, or null when it isn't installed. The manifest's <queries> makes it visible. */
+    fun openAppIntent(): Intent? = context.packageManager.getLaunchIntentForPackage(SHIZUKU_PACKAGE)
+
+    /**
+     * Where to install or update Shizuku: the store app, then its GitHub releases in a browser. Another app
+     * does the download, so this app still needs no internet permission (ADR 0010).
+     */
+    fun getAppIntents(): List<Intent> = listOf(
+        Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$SHIZUKU_PACKAGE")),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/RikkaApps/Shizuku/releases")),
+    ).onEach { it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
 
     /**
      * Starts [argv] as the shell user. No shell parses it: each element is one argument. Callers must

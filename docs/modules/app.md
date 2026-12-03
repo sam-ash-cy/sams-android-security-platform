@@ -27,6 +27,7 @@ Package `hardening.app`.
 - `data/AuditRepository` runs the audit and exposes it as a `StateFlow`. `data/SettingsRepository` stores app settings in the `settings` SharedPreferences file and applies brand locks.
 - `ui/navigation`: `Route` (one `@Serializable` case per screen), `Navigator`, `DeepLinks` (`hardening://control/<id>`, `hardening://category/<id>`; unknown ids open Overview).
 - `ui/screens/<feature>`: overview, category, control, bundle, domainlist, review, auditlog (Audit log), applog (App log), setup, settings, lock, about. Each has a ViewModel and a `UiState`.
+- `ui/screens/setup`: `SetupFlow` (pure: which wizard step to show from live access state, Overview's access banner, Shizuku status text), `SetupWizardScreen` (`Route.SetupWizard(needsShizuku, welcome)`, first run and every "Set up access" button) and `SetupScreen` (`Route.Setup`, the access status page). Both share `SetupViewModel` and `SetupLinks`, which opens Shizuku, Play or Settings after giving the lock its grace.
 - `ui/catalogue`: `ItemUi` (sealed, one case per mechanism), `CatalogueMapper` and `CatalogueItemRow`. A new mechanism won't compile until the row handles it.
 - `ui/components`: shared rows and `StatusDefaults`; `ChangeGate` asks again before changes when the lock is on.
 - `security/Biometrics`, `work/BackgroundCheckWorker` (unique periodic job, reads only), `work/Notifier`.
@@ -38,7 +39,7 @@ At configuration time the Gradle file reads every `catalogue/brands/*.json` and 
 ```sh
 ./gradlew :android:app:testDefaultDebugUnitTest
 ```
-A flavor is needed because every build variant has one. Unit tests cover deep links and screen state mapping (overview, category, control detail, settings, bundle preview).
+A flavor is needed because every build variant has one. Unit tests cover deep links, screen state mapping (overview, category, control detail, settings, bundle preview) and the setup steps (`SetupFlowTest`).
 
 ## Related ADRs
 - [0004 Module structure](../decisions/0004-module-structure.md)

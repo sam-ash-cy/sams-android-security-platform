@@ -101,3 +101,7 @@ The notification switches appear only while the check is on, because the check i
   - `RescheduleReceiver`
   - Room's `MultiInstanceInvalidationService`
 - This is the exception recorded above. The app still has no `INTERNET` permission, so `ACCESS_NETWORK_STATE` reads state only and can't send anything.
+
+## Update (platform coverage M4, 2026-12-03)
+- First run opens the Setup wizard's Welcome page: "Check my phone" (read-only) or "I also want to fix settings". Either choice sets `setup_offered`; leaving without choosing shows it again next time.
+- Shizuku is the default route because it needs no computer. The adb command stays as a collapsed "No Shizuku? Use a computer instead" section. Getting Shizuku opens Google Play, else its GitHub releases in a browser, so the app still has no `INTERNET` permission.

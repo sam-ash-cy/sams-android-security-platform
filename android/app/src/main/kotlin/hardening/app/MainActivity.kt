@@ -105,13 +105,13 @@ class MainActivity : FragmentActivity() {
     }
 
     /**
-     * First launch without write access opens Setup over Overview until the user makes a choice there
-     * (Setup marks it). The app needs no runtime permission dialogs: write access comes from adb or
-     * Shizuku, which Setup walks through.
+     * First launch without write access opens the Setup wizard's welcome over Overview until the user makes a
+     * choice there (the wizard marks it). The app needs no runtime permission dialogs: write access comes
+     * from Shizuku or a computer, which the wizard walks through.
      */
     private fun offerSetupOnce() {
         if (start != listOf(Route.Overview) || container.canWriteSettings() || container.prefs.setupOffered) return
-        start = listOf(Route.Overview, Route.Setup)
+        start = listOf(Route.Overview, Route.SetupWizard(welcome = true))
     }
 
     /** A validated deep link becomes the starting stack; anything else starts at Overview. */

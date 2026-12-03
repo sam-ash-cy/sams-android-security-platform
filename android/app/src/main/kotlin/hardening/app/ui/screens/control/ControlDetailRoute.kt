@@ -65,13 +65,14 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
                     unwritable = SettingCommands.unwritableReason(it) ?: BundlePlanner.noUndo(it, unset),
                     granted = container.canWriteSettings(),
                     undoable = it.id in container.changes.pending(),
-                    grantHint = "Grant secure settings access in Setup first.",
+                    grantHint = "The app needs a one-time setup before it can change this.",
                 )
                 ShellCommands.handles(it) -> ControlWriteUi(
                     unwritable = DenyList.violation(it),
                     granted = shizukuReady,
                     undoable = undoId in container.changes.pending(),
-                    grantHint = "Start Shizuku and allow this app in Setup first.",
+                    grantHint = "Shizuku needs to be running and allow this app before the app can change this.",
+                    setupNeedsShizuku = true,
                     needsApp = ShellCommands.needsApp(it),
                 )
                 else -> null
@@ -113,6 +114,7 @@ fun ControlDetailRoute(controlId: String, nav: Navigator) {
             onChoice = { choice = it; message = null },
             onOpenList = { nav.open(Route.DomainList(it)) },
             onConfirm = { container.confirmationStore.setConfirmed(controlId, it) },
+            onOpenSetup = { needsShizuku -> nav.open(Route.SetupWizard(needsShizuku)) },
         )
     }
 }

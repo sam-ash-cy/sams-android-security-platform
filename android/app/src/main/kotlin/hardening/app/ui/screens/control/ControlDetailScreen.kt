@@ -42,6 +42,8 @@ data class ControlWriteUi(
     val undoable: Boolean,
     val message: String? = null,
     val grantHint: String = "",
+    /** The "Set up access" button opens the wizard for Shizuku, not just hidden settings. */
+    val setupNeedsShizuku: Boolean = false,
     /** The control applies to any app, so the user names one (Shizuku tier). */
     val needsApp: Boolean = false,
 )
@@ -62,6 +64,7 @@ fun ControlDetailScreen(
     choice: String? = null,
     onChoice: (String) -> Unit = {},
     onConfirm: (Boolean) -> Unit = {},
+    onOpenSetup: (needsShizuku: Boolean) -> Unit = {},
 ) {
     val spacing = LocalSpacing.current
     when (state) {
@@ -78,7 +81,7 @@ fun ControlDetailScreen(
                 ControlActions(
                     c, write, app, choice,
                     onOpenSettings = onOpenSettings, onApply = onApply, onUndo = onUndo, onAppChange = onAppChange,
-                    onOpenList = onOpenList, onChoice = onChoice, onConfirm = onConfirm,
+                    onOpenList = onOpenList, onChoice = onChoice, onConfirm = onConfirm, onOpenSetup = onOpenSetup,
                 )
                 ControlInfoCards(c)
             }
@@ -100,6 +103,7 @@ private fun ControlActions(
     onOpenList: (String) -> Unit,
     onChoice: (String) -> Unit,
     onConfirm: (Boolean) -> Unit,
+    onOpenSetup: (needsShizuku: Boolean) -> Unit,
 ) {
     val spacing = LocalSpacing.current
     Column(Modifier.fillMaxWidth().padding(horizontal = spacing.gutter, vertical = spacing.s)) {
@@ -157,6 +161,7 @@ private fun ControlActions(
                 onCheckedChange = { on -> if (on) onApply() else onUndo() },
                 modifier = Modifier.padding(top = spacing.m),
             )
+            if (!write.granted) SecondaryButton("Set up access", { onOpenSetup(write.setupNeedsShizuku) }, Modifier.padding(top = spacing.s))
             if (c.options.isNotEmpty()) {
                 val picked = choice ?: c.currentRaw?.takeIf { it in c.options.map { n -> n.first } } ?: c.options.last().first
                 ValuePicker(c.options, picked, enabled = write.granted, onPick = onChoice, onSet = { onApply() })
@@ -182,6 +187,7 @@ private fun ControlActions(
             }
             if (write.unwritable == null && !write.granted) {
                 Text(write.grantHint, style = MaterialTheme.typography.bodyMedium)
+                SecondaryButton("Set up access", { onOpenSetup(write.setupNeedsShizuku) }, Modifier.padding(top = spacing.s))
             }
             if (!inSettings) write.unwritable?.let { Text("The app can't apply this: $it", style = MaterialTheme.typography.bodyMedium) }
             write.message?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = spacing.s)) }
